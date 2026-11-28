@@ -20,6 +20,13 @@ import { pokeFrame, type Ctx, type Pt } from './pixel';
 //
 // O mesmo desenho aparece em dois lugares: no chão do estúdio (drawStudioTree)
 // e na cena do painel de Natal da home (blitTree, com o canto em pixels).
+//
+// 28/11/2026 (tarde), outro pedido dele: "A árvore de Natal no estúdio deve dar
+// um presente de Natal todo dia 25 de todo mês, uma raspadinha. Dia 26 ela
+// some." Com um presente esperando (env.extras.treeGift, que vem de
+// lib/treeGift.ts), um embrulho vermelho de fita dourada aparece ao pé da
+// árvore, com um brilho piscando no laço, e a árvore acende mesmo fora da
+// época. Tocar nela abre a raspadinha (useStudioDoors). Raspou, o embrulho some.
 
 const WHITE = '#FFFFFF';
 
@@ -127,6 +134,43 @@ export function paintTreeFx(ctx: Ctx, px: number, py: number, tick: number, stil
 }
 
 // ---------------------------------------------------------------------------
+// O presente do dia 25
+// ---------------------------------------------------------------------------
+// o embrulho, encostado no lado direito da lata (o canto dele dentro do desenho da árvore)
+const GIFT = ['.Y.Y..', '..Y...', 'RRYRRR', 'RRYRRR', 'YYYYYY', 'RRYRRR', 'rrYrrr'];
+const GIFT_COLORS: Record<string, string> = { R: '#E5484D', r: '#B4343C', Y: '#F5C451' };
+const GIFT_AT: Pt = [12, TREE_H - GIFT.length];
+
+function blitGift(ctx: Ctx, px: number, py: number): void {
+  const x0 = Math.round(px) + GIFT_AT[0];
+  const y0 = Math.round(py) + GIFT_AT[1];
+  // a sombra no chão
+  ctx.fillStyle = 'rgba(8,5,18,0.35)';
+  ctx.fillRect(x0, y0 + GIFT.length, 7, 1);
+  GIFT.forEach((row, ry) => {
+    for (let rx = 0; rx < row.length; rx += 1) {
+      const color = GIFT_COLORS[row[rx]];
+      if (!color) continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(x0 + rx, y0 + ry, 1, 1);
+    }
+  });
+}
+// o brilho no laço: uma estrelinha de 3 pixels que acende e apaga
+function paintGiftFx(ctx: Ctx, px: number, py: number, tick: number): void {
+  const beat = tick % 16;
+  if (beat >= 6) return;
+  const x = Math.round(px) + GIFT_AT[0] + 2;
+  const y = Math.round(py) + GIFT_AT[1] - 2;
+  ctx.fillStyle = WHITE;
+  ctx.fillRect(x, y, 1, 1);
+  if (beat >= 2 && beat < 4) {
+    ctx.fillRect(x - 1, y, 3, 1);
+    ctx.fillRect(x, y - 1, 1, 3);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // No estúdio
 // ---------------------------------------------------------------------------
 const cornerOf = (k: Kit, x: number, y: number): { at: Pt; foot: Pt } => {
@@ -134,16 +178,21 @@ const cornerOf = (k: Kit, x: number, y: number): { at: Pt; foot: Pt } => {
   return { foot, at: [Math.round(foot[0] - (TREE_W - 1) / 2), Math.round(foot[1]) + 2 - TREE_H] };
 };
 
-export function drawStudioTree(k: Kit, ctx: Ctx, x: number, y: number, _env: ItemEnv): void {
+// com um presente esperando a árvore acende, mesmo fora da época
+const litNow = (env: ItemEnv): boolean => treeSeason() || Boolean(env.extras.treeGift);
+
+export function drawStudioTree(k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv): void {
   const { at, foot } = cornerOf(k, x, y);
   // a sombra no chão
   ctx.fillStyle = 'rgba(8,5,18,0.35)';
   ctx.fillRect(Math.round(foot[0] - 6), Math.round(foot[1]), 12, 2);
   ctx.fillRect(Math.round(foot[0] - 4), Math.round(foot[1]) + 2, 8, 1);
-  blitTree(ctx, at[0], at[1], treeSeason());
+  blitTree(ctx, at[0], at[1], litNow(env));
+  if (env.extras.treeGift) blitGift(ctx, at[0], at[1]);
 }
 
-export function paintStudioTree(k: Kit, ctx: Ctx, x: number, y: number, _env: ItemEnv, tick: number, still: boolean): void {
+export function paintStudioTree(k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv, tick: number, still: boolean): void {
   const { at } = cornerOf(k, x, y);
-  paintTreeFx(ctx, at[0], at[1], tick, still, treeSeason(), still ? -1 : pokeFrame('tree'));
+  paintTreeFx(ctx, at[0], at[1], tick, still, litNow(env), still ? -1 : pokeFrame('tree'));
+  if (env.extras.treeGift && !still) paintGiftFx(ctx, at[0], at[1], tick);
 }

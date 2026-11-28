@@ -16,7 +16,7 @@ import { LayerScope, useLayerEntry } from '../../overlays';
 import { PersonaCard, PersonaCode } from '../PersonaBits';
 import { drawLarva, drawMoth, drawRoom, GOLD, mothSpec, NO_IMAGES, paintFrame, RH, RW, studioItemArt, studioItemRect, studioSpots, type MothSpec } from './draw';
 import { MOOD_ITEMS, MOOD_ITEM_GOAL, hasMoodItem, type MoodItem, type MoodItemId } from './moodItems';
-import { hasPet, hasTerrorBox, NO_EXTRAS, PET_ITEMS, type SpotKind, type StudioExtras } from './studio';
+import { hasPet, hasTerrorBox, LEVEL_ITEMS, MOVABLE, NO_EXTRAS, PET_ITEMS, type ItemId, type SpotKind, type StudioExtras } from './studio';
 
 // O guia do estúdio: o livro da estante.
 //
@@ -78,6 +78,24 @@ import { hasPet, hasTerrorBox, NO_EXTRAS, PET_ITEMS, type SpotKind, type StudioE
 // quanto falta. Pedido do Bruno ao escolher os móveis, preocupado com quem
 // ainda não tem nenhum ("pouquíssimos usuário tem sequer uma tag dessas"):
 // assim todo mundo vê o que pode ganhar.
+//
+// 28/11/2026: as fotos do livro deixaram de ser tiradas da sala ARRUMADA.
+// Pedido do Bruno: "As 'fotos' dos itens do estúdio dentro do guia estão
+// bugados quando o estúdio é arrumado, investigue e corrija." O que acontecia:
+//   • a foto de um objeto (a mesa, o portal, a raposa, a cobra) era um recorte
+//     da sala de hoje no lugar onde ele estava. Guardado no inventário, ele não
+//     estava em lugar nenhum e a foto virava um recorte qualquer do chão (os
+//     quatro mostravam a mesma coisa); fora do lugar de costume, saía com o
+//     vizinho na frente;
+//   • a foto de um nível é "a sala com ele menos a sala sem ele". Com objetos
+//     trocados de lugar (ou só com móveis de humor e bichinhos disputando os
+//     lugares), a chegada de um móvel empurrava outro, a diferença pegava os
+//     dois e o recorte caía no meio do caminho, sem nenhum deles; guardado,
+//     não havia diferença e sobrava um pedaço de chão vazio.
+// Agora cada foto sai de uma "sala de catálogo" (catalogRoom): o mesmo estúdio
+// da pessoa (as cores, o nível, as prateleiras), com cada coisa no lugar de
+// costume, sem giro, e só o que a foto precisa mostrar na sala. A foto de um
+// objeto é a mesma com a sala arrumada de qualquer jeito.
 
 // as tintas sobre o papel (todas com contraste de leitura sobre o creme)
 const INK_SOFT = '#5B4F6E';
@@ -147,6 +165,19 @@ function guideData(world: PersonaWorld, st: WorldState, extras: StudioExtras): G
     extras,
   };
 }
+
+// A sala de catálogo (28/11/2026; ver o cabeçalho): tudo no lugar de costume,
+// sem giro, e fora da sala tudo o que pode ser guardado, menos `keep`. (A
+// máquina do Jackpot e a estante do guia não vão para o inventário: ficam, nos
+// lugares de costume delas, encostadas na parede do fundo.)
+const catalogRoom = (world: PersonaWorld, keep: readonly ItemId[] = []): PersonaWorld => ({
+  ...world,
+  layout: {},
+  turn: {},
+  stored: MOVABLE.filter((id) => !keep.includes(id)),
+});
+// o objeto da sala por trás de cada coisa tocável que o livro fotografa
+const SPOT_ITEM: Partial<Record<SpotKind, ItemId>> = { jackpot: 'slot', poker: 'table', book: 'book', terror: 'terror' };
 
 const roomOf = (st: WorldState, world: PersonaWorld, extras: StudioExtras): HTMLCanvasElement => {
   const canvas = canvasOf(RW, RH);
@@ -220,6 +251,18 @@ const SHELVES = { w: 78, h: 80 };
 // Os desenhos do livro, feitos uma vez cada (na primeira vez em que a página aparece).
 function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
   const made = new Map<string, HTMLCanvasElement>();
+  // a sala de cada nível, só com os móveis que os níveis trazem (feita uma vez:
+  // a foto do nível N usa a do N e a do N − 1)
+  let levels: PersonaWorld | null = null;
+  const levelRooms = new Map<number, HTMLCanvasElement>();
+  const levelRoom = (stage: number): HTMLCanvasElement => {
+    const hit = levelRooms.get(stage);
+    if (hit) return hit;
+    levels = levels ?? catalogRoom(data.world, LEVEL_ITEMS);
+    const room = roomOf({ ...data.st, stage }, levels, data.extras);
+    levelRooms.set(stage, room);
+    return room;
+  };
   const build = (key: string): HTMLCanvasElement => {
     const { world, st, extras } = data;
     if (key === 'egg' || key === 'larva') {
@@ -233,18 +276,21 @@ function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
       else drawLarva(ctx, ITEM.w / 2, ITEM.h / 2 - 2, 1, data.larvaWorld);
       return out;
     }
-    if (key === 'shelves') return crop(roomOf(st, world, extras), 112, 50, SHELVES.w, SHELVES.h);
+    // a estante das latas, sem nenhum objeto que a pessoa tenha posto na frente
+    if (key === 'shelves') return crop(roomOf(st, catalogRoom(world), extras), 112, 50, SHELVES.w, SHELVES.h);
     if (key.startsWith('spot:')) {
-      // Um objeto da sala de estar, recortado do estúdio de hoje com as luzes
+      // Um objeto da sala de estar, recortado da sala de catálogo com as luzes
       // acesas (um quadro parado da cena). A máquina, a mesa e a caixa
       // aparecem aqui mesmo para quem ainda não as tem: é o guia.
       const kind = key.slice(5) as SpotKind;
       const full: StudioExtras = { jackpot: 'on', poker: true };
-      const shown = kind === 'terror' && !hasTerrorBox(world) ? { ...world, tags: [...world.tags, { id: 'deadly-sleeping', at: '' }] } : world;
+      const owner = kind === 'terror' && !hasTerrorBox(world) ? { ...world, tags: [...world.tags, { id: 'deadly-sleeping', at: '' }] } : world;
+      const item = SPOT_ITEM[kind];
+      const shown = catalogRoom(owner, item ? [item] : []);
       const scene = canvasOf(RW, RH);
       const ctx = scene.getContext('2d', { willReadFrequently: true });
       if (ctx) paintFrame(ctx, roomOf(st, shown, full), st, shown, data.spec, 0, true, full);
-      const spot = studioSpots(shown, st, full).find((item) => item.kind === kind);
+      const spot = studioSpots(shown, st, full).find((entry) => entry.kind === kind);
       if (!spot) return crop(scene, 120, 100, ITEM.w, ITEM.h);
       // o objeto inteiro, com uma folga em volta
       const w = Math.min(46, Math.round(spot.w) + 6);
@@ -266,11 +312,12 @@ function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
       return out;
     }
     if (key.startsWith('pet:')) {
-      // Um bichinho, recortado do estúdio de hoje (parado). Aparece aqui mesmo
-      // para quem ainda não o tem: é o guia.
+      // Um bichinho, recortado da sala de catálogo (parado), só com a casa
+      // dele. Aparece aqui mesmo para quem ainda não o tem: é o guia.
       const pet = key.slice(4) as PetId;
       const entry = PET_ITEMS.find((item) => item.pet === pet);
-      const shown = hasPet(world, pet) ? world : { ...world, pets: { ...world.pets, [pet]: 1 } };
+      const owner = hasPet(world, pet) ? world : { ...world, pets: { ...world.pets, [pet]: 1 } };
+      const shown = catalogRoom(owner, entry && entry.item !== 'frog' ? [entry.item] : []);
       const scene = canvasOf(RW, RH);
       const ctx = scene.getContext('2d', { willReadFrequently: true });
       if (ctx) paintFrame(ctx, roomOf(st, shown, extras), st, shown, data.spec, 0, true, extras);
@@ -281,8 +328,8 @@ function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
     // um nível: a sala com ele e sem ele; o objeto que chegou fica aceso
     const stage = Number(key);
     const size = stage >= 3 ? ROW : ITEM;
-    const now = roomOf({ ...st, stage }, world, extras);
-    const changed = whatChanged(now, roomOf({ ...st, stage: stage - 1 }, world, extras));
+    const now = levelRoom(stage);
+    const changed = whatChanged(now, levelRoom(stage - 1));
     return changed ? crop(now, changed.cx, changed.cy, size.w, size.h, changed.lit) : crop(now, 72, 80, size.w, size.h);
   };
   return (key) => {

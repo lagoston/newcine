@@ -4,7 +4,7 @@ import sculpture from './sculpture';
 import lavalamp from './lavalamp';
 import souljar from './souljar';
 import kart from './kart';
-import loveseat from './loveseat';
+import wishingwell from './wishingwell';
 import fort from './fort';
 import fridge from './fridge';
 
@@ -22,7 +22,10 @@ export type { MoodItemArt, MoodItemId } from './types';
 //     clara e uma escura, girando uma em volta da outra;
 //   • Adrenalina (🧨 Daredevil): um simulador de kart ("ideia melhor" que o
 //     assento ejetável, que fica de reserva);
-//   • Romântico (💕 Cine Cupid): a namoradeira;
+//   • Romântico (💕 Cine Cupid): a namoradeira; desde 28/11/2026, o Poço dos
+//     Desejos (pedido do Bruno: "Troque a 'namoradeira' por um 'Poço dos
+//     Desejos'"). O objeto continua se chamando `loveseat` por dentro: é o nome
+//     guardado no arranjo de quem já arrumou o estúdio e o que o app antigo conhece;
 //   • Família (🧚‍♂️ Peter Pan): a cabana de cobertor;
 //   • Muitas Risadas (😂 Punchliner): um frigobar aberto, com latas caídas.
 //
@@ -61,7 +64,7 @@ export const MOOD_ITEMS: MoodItem[] = [
   { id: 'lavalamp', letter: 'P', tag: 'Dreamwalker', home: 7, art: lavalamp },
   { id: 'souljar', letter: 'C', tag: 'Soul Collector', home: 0, art: souljar },
   { id: 'kart', letter: 'Z', tag: 'Daredevil', home: 11, art: kart },
-  { id: 'loveseat', letter: 'R', tag: 'Cine Cupid', home: 9, art: loveseat },
+  { id: 'loveseat', letter: 'R', tag: 'Cine Cupid', home: 9, art: wishingwell },
   { id: 'fort', letter: 'F', tag: 'Peter Pan', home: 10, art: fort },
   { id: 'fridge', letter: 'L', tag: 'Punchliner', home: 12, art: fridge },
 ];

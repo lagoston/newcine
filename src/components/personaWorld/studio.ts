@@ -64,6 +64,14 @@ import { COBRA_TURNTABLE, TURNTABLE, drawTurntable, hasCobraItem, paintTurntable
 //     saía 0,08 ladrilho para fora da base; agora os braços ficam rentes à base
 //     e o encosto, que está na frente deles, é pintado por último.
 //
+// 28/11/2026 (tarde), pedido do Bruno: "Dentro do estúdio o 'abajur' deve ser
+// um objeto movível, e o lugar dele no cantinho deve ser um local de possível
+// colocação de itens." O abajur deixou de ser fixo do cinema: é um objeto como
+// os outros (muda de lugar, gira, vai para o inventário) e o canto do fundo,
+// onde ele mora, virou o 14º lugar da sala (PLACES, `corner`). Fixos, agora, só
+// o projetor e o tapete. O app antigo continua desenhando o abajur no canto e
+// ignora o lugar novo (ele confere `place >= PLACES.length`).
+//
 // Aqui só mora o desenho, a posição e o retângulo de cada coisa. O que cada
 // uma abre é assunto de useStudioDoors.
 
@@ -88,6 +96,8 @@ export interface StudioExtras {
   jackpot: 'off' | 'on' | 'alert';
   // a mesa de pôquer aparece (quem está olhando tem o Pôquer liberado)
   poker: boolean;
+  // 28/11/2026: há um presente ao pé da árvore de latinha (o do dia 25; christmasTree.ts)
+  treeGift?: boolean;
 }
 export const NO_EXTRAS: StudioExtras = { jackpot: 'on', poker: false };
 
@@ -125,10 +135,14 @@ const EDGE = '#150E26';
 // fundo (wall) o objeto encosta na parede. O último lugar da direita fica um
 // pouco para dentro: num celular de 320 px a cena de 2× perde 10 pixels de
 // cada lado.
+// 28/11/2026: o canto do fundo (onde o abajur mora) também é um lugar. Nele o
+// objeto encosta nas duas paredes (corner): o abajur, pequeno, fica onde
+// sempre esteve; um móvel grande é empurrado até a quina.
 export interface Place {
   x: number;
   y: number;
   wall?: boolean;
+  corner?: boolean;
 }
 export const PLACE_SIZE = 1.3;
 export const PLACES: Place[] = [
@@ -145,16 +159,21 @@ export const PLACES: Place[] = [
   { x: 5.0, y: 5.0 },
   { x: 6.4, y: 5.0 },
   { x: 7.75, y: 5.0 },
+  { x: 0.65, y: 0.65, corner: true },
 ];
+// o lugar do canto (o de costume do abajur)
+export const CORNER_PLACE = PLACES.length - 1;
+// no canto, o objeto fica no máximo a esta distância das paredes (é onde o abajur sempre esteve)
+const CORNER_GAP = 0.35;
 // o quadrado de fita que marca um lugar vazio
 const MARK_SIZE = 1.0;
 // quanto o objeto fica afastado da parede, na fileira do fundo
 const WALL_GAP = 0.12;
 
-// Os objetos que têm lugar (a pessoa pode mudar) e os dois fixos do cinema.
-// 17/11/2026: e os sete móveis dos humores (moodItems/).
-export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'archive' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | MoodItemId;
-type SolidId = ItemId | 'projector' | 'lamp';
+// Os objetos que têm lugar (a pessoa pode mudar) e o fixo do cinema (o projetor).
+// 17/11/2026: e os sete móveis dos humores (moodItems/). 28/11/2026: e o abajur.
+export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'archive' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | 'lamp' | MoodItemId;
+type SolidId = ItemId | 'projector';
 
 // O que os desenhos precisam saber de quem é o estúdio.
 export interface ItemEnv {
@@ -416,7 +435,7 @@ const drawProjector: Draw = (k, ctx, x, y) => {
   k.px(ctx, pr[0] + 3, pr[1] - 3, MIST, 1, 1);
 };
 
-// ----- O abajur (nível 4, fixo no canto).
+// ----- O abajur (nível 4). Mora no canto do fundo; desde 28/11/2026 muda de lugar como os outros.
 const drawLamp: Draw = (k, ctx, x, y) => {
   k.box(ctx, x, y, 0, 0.3, 0.3, 2, '#4A3B63');
   const lp = k.iso(x + 0.15, y + 0.15, 2);
@@ -611,7 +630,7 @@ const ITEMS: ItemDef[] = [
   // o toca-discos que a Cobra dá no pôquer (17/11/2026; cobraItems.ts)
   { id: 'turntable', ...TURNTABLE, home: 7, owned: (env) => hasCobraItem(env.world, COBRA_TURNTABLE), draw: drawTurntable, paint: paintTurntable, spot: 'turntable', pad: 2 },
   { id: 'projector', w: 0.9, d: 0.8, h: 24, fixed: { x: 4.15, y: 2.8 }, owned: (env) => levelOf(env) >= 1, draw: drawProjector },
-  { id: 'lamp', w: 0.3, d: 0.3, h: 29, fixed: { x: 0.35, y: 0.35 }, owned: (env) => levelOf(env) >= 4, draw: drawLamp, pad: 5 },
+  { id: 'lamp', w: 0.3, d: 0.3, h: 29, home: CORNER_PLACE, owned: (env) => levelOf(env) >= 4, draw: drawLamp, pad: 5 },
   // os móveis dos humores (17/11/2026): chegam com a tag do humor (50 títulos da prateleira)
   ...MOOD_ITEMS.map(
     (item): ItemDef => ({
@@ -633,6 +652,8 @@ export const MOVABLE: ItemId[] = ITEMS.filter((item) => item.home !== undefined)
 // os que podem ir para o inventário (a máquina do Jackpot e o guia ficam sempre na sala)
 export const KEEP_IN_ROOM: ItemId[] = ['slot', 'book'];
 export const canStore = (id: ItemId): boolean => !KEEP_IN_ROOM.includes(id);
+// os que chegam com o nível do estúdio (o guia fotografa a sala só com eles)
+export const LEVEL_ITEMS: ItemId[] = ['armchair', 'lamp', 'popcorn', 'plant', 'chair'];
 // o lugar de costume de cada um
 export const HOME: Record<ItemId, number> = Object.fromEntries(ITEMS.filter((item) => item.home !== undefined).map((item) => [item.id, item.home])) as Record<ItemId, number>;
 // a lente do projetor (de onde sai o facho; draw.ts)
@@ -694,6 +715,10 @@ const KEEP_CLEAR = [4, 5];
 // Os lugares de cada objeto: primeiro o que a pessoa escolheu (se o lugar
 // existe e ninguém pegou antes), depois o de costume; se o de costume está
 // ocupado por outro que ela pôs ali, o lugar vazio mais perto dele.
+// 28/11/2026: o canto é do abajur. Nenhum outro objeto vai para lá sozinho (só
+// se a pessoa puser): sem isso, numa sala cheia, o toca-discos ou um móvel de
+// humor sem lugar tomava o canto e empurrava o abajur para a frente da máquina
+// do Jackpot, mudando a sala de quem nunca arrumou nada (visto na bancada).
 export function resolvePlaces(all: ItemId[], saved: Record<string, number>, stored: readonly string[] = []): Partial<Record<ItemId, number>> {
   const at: Partial<Record<ItemId, number>> = {};
   const taken = new Set<number>();
@@ -709,7 +734,12 @@ export function resolvePlaces(all: ItemId[], saved: Record<string, number>, stor
     if (at[id] !== undefined) return;
     const home = PLACES[HOME[id]];
     const order = PLACES.map((place, index) => ({ index, far: Math.hypot(place.x - home.x, place.y - home.y) })).sort((a, b) => a.far - b.far || a.index - b.index);
-    const free = order.find((option) => !taken.has(option.index) && !((isMoodItem(id) || id === 'turntable' || id === 'tree') && KEEP_CLEAR.includes(option.index)));
+    const free = order.find(
+      (option) =>
+        !taken.has(option.index) &&
+        !(option.index === CORNER_PLACE && id !== 'lamp') &&
+        !((isMoodItem(id) || id === 'turntable' || id === 'tree') && KEEP_CLEAR.includes(option.index)),
+    );
     if (!free) return;
     at[id] = free.index;
     taken.add(free.index);
@@ -727,7 +757,7 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
   const moods = MOOD_ITEMS.filter((item) => hasMoodItem(world, st, item))
     .map((item) => item.letter)
     .join('');
-  const variant = `${st.stage}|${st.out > 0 || world.preview ? 1 : 0}|${extras.jackpot}|${extras.poker ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}`;
+  const variant = `${st.stage}|${st.out > 0 || world.preview ? 1 : 0}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}`;
   let byVariant = layouts.get(world);
   if (!byVariant) {
     byVariant = new Map();
@@ -766,6 +796,11 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
       const spot = PLACES[index];
       x = spot.x - fw / 2;
       y = spot.wall ? WALL_GAP : spot.y - fd / 2;
+      if (spot.corner) {
+        // encostado nas duas paredes, sem atravessar nenhuma
+        x = Math.min(CORNER_GAP, Math.max(WALL_GAP, x));
+        y = Math.min(CORNER_GAP, Math.max(WALL_GAP, y));
+      }
       depth = spot.x + spot.y;
     }
     solids.push({ id: def.id, def, place, turned, fw, fd, x, y, depth, rect: rectOf(k, x, y, fw, fd, def.h, def.pad ?? 1) });
@@ -1120,7 +1155,7 @@ export function arrangeTargets(k: Kit, layout: StudioLayout): ArrangeTargets {
 // de uma caixa em isométrico cobre também o chão dos lugares de trás, então o
 // toque é conferido no desenho de verdade: primeiro os objetos, do da frente
 // para o de trás (com dois pixels de folga, para o dedo); depois o chão.
-// Tocar no projetor ou no abajur, que são fixos, não pega nada.
+// Tocar no projetor, que é fixo, não pega nada.
 const masks = new Map<string, Uint8Array | null>();
 export function pickAt(k: Kit, layout: StudioLayout, px: number, py: number): { item: ItemId } | { place: number } | null {
   const [w, h] = k.size;

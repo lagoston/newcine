@@ -2178,7 +2178,7 @@
           "label": "Avalie um filme",
           "task": "Avalie 1 filme da Lista de Natal",
           "hint": "Assista a um filme da lista e dê a sua nota.",
-          "gives": "Você ganha a árvore de latinha para o seu estúdio.",
+          "gives": "Você ganha a árvore de latinha para o seu estúdio. Todo dia 25 ela deixa uma raspadinha para você.",
           "done": "A árvore de latinha está no seu estúdio",
           "reward": "A árvore de latinha chegou ao seu estúdio. Falta só a resenha."
         },
@@ -2186,7 +2186,7 @@
           "label": "Resenha · decora o perfil",
           "task": "Escreva uma resenha do filme que você avaliou",
           "hint": "Abra o filme da lista que você avaliou e publique a sua resenha.",
-          "gives": "Seu perfil se veste de Natal, com a contagem para o 25/12.",
+          "gives": "Usando a tag 🎅 Ho Ho Ho, seu perfil se veste de Natal, com a contagem para o 25/12.",
           "done": "Seu perfil pode se vestir de Natal",
           "reward": "O Papai Noel passou por aqui: o Natal está completo."
         }
@@ -2236,8 +2236,7 @@
       "scratch": {
         "title": "Raspadinha de Natal",
         "ticketTitle": "Feliz Natal",
-        "instruction": "Raspe as três janelas com o dedo",
-        "guaranteed": "2 fichas garantidas",
+        "instruction": "Raspe as janelas com o dedo",
         "all": "Raspar tudo",
         "failed": "Não deu para raspar agora. Tente de novo.",
         "won": "Você ganhou {{prize}}",
@@ -2250,6 +2249,7 @@
         "special_other": "{{count}} fichas especiais",
         "and": "{{a}} e {{b}}",
         "windowCovered": "Janela {{n}}, coberta",
+        "windowChip": "Janela {{n}}: ficha",
         "windowSpecial": "Janela {{n}}: ficha especial",
         "windowEmpty": "Janela {{n}}: floco de neve"
       },
@@ -4275,7 +4275,11 @@
       "mood": "{{item}}",
       "turntable": "Toca-discos",
       "rifle": "Rifle de parede",
-      "tree": "Árvore de latinha"
+      "tree": "Árvore de latinha",
+      "treeGift": "Árvore de latinha: tem um presente esperando"
+    },
+    "treeGift": {
+      "next": "A árvore deixa um presente todo dia 25. Quem não raspa no dia perde o daquele mês."
     },
     "items": {
       "slot": "a máquina do Jackpot",
@@ -4284,6 +4288,7 @@
       "terror": "o portal do Clube do Terror",
       "archive": "a caixa do Arquivo",
       "armchair": "a poltrona",
+      "lamp": "o abajur",
       "popcorn": "a pipoqueira",
       "plant": "a planta",
       "chair": "a cadeira de diretor",
@@ -4293,7 +4298,7 @@
       "lavalamp": "a luminária de lava",
       "souljar": "a redoma das almas",
       "kart": "o simulador de kart",
-      "loveseat": "a namoradeira",
+      "loveseat": "o poço dos desejos",
       "fort": "a cabana de cobertor",
       "fridge": "o frigobar",
       "turntable": "o toca-discos",
@@ -4347,13 +4352,13 @@
         "lavalamp": "Luminária de lava",
         "souljar": "Redoma das almas",
         "kart": "Simulador de kart",
-        "loveseat": "Namoradeira",
+        "loveseat": "Poço dos Desejos",
         "fort": "Cabana de cobertor",
         "fridge": "Frigobar",
         "turntable": "Toca-discos",
         "projector": "projetor",
         "rug": "tapete",
-        "lamp": "abajur",
+        "lamp": "Abajur",
         "curtain": "cortina da tela",
         "bigScreen": "tela grande",
         "marquee": "letreiro de lâmpadas",
@@ -4376,7 +4381,7 @@
         "lavalamp": "As bolhas sobem, se juntam e trocam de cor devagar, como um sonho acordado.",
         "souljar": "Duas luzes, uma clara e uma escura, girando uma em volta da outra.",
         "kart": "Para quem vê filme com o pé no acelerador.",
-        "loveseat": "O sofá em S onde dois se sentam frente a frente.",
+        "loveseat": "O poço de pedra onde se joga uma moeda e se pede um amor de cinema.",
         "fort": "O forte de lençol da sessão de cinema em família.",
         "fridge": "O que sobrou da noite de comédia com os amigos."
       },
@@ -4572,8 +4577,8 @@
       "places": {
         "title": "Os lugares do chão",
         "intro": "O chão tem lugares, que aparecem marcados com fita quando você arruma o estúdio, como num set de filmagem. Cada objeto mora num lugar; os vazios esperam os próximos.",
-        "howOwn": "Em Arrumar o estúdio, pegue um objeto e toque no lugar para onde ele vai. Num lugar ocupado, os dois trocam. Lá também dá para girar os objetos e guardar no inventário. O projetor, o abajur e o tapete não saem do lugar.",
-        "howOther": "Cada pessoa arruma o seu: em Arrumar o estúdio, pega um objeto e toca no lugar para onde ele vai. O projetor, o abajur e o tapete não saem do lugar."
+        "howOwn": "Em Arrumar o estúdio, pegue um objeto e toque no lugar para onde ele vai. Num lugar ocupado, os dois trocam. Lá também dá para girar os objetos e guardar no inventário. O projetor e o tapete não saem do lugar.",
+        "howOther": "Cada pessoa arruma o seu: em Arrumar o estúdio, pega um objeto e toca no lugar para onde ele vai. O projetor e o tapete não saem do lugar."
       },
       "pets": {
         "title": "Os bichinhos",

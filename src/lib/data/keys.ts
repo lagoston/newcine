@@ -136,6 +136,9 @@ export const Q = {
   // na volta ao Acervo o salão já abre com as cores certas.
   oracleAffinity: (uid: Owner) => spec(uid, ['oracle', 'affinity', uid], 10 * MIN, true),
   feed: (uid: Owner) => spec(uid, ['feed', uid], 1 * MIN),
+  // 28/11/2026: o presente que a árvore de latinha dá no dia 25 (get_tree_gift).
+  // Uma chave por dia de Brasília: o do dia 25 não serve no dia 26.
+  treeGift: (uid: Owner, day: string, preview: boolean) => spec(uid, ['treeGift', uid, day, preview], 2 * MIN),
 };
 
 // Conferência ao reabrir o app: um dado guardado que não faz mais sentido não

@@ -178,7 +178,7 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
     const list: string[] = [];
     if (st.level >= 1) list.push('projector');
     if (st.level >= 3) list.push('rug');
-    if (st.level >= 4) list.push('lamp');
+    // (o abajur saiu daqui em 28/11/2026: agora muda de lugar como os outros)
     if (st.level >= 7) list.push('curtain');
     if (st.level >= 9) list.push('bigScreen');
     if (st.level >= 10) list.push('marquee');

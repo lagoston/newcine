@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
 import type { PersonaWorld } from '../../lib/personaWorld';
@@ -7,11 +7,17 @@ import { TERROR_CLUB, roomPath } from '../../lib/secretRooms';
 import { usePokerDoor } from '../poker/game/usePokerDoor';
 import { BLEFE_ROUTES } from '../poker/jackpot/pokerMeta';
 import type { Hotspot } from './PersonaScene';
-import { hasTerrorBox, type SpotKind, type StudioExtras } from './studio';
+import { hasChristmasTree, hasTerrorBox, type SpotKind, type StudioExtras } from './studio';
 import { MOOD_ITEMS, type MoodItemId } from './moodItems';
 import { pokeItem } from './pixel';
 import MoodObjectCard from './MoodObjectCardLazy';
 import { overlays } from '../../overlays';
+import { useTreeGift } from '../../lib/treeGift';
+import { useSeasonalEvent } from '../../contexts/SeasonalEventContext';
+import { useDirector } from '../../contexts/DirectorContext';
+
+// a raspadinha do presente da árvore só baixa quando é aberta
+const ScratchCardSheet = lazy(() => import('../seasonal/ScratchCardSheet'));
 
 // O que cada coisa do estúdio abre (14/11/2026).
 //
@@ -33,8 +39,11 @@ import { overlays } from '../../overlays';
 //     abrir a gaveta, ou, dentro dela, descer até a Persona e a mariposa);
 //   • a estante das latas → a Biblioteca (sem brilho);
 //   • os móveis dos humores (17/11/2026: a escultura, a luminária, a redoma,
-//     o kart, a namoradeira, a cabana e o frigobar) → reagem ao toque e abrem
-//     o cartão do móvel (MoodObjectCard), no estúdio de qualquer pessoa.
+//     o kart, o poço dos desejos, a cabana e o frigobar) → reagem ao toque e
+//     abrem o cartão do móvel (MoodObjectCard), no estúdio de qualquer pessoa;
+//   • a árvore de latinha (28/11/2026) → pisca e, na home de dezembro, leva ao
+//     painel de Natal. No dia 25 de cada mês há um presente ao pé dela (só no
+//     estúdio da própria pessoa): tocar abre a raspadinha (lib/treeGift.ts).
 //
 // No estúdio de outra pessoa os jogos, os quadros e a estante são só desenho
 // (os jogos e a coleção são de quem está olhando); o livro é o guia com os
@@ -119,8 +128,21 @@ export function useStudioDoors(options: {
   // o móvel de humor tocado (o cartão aberto)
   const [moodCard, setMoodCard] = useState<MoodItemId | null>(null);
 
+  // 28/11/2026: o presente do dia 25 ao pé da árvore de latinha (só no estúdio
+  // da própria pessoa). No ensaio do Natal da Conta Diretor (ou com ?presente=1)
+  // há um presente de mostruário em qualquer dia.
+  const { isDirector } = useDirector();
+  const { event: seasonal } = useSeasonalEvent();
+  const giftPreview =
+    isDirector && ((seasonal?.id === 'christmas' && Boolean(seasonal.is_trial)) || (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('presente') === '1'));
+  const hasTree = Boolean(world && hasChristmasTree(world));
+  const tree = useTreeGift(isOwn && hasTree, giftPreview);
+  const treeGift = Boolean(tree.gift?.available);
+  // a gaveta da raspadinha: só monta depois de aberta uma vez
+  const [treeSheet, setTreeSheet] = useState<'closed' | 'open' | 'shut'>('closed');
+
   const doors = useMemo(() => {
-    const extras: StudioExtras = { jackpot: !machine ? 'off' : alert ? 'alert' : 'on', poker: poker.open };
+    const extras: StudioExtras = { jackpot: !machine ? 'off' : alert ? 'alert' : 'on', poker: poker.open, treeGift };
     const hotspots: Partial<Record<SpotKind, Hotspot>> = {
       book: { label: t('studio.spots.book'), onClick: onOpenBook },
     };
@@ -163,13 +185,23 @@ export function useStudioDoors(options: {
     hotspots.rifle = { label: t('studio.spots.rifle'), onClick: () => pokeItem('rifle') };
     // a árvore de latinha do Natal (28/11/2026): tocar faz as latas piscarem e,
     // se o painel de Natal está na página (a home, em dezembro), leva até ele
-    hotspots.tree = {
-      label: t('studio.spots.tree'),
-      onClick: () => {
-        pokeItem('tree');
-        document.getElementById('natal')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      },
-    };
+    hotspots.tree = treeGift
+      ? {
+          // dia 25: o presente ao pé da árvore abre a raspadinha
+          label: t('studio.spots.treeGift'),
+          badge: 1,
+          onClick: () => {
+            pokeItem('tree');
+            setTreeSheet('open');
+          },
+        }
+      : {
+          label: t('studio.spots.tree'),
+          onClick: () => {
+            pokeItem('tree');
+            document.getElementById('natal')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          },
+        };
     // os móveis dos humores: só os que estão na sala viram botão (studioSpots)
     MOOD_ITEMS.forEach((item) => {
       hotspots[item.id] = {
@@ -181,11 +213,27 @@ export function useStudioDoors(options: {
       };
     });
     return { extras, hotspots };
-  }, [machine, alert, poker.open, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, posterCount, hasTerror, viewerId, ownerUsername]);
+  }, [machine, alert, poker.open, treeGift, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, posterCount, hasTerror, viewerId, ownerUsername]);
 
-  const overlay =
-    moodCard && world ? (
-      <MoodObjectCard id={moodCard} world={world} isOwn={isOwn} ownerUsername={ownerUsername ?? null} extras={doors.extras} onClose={() => setMoodCard(null)} onLeave={onLeave} />
-    ) : null;
-  return { ...doors, overlay, covering: moodCard !== null };
+  const overlay = (
+    <>
+      {moodCard && world ? (
+        <MoodObjectCard id={moodCard} world={world} isOwn={isOwn} ownerUsername={ownerUsername ?? null} extras={doors.extras} onClose={() => setMoodCard(null)} onLeave={onLeave} />
+      ) : null}
+      {treeSheet !== 'closed' && (
+        <Suspense fallback={null}>
+          <ScratchCardSheet
+            open={treeSheet === 'open'}
+            onClose={() => setTreeSheet('shut')}
+            scratch={tree.scratch}
+            known={null}
+            onScratched={tree.refresh}
+            note={t('studio.treeGift.next')}
+          />
+        </Suspense>
+      )}
+    </>
+  );
+  // a raspadinha da árvore também cobre o estúdio: o Esc fecha só ela
+  return { ...doors, overlay, covering: moodCard !== null || treeSheet === 'open' };
 }

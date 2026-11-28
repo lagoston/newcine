@@ -2173,7 +2173,7 @@
           "label": "Rate a film",
           "task": "Rate 1 film from the Christmas List",
           "hint": "Watch a film from the list and give it your rating.",
-          "gives": "You get the soda can tree for your studio.",
+          "gives": "You get the soda can tree for your studio. Every 25th it leaves you a scratch card.",
           "done": "The soda can tree is in your studio",
           "reward": "The soda can tree has arrived in your studio. Only the review is left."
         },
@@ -2181,7 +2181,7 @@
           "label": "Review · decorates your profile",
           "task": "Write a review of the film you rated",
           "hint": "Open the film from the list you rated and post your review.",
-          "gives": "Your profile dresses up for Christmas, with a countdown to Dec 25.",
+          "gives": "While you wear the 🎅 Ho Ho Ho tag, your profile dresses up for Christmas, with a countdown to Dec 25.",
           "done": "Your profile can dress up for Christmas",
           "reward": "Santa stopped by: Christmas is complete."
         }
@@ -2231,8 +2231,7 @@
       "scratch": {
         "title": "Christmas scratch card",
         "ticketTitle": "Merry Christmas",
-        "instruction": "Scratch the three windows with your finger",
-        "guaranteed": "2 chips guaranteed",
+        "instruction": "Scratch the windows with your finger",
         "all": "Scratch all",
         "failed": "Couldn't scratch right now. Try again.",
         "won": "You won {{prize}}",
@@ -2245,6 +2244,7 @@
         "special_other": "{{count}} special chips",
         "and": "{{a}} and {{b}}",
         "windowCovered": "Window {{n}}, covered",
+        "windowChip": "Window {{n}}: chip",
         "windowSpecial": "Window {{n}}: special chip",
         "windowEmpty": "Window {{n}}: snowflake"
       },
@@ -4276,7 +4276,11 @@
       "mood": "{{item}}",
       "turntable": "Record player",
       "rifle": "Wall rifle",
-      "tree": "Soda can tree"
+      "tree": "Soda can tree",
+      "treeGift": "Soda can tree: a gift is waiting"
+    },
+    "treeGift": {
+      "next": "The tree leaves a gift every 25th. If you don't scratch it that day, that month's gift is gone."
     },
     "items": {
       "slot": "the Jackpot machine",
@@ -4285,6 +4289,7 @@
       "terror": "the Terror Club portal",
       "archive": "the Archive box",
       "armchair": "the armchair",
+      "lamp": "the lamp",
       "popcorn": "the popcorn cart",
       "plant": "the plant",
       "chair": "the director's chair",
@@ -4294,7 +4299,7 @@
       "lavalamp": "the lava lamp",
       "souljar": "the soul jar",
       "kart": "the kart simulator",
-      "loveseat": "the courting sofa",
+      "loveseat": "the wishing well",
       "fort": "the blanket fort",
       "fridge": "the mini fridge",
       "turntable": "the record player",
@@ -4348,13 +4353,13 @@
         "lavalamp": "Lava lamp",
         "souljar": "Soul jar",
         "kart": "Kart simulator",
-        "loveseat": "Courting sofa",
+        "loveseat": "Wishing well",
         "fort": "Blanket fort",
         "fridge": "Mini fridge",
         "turntable": "Record player",
         "projector": "projector",
         "rug": "rug",
-        "lamp": "lamp",
+        "lamp": "Lamp",
         "curtain": "screen curtain",
         "bigScreen": "big screen",
         "marquee": "light-bulb marquee",
@@ -4377,7 +4382,7 @@
         "lavalamp": "The blobs rise, merge and slowly change color, like a waking dream.",
         "souljar": "Two lights, one bright and one dark, circling each other.",
         "kart": "For people who watch movies with their foot on the gas.",
-        "loveseat": "The S-shaped sofa where two people sit face to face.",
+        "loveseat": "The stone well where you toss a coin and wish for a movie kind of love.",
         "fort": "The bedsheet fort of family movie night.",
         "fridge": "What's left after comedy night with friends."
       },
@@ -4573,8 +4578,8 @@
       "places": {
         "title": "The places on the floor",
         "intro": "The floor has places, which show up marked with tape when you arrange the studio, like a film set. Each object lives in a place; the empty ones wait for the next arrivals.",
-        "howOwn": "In Arrange the studio, pick up an object and tap the place it should go to. On a taken place, the two swap. There you can also turn objects and put them in the inventory. The projector, the lamp and the rug stay where they are.",
-        "howOther": "Everyone arranges their own: in Arrange the studio, you pick up an object and tap the place it should go to. The projector, the lamp and the rug stay where they are."
+        "howOwn": "In Arrange the studio, pick up an object and tap the place it should go to. On a taken place, the two swap. There you can also turn objects and put them in the inventory. The projector and the rug stay where they are.",
+        "howOther": "Everyone arranges their own: in Arrange the studio, you pick up an object and tap the place it should go to. The projector and the rug stay where they are."
       },
       "pets": {
         "title": "The pets",

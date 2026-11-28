@@ -22,7 +22,7 @@ import {
   type SeasonalStep,
   type SeasonalTheme,
 } from '../../lib/seasonalEvents';
-import { prizeText, secretFriendPreview, useSecretFriend } from '../../lib/secretFriend';
+import { prizeText, scratchSecretFriend, secretFriendPreview, useSecretFriend } from '../../lib/secretFriend';
 import { ROOM_H, STOCKING_COLORS, drawChristmasRoom, roomLayout } from './christmasArt';
 import { GiftIcon, ScratchTicketIcon } from './PixelChristmas';
 import { TrialBadge, TrialMarkButton, TrialNote } from './DirectorTrialBar';
@@ -97,6 +97,7 @@ const ChristmasPanel: React.FC<Props> = ({ event, theme, userId }) => {
 
   const received = secret?.received ?? null;
   const waiting = Boolean(received && !received.scratched);
+  const scratchMine = useCallback(() => scratchSecretFriend(preview), [preview]);
 
   // ---------------------------------------------------------------------
   // A sala
@@ -397,8 +398,12 @@ const ChristmasPanel: React.FC<Props> = ({ event, theme, userId }) => {
           <ScratchCardSheet
             open={scratch === 'open'}
             onClose={() => setScratch('shut')}
-            preview={preview}
-            known={received?.scratched ? received : null}
+            scratch={scratchMine}
+            known={
+              received?.scratched
+                ? { tickets: received.tickets ?? 0, special: received.special ?? 0, cells: received.cells ?? [], from: received.from ?? null }
+                : null
+            }
             onScratched={requestSeasonalRefresh}
           />
         </Suspense>

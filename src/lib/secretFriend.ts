@@ -15,6 +15,12 @@ import type { SeasonalEventState } from './seasonalEvents';
 // o Oráculo entregar; quem ganhou só descobre quem deu depois de raspar; o
 // sorteio é feito lá, na hora da raspada. Aqui ficam só o formato das
 // respostas e as três chamadas.
+//
+// 28/11/2026 (tarde), pedido do Bruno: "ao invés de dar fichas garantidas ao
+// leo, faça com que elas estejam dentro da raspadinha, mantendo o padrão com
+// floco de neve para 'nada'". A raspadinha tem seis casas (`cells`): as fichas
+// comuns e as especiais ficam espalhadas nelas e o resto é floco de neve. As
+// chances são as mesmas; o banco só passou a dizer onde cada ficha está.
 
 export interface SecretPerson {
   id: string;
@@ -38,6 +44,10 @@ export interface SecretFriendSent {
   scratched: boolean;
 }
 
+// O que há em cada casa da raspadinha: ficha comum, ficha especial ou nada (o floco de neve).
+export type ScratchCell = 'chip' | 'special' | 'none';
+export const SCRATCH_CELLS = 6;
+
 export interface SecretFriendReceived {
   scratched: boolean;
   // a raspadinha de mostruário do ensaio da Conta Diretor
@@ -47,7 +57,7 @@ export interface SecretFriendReceived {
   // só depois de raspada:
   tickets?: number;
   special?: number;
-  spots?: number[];
+  cells?: ScratchCell[];
   from?: SecretPerson | null;
 }
 
@@ -64,10 +74,24 @@ export interface SecretFriendState {
 export interface ScratchPrize {
   tickets: number;
   special: number;
-  // em quais das três janelas (0, 1, 2) saiu ficha especial
-  spots: number[];
+  // as casas, na ordem do bilhete (da esquerda para a direita, de cima para baixo)
+  cells: ScratchCell[];
   from: SecretPerson | null;
   trial?: boolean;
+}
+
+// As casas como o banco mandou. Sem elas (uma resposta de antes das casas), as
+// fichas são distribuídas numa ordem fixa: o prêmio é o mesmo, só a posição é que
+// não foi sorteada.
+const FALLBACK_ORDER = [1, 3, 5, 0, 4, 2];
+export function scratchCells(raw: unknown, tickets: number, special: number): ScratchCell[] {
+  if (Array.isArray(raw) && raw.length > 0 && raw.every((cell) => cell === 'chip' || cell === 'special' || cell === 'none')) return raw as ScratchCell[];
+  const size = Math.max(SCRATCH_CELLS, tickets + special);
+  const cells: ScratchCell[] = Array.from({ length: size }, () => 'none');
+  const order = [...FALLBACK_ORDER, ...Array.from({ length: size }, (_, i) => i).filter((i) => !FALLBACK_ORDER.includes(i))];
+  order.slice(0, tickets).forEach((i) => (cells[i] = 'chip'));
+  order.slice(tickets, tickets + special).forEach((i) => (cells[i] = 'special'));
+  return cells;
 }
 
 // "2 fichas" · "2 fichas e 1 ficha especial"
@@ -88,12 +112,16 @@ async function fetchSecretFriend(preview: string | null): Promise<SecretFriendSt
   }
   const raw = data as Partial<SecretFriendState> | null;
   if (!raw || typeof raw.open !== 'boolean') return null;
+  const received = raw.received ?? null;
   return {
     open: raw.open,
     trial: raw.trial === true,
     edition: Number(raw.edition) || 0,
     sent: raw.sent ?? null,
-    received: raw.received ?? null,
+    received:
+      received && received.scratched
+        ? { ...received, cells: scratchCells(received.cells, Number(received.tickets) || 0, Number(received.special) || 0) }
+        : received,
     friends: Array.isArray(raw.friends) ? raw.friends : [],
   };
 }
@@ -127,11 +155,7 @@ export async function scratchSecretFriend(preview: string | null): Promise<Scrat
   const { data, error } = await supabase.rpc('secret_friend_scratch', { p_preview: preview });
   const raw = data as ({ ok?: boolean } & Partial<ScratchPrize>) | null;
   if (error || !raw?.ok) return null;
-  return {
-    tickets: Number(raw.tickets) || 0,
-    special: Number(raw.special) || 0,
-    spots: Array.isArray(raw.spots) ? raw.spots.map(Number) : [],
-    from: raw.from ?? null,
-    trial: raw.trial === true,
-  };
+  const tickets = Number(raw.tickets) || 0;
+  const special = Number(raw.special) || 0;
+  return { tickets, special, cells: scratchCells(raw.cells, tickets, special), from: raw.from ?? null, trial: raw.trial === true };
 }

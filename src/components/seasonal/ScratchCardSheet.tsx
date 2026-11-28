@@ -7,17 +7,27 @@ import { ChipFace } from '../posterJackpot/Chips';
 import { overlays } from '../../overlays';
 import { emit } from '../../lib/bus';
 import { FOCUS_RING, INK, MIST, PAPER, PIXEL } from '../../lib/oracleTheme';
-import { prizeText, scratchSecretFriend, type ScratchPrize, type SecretFriendReceived } from '../../lib/secretFriend';
+import { SCRATCH_CELLS, prizeText, type ScratchCell, type ScratchPrize, type SecretPerson } from '../../lib/secretFriend';
 
 // A raspadinha de Natal (28/11/2026). Pedido do Bruno: "Uma raspadinha de
 // Natal que poderá dar até 3 fichas especiais, e com um mínimo de 2 fichas
 // comuns."
 //
-// O bilhete tem três janelas cobertas de tinta prateada: em cada uma pode sair
-// uma ficha especial. As 2 fichas comuns são garantidas e já vêm impressas. O
-// sorteio é do banco (secret_friend_scratch) e só acontece no primeiro gesto
-// de raspar: abrir e fechar a gaveta sem raspar não gasta a raspadinha. Depois
-// das três janelas, o bilhete conta quem era o amigo secreto.
+// 28/11 (tarde), outro pedido dele: "Remova o escrito '2 fichas garantidas', e
+// ao invés de dar fichas garantidas ao leo, faça com que elas estejam dentro da
+// raspadinha, mantendo o padrão com floco de neve para 'nada', e agregando as
+// fichas comuns a raspadinha mantendo todas as odds atuais."
+//
+// O bilhete tem seis casas cobertas de tinta prateada. Embaixo de cada uma há
+// uma ficha comum, uma ficha especial ou um floco de neve (nada). As chances
+// são as de sempre: as 2 fichas comuns continuam saindo em toda raspadinha, só
+// que agora é preciso raspar para achá-las. O sorteio é do banco e só acontece
+// no primeiro gesto de raspar: abrir e fechar a gaveta sem raspar não gasta a
+// raspadinha.
+//
+// A mesma gaveta serve às duas raspadinhas: a do amigo secreto (que no fim
+// conta quem deu) e o presente que a árvore de latinha dá todo dia 25
+// (lib/treeGift.ts). Quem chama passa `scratch`, a função que pede o sorteio.
 //
 // Raspar é com o dedo ou o mouse; "Raspar tudo" faz o mesmo para quem usa
 // teclado ou leitor de tela.
@@ -27,19 +37,25 @@ const WINE = '#6E1826';
 const COAT = '#B9BEC9';
 const COAT_LINE = '#9EA4B2';
 const WINDOW_PX = 84;
-// raspou mais da metade: a janela abre sozinha
+// raspou mais da metade: a casa abre sozinha
 const OPEN_AT = 0.5;
 
 interface WindowProps {
   index: number;
   // o que há embaixo (null = o banco ainda não respondeu)
-  special: boolean | null;
+  cell: ScratchCell | null;
   open: boolean;
   onStart: () => void;
   onOpen: (index: number) => void;
 }
 
-const ScratchWindow: React.FC<WindowProps> = ({ index, special, open, onStart, onOpen }) => {
+const LABEL: Record<ScratchCell, string> = {
+  chip: 'events.christmas.scratch.windowChip',
+  special: 'events.christmas.scratch.windowSpecial',
+  none: 'events.christmas.scratch.windowEmpty',
+};
+
+const ScratchWindow: React.FC<WindowProps> = ({ index, cell, open, onStart, onOpen }) => {
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const down = useRef(false);
@@ -88,11 +104,7 @@ const ScratchWindow: React.FC<WindowProps> = ({ index, special, open, onStart, o
     if (clear / 100 >= OPEN_AT) onOpen(index);
   };
 
-  const label = !open
-    ? t('events.christmas.scratch.windowCovered', { n: index + 1 })
-    : special
-      ? t('events.christmas.scratch.windowSpecial', { n: index + 1 })
-      : t('events.christmas.scratch.windowEmpty', { n: index + 1 });
+  const label = !open || !cell ? t('events.christmas.scratch.windowCovered', { n: index + 1 }) : t(LABEL[cell], { n: index + 1 });
 
   return (
     <div
@@ -102,12 +114,12 @@ const ScratchWindow: React.FC<WindowProps> = ({ index, special, open, onStart, o
       style={{ width: WINDOW_PX, height: WINDOW_PX, background: PAPER, boxShadow: `inset 0 0 0 2px ${WINE}` }}
     >
       <div className="absolute inset-0 grid place-items-center">
-        {special === null ? (
+        {cell === null ? (
           <Loader2 className="w-5 h-5 animate-spin" style={{ color: WINE }} aria-hidden />
-        ) : special ? (
-          <ChipFace kind="special" className="w-12 h-12" />
-        ) : (
+        ) : cell === 'none' ? (
           <Snowflake className="w-9 h-9" style={{ color: '#9DB7D6' }} strokeWidth={1.8} aria-hidden />
+        ) : (
+          <ChipFace kind={cell === 'special' ? 'special' : 'normal'} className="w-12 h-12" />
         )}
       </div>
       <canvas
@@ -134,40 +146,49 @@ const ScratchWindow: React.FC<WindowProps> = ({ index, special, open, onStart, o
   );
 };
 
+// Uma raspadinha já raspada (reabrir mostra o resultado, sem sortear de novo).
+export interface KnownScratch {
+  tickets: number;
+  special: number;
+  cells: ScratchCell[];
+  from?: SecretPerson | null;
+}
+
 interface Props {
   open: boolean;
   onClose: () => void;
-  // o ensaio da Conta Diretor ('christmas') ou null
-  preview: string | null;
-  // a raspadinha já raspada (reabrir mostra o resultado, sem sortear de novo)
-  known: SecretFriendReceived | null;
-  // raspou agora: o painel relê o estado
+  // pede o sorteio ao banco (null = não deu)
+  scratch: () => Promise<ScratchPrize | null>;
+  known: KnownScratch | null;
+  // raspou agora: quem chamou relê o estado
   onScratched: () => void;
+  // uma linha a mais embaixo do resultado (o presente da árvore diz quando vem o próximo)
+  note?: string;
 }
 
-const ScratchCardSheet: React.FC<Props> = ({ open, onClose, preview, known, onScratched }) => {
+const closedCells = (count: number): boolean[] => Array.from({ length: count }, () => false);
+
+const ScratchCardSheet: React.FC<Props> = ({ open, onClose, scratch, known, onScratched, note }) => {
   const { t } = useTranslation();
   const [prize, setPrize] = useState<ScratchPrize | null>(null);
-  const [opened, setOpened] = useState<boolean[]>([false, false, false]);
+  const [opened, setOpened] = useState<boolean[]>(closedCells(SCRATCH_CELLS));
   const [failed, setFailed] = useState(false);
   const asked = useRef(false);
-  const fresh = useRef(false);
 
   // cada vez que a gaveta abre: o bilhete coberto, ou o resultado já conhecido
   useEffect(() => {
     if (!open) return;
     setFailed(false);
-    fresh.current = false;
-    if (known?.scratched) {
+    if (known) {
       asked.current = true;
-      setPrize({ tickets: known.tickets ?? 0, special: known.special ?? 0, spots: known.spots ?? [], from: known.from ?? null });
-      setOpened([true, true, true]);
+      setPrize({ tickets: known.tickets, special: known.special, cells: known.cells, from: known.from ?? null });
+      setOpened(known.cells.map(() => true));
     } else {
       asked.current = false;
       setPrize(null);
-      setOpened([false, false, false]);
+      setOpened(closedCells(SCRATCH_CELLS));
     }
-    // só ao abrir: `known` muda quando o painel relê o estado depois da raspada
+    // só ao abrir: `known` muda quando quem chamou relê o estado depois da raspada
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -175,26 +196,28 @@ const ScratchCardSheet: React.FC<Props> = ({ open, onClose, preview, known, onSc
   const ask = useCallback(() => {
     if (asked.current) return;
     asked.current = true;
-    scratchSecretFriend(preview).then((result) => {
+    setFailed(false);
+    scratch().then((result) => {
       if (!result) {
         asked.current = false;
         setFailed(true);
         return;
       }
-      fresh.current = true;
       setPrize(result);
       if (!result.trial) emit('jackpot:chips', {});
       onScratched();
     });
-  }, [preview, onScratched]);
+  }, [scratch, onScratched]);
 
-  const openWindow = useCallback((index: number) => setOpened((current) => (current[index] ? current : current.map((value, i) => value || i === index))), []);
+  const count = Math.max(SCRATCH_CELLS, prize?.cells.length ?? 0);
+  const openWindow = useCallback((index: number) => setOpened((current) => (current[index] ? current : Array.from({ length: Math.max(current.length, index + 1) }, (_, i) => Boolean(current[i]) || i === index))), []);
   const openAll = () => {
     ask();
-    setOpened([true, true, true]);
+    setOpened(Array.from({ length: count }, () => true));
   };
 
-  const done = Boolean(prize) && opened.every(Boolean);
+  const cells = Array.from({ length: count }, (_, index) => (prize ? (prize.cells[index] ?? 'none') : null));
+  const done = Boolean(prize) && cells.every((_, index) => opened[index]);
   const total = prize ? prizeText(t, prize.tickets, prize.special) : '';
 
   return (
@@ -202,32 +225,17 @@ const ScratchCardSheet: React.FC<Props> = ({ open, onClose, preview, known, onSc
       <div className="flex flex-col items-center">
         {/* o bilhete */}
         <div className="w-full max-w-[320px] rounded-2xl p-[3px]" style={{ background: GOLD }}>
-          <div className="rounded-[13px] px-3.5 pt-3.5 pb-3" style={{ background: WINE }}>
+          <div className="rounded-[13px] px-3.5 pt-3.5 pb-3.5" style={{ background: WINE }}>
             <p style={{ ...PIXEL, color: GOLD }} className="text-center text-[22px] leading-none">
               {t('events.christmas.scratch.ticketTitle')}
             </p>
             <p className="mt-1.5 text-center text-xs" style={{ color: '#F3C9CE' }}>
               {t('events.christmas.scratch.instruction')}
             </p>
-            <div className="mt-3 flex justify-center gap-2.5">
-              {[0, 1, 2].map((index) => (
-                <ScratchWindow
-                  key={`${open ? 'on' : 'off'}-${index}`}
-                  index={index}
-                  special={prize ? prize.spots.includes(index) : null}
-                  open={opened[index]}
-                  onStart={ask}
-                  onOpen={openWindow}
-                />
+            <div className="mt-3 mx-auto grid grid-cols-3 gap-2.5" style={{ width: WINDOW_PX * 3 + 20 }}>
+              {cells.map((cell, index) => (
+                <ScratchWindow key={`${open ? 'on' : 'off'}-${index}`} index={index} cell={cell} open={Boolean(opened[index])} onStart={ask} onOpen={openWindow} />
               ))}
-            </div>
-            {/* o prêmio garantido, impresso no bilhete */}
-            <div className="mt-3 flex items-center justify-center gap-2 rounded-lg px-3 py-2" style={{ background: 'rgba(0,0,0,0.28)' }}>
-              <ChipFace kind="normal" className="w-6 h-6" />
-              <ChipFace kind="normal" className="w-6 h-6 -ml-3" />
-              <span className="text-[13px] font-semibold" style={{ color: PAPER }}>
-                {t('events.christmas.scratch.guaranteed')}
-              </span>
             </div>
           </div>
         </div>
@@ -257,6 +265,11 @@ const ScratchCardSheet: React.FC<Props> = ({ open, onClose, preview, known, onSc
                 <p className="mt-3 inline-flex items-center justify-center gap-2 text-sm" style={{ color: PAPER }}>
                   <UserAvatar user={prize.from} size={28} />
                   <span>{t('events.christmas.scratch.from', { name: `@${prize.from.username ?? ''}` })}</span>
+                </p>
+              )}
+              {note && !prize.trial && (
+                <p className="mt-3 text-sm" style={{ color: MIST }}>
+                  {note}
                 </p>
               )}
               {prize.trial && (

@@ -4,6 +4,7 @@ import type { Ctx } from '../pixel';
 // Os móveis dos humores (17/11/2026): o que cada desenho entrega ao estúdio.
 // Ver index.ts.
 
+// ('loveseat' é o Poço dos Desejos desde 28/11/2026; o nome de dentro ficou, ver index.ts)
 export type MoodItemId = 'sculpture' | 'lavalamp' | 'souljar' | 'kart' | 'loveseat' | 'fort' | 'fridge';
 
 // O desenho parado, com o canto de trás do chão do objeto em (x, y), em

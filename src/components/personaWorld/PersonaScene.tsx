@@ -152,7 +152,8 @@ export const PersonaScene: React.FC<{
   const k = useIntegerScale(wrapRef, RW, scale, maxScale);
   const images = useSceneImages(world, state.stage);
   const spec = useMemo(() => mothSpec(state, world), [state, world]);
-  const { jackpot, poker } = extras;
+  // 28/11/2026: e o presente do dia 25 ao pé da árvore de latinha
+  const { jackpot, poker, treeGift = false } = extras;
   // o que brilha: tudo o que é tocável, menos o que pediu para não brilhar
   const glowKey = Object.entries(hotspots ?? {})
     .filter(([, hotspot]) => hotspot && hotspot.glow !== false)
@@ -173,7 +174,7 @@ export const PersonaScene: React.FC<{
     room.height = RH;
     const roomCtx = room.getContext('2d');
     if (!roomCtx) return;
-    const lounge: StudioExtras = { jackpot, poker };
+    const lounge: StudioExtras = { jackpot, poker, treeGift };
     const moving = arranging ? { picked, carrying } : null;
     drawRoom(roomCtx, state, world, images, lounge, moving);
     const still = !animated || Boolean(reduceMotion);
@@ -184,11 +185,11 @@ export const PersonaScene: React.FC<{
     paint();
     if (still) return;
     return runFrames(canvas, tickRef, paint);
-  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, glowKey, arranging, picked, carrying]);
+  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, treeGift, glowKey, arranging, picked, carrying]);
 
   // os objetos tocáveis: um botão (ou link) de verdade por cima de cada um,
   // para o teclado e o leitor de tela também chegarem neles
-  const spots = useMemo(() => (hotspots && !arranging ? studioSpots(world, state, { jackpot, poker }).filter((spot) => hotspots[spot.kind]) : []), [hotspots, arranging, world, state, jackpot, poker]);
+  const spots = useMemo(() => (hotspots && !arranging ? studioSpots(world, state, { jackpot, poker, treeGift }).filter((spot) => hotspots[spot.kind]) : []), [hotspots, arranging, world, state, jackpot, poker, treeGift]);
   // arrumando: os lugares do chão e, por cima, os objetos (de trás para a frente)
   const targets = useMemo(() => (arranging ? studioArrange(world, state, { jackpot, poker }) : null), [arranging, world, state, jackpot, poker]);
 

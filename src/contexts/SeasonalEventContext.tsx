@@ -210,13 +210,13 @@ export const useSeasonalEvent = () => useContext(SeasonalEventContext);
 // última tag de um evento (🎃 Headless Horseman → Halloween, 🎅 Ho Ho Ho → Natal).
 // Para quem está logado, confere no banco se o dono tem mesmo a tag (a tag
 // em uso é gravada pelo navegador); visitantes, que não leem as tags, veem
-// a tag em uso. No seu próprio perfil, a prévia (?evento=natal) também mostra.
+// a tag em uso. Até 28/11/2026 a prévia (?evento=natal) também vestia o próprio
+// perfil; não veste mais.
 export function useTagDecoration(
   profileUserId: string | null | undefined,
   activeTag: { name?: string; category?: string } | null | undefined,
   isOwn: boolean,
 ): SeasonalEventId | null {
-  const { event } = useSeasonalEvent();
   const { session } = useAuth();
   const { isDirector } = useDirector();
   const signedIn = Boolean(session?.user?.id);
@@ -244,7 +244,11 @@ export function useTagDecoration(
     };
   }, [key, wantedTagId, profileUserId, signedIn]);
 
-  if (isOwn && event?.is_preview) return event.id;
+  // 28/11/2026 (pedido do Bruno: "O usuário só deve ter o perfil 'de Natal' com
+  // a contagem se estiver portando a tag 'hohoho' assim como funciona com a tag
+  // de Halloween"): a prévia do evento (que é só da Conta Diretor) vestia o
+  // próprio perfil mesmo sem a tag em uso. Saiu: agora é sempre pela tag. O
+  // diretor continua podendo vestir a tag sem tê-la (logo abaixo).
   if (!wanted) return null;
   // Conta Diretor (16/11/2026): veste a tag sem tê-la para ver a decoração no próprio perfil
   if (isOwn && isDirector) return wanted;

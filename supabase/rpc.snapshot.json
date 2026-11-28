@@ -76,6 +76,7 @@
   "get_trade_board",
   "get_trade_friends",
   "get_trade_limits",
+  "get_tree_gift",
   "get_tv_progress_batch",
   "get_tv_progress_batch_for_profile",
   "get_user_indication_limit",
@@ -115,6 +116,7 @@
   "toggle_feed_like",
   "toggle_feed_story_hidden",
   "toggle_whisper_like",
+  "tree_gift_scratch",
   "unequip_poster"
  ]
 }
