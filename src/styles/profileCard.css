@@ -76,7 +76,7 @@
    banner vira a linha que separa a capa do resto. */
 .pf-cover {
   position: relative;
-  height: 104px;
+  height: var(--pf-cover-h, 104px);
 }
 .pf-cover.co-banner {
   border-width: 0 0 2px;
@@ -94,9 +94,13 @@
     linear-gradient(#c4b5fd, #c4b5fd) 90% 62% / 2px 2px no-repeat,
     linear-gradient(180deg, #2c1f55 0 34%, #251a49 34% 62%, #1f163e 62% 84%, #1c1433 84%);
 }
+/* O canto (a engrenagem). No celular fica logo ABAIXO da capa, à direita, ao
+   lado da foto: em cima da capa ela tampava o desenho dos banners, que mora
+   desse lado (a lua do Game of Thrones, o anel dos Vingadores). No cartão
+   largo há capa de sobra e ela sobe para o canto de cima. */
 .pf-corner {
   position: absolute;
-  top: 12px;
+  top: calc(var(--pf-cover-h, 104px) + 10px);
   right: 12px;
   z-index: 12;
 }
@@ -153,9 +157,10 @@
   outline: 2px solid #f0abfc;
   outline-offset: 6px;
 }
+/* (À esquerda: no canto de baixo à direita mora a abóbora do Halloween.) */
 .pf-avatar-badge {
   position: absolute;
-  right: -6px;
+  left: -6px;
   bottom: -2px;
   z-index: 21;
   display: grid;
@@ -169,8 +174,8 @@
 }
 
 /* com o gorro de Natal (sobe uns 55 px acima da foto) a capa ganha altura */
-.pf-card.is-hat .pf-cover {
-  height: 132px;
+.pf-card.is-hat .pf-card-in {
+  --pf-cover-h: 132px;
 }
 
 .pf-id {
@@ -309,11 +314,12 @@ button.pf-plate:focus-visible {
 }
 
 @container pfcard (min-width: 540px) {
-  .pf-cover {
-    height: 128px;
+  .pf-card-in,
+  .pf-card.is-hat .pf-card-in {
+    --pf-cover-h: 128px;
   }
-  .pf-card.is-hat .pf-cover {
-    height: 140px;
+  .pf-corner {
+    top: 12px;
   }
   .pf-body {
     grid-template-columns: auto minmax(0, 1fr);
@@ -353,11 +359,9 @@ button.pf-plate:focus-visible {
    canhoto dos números, separado por um picote em pé (era tudo empilhado à
    esquerda, com metade do cartão vazia). */
 @container pfcard (min-width: 900px) {
-  .pf-cover {
-    height: 148px;
-  }
-  .pf-card.is-hat .pf-cover {
-    height: 148px;
+  .pf-card-in,
+  .pf-card.is-hat .pf-card-in {
+    --pf-cover-h: 148px;
   }
   .pf-body {
     column-gap: 30px;

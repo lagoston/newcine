@@ -233,15 +233,15 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
       <div className={`pf-card ${seasonalDecoration === 'christmas' ? 'is-hat' : ''}`} style={cardStyle}>
         <div className="pf-card-in">
           {/* A capa: o banner da pessoa (ou a noite de estrelas, sem banner). */}
-          {/* co-banner--card: a capa do perfil, para um banner poder arrumar o
-              desenho dele em volta da foto e da engrenagem (styles/cosmetics.css). */}
-          <div className={`pf-cover ${bannerClass ? `${bannerClass} co-banner--card` : 'pf-cover--plain'}`}>
+          <div className={`pf-cover ${bannerClass || 'pf-cover--plain'}`}>
             {seasonalDecoration && <ProfileSeasonalScene eventId={seasonalDecoration} />}
             {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner
                 (brasas, bolhas, neve). */}
             {bannerClass && <BannerFx />}
-            {topRight && <div className="pf-corner">{topRight}</div>}
           </div>
+          {/* Fora da capa (que recorta o que passa dela): no celular o canto
+              fica logo abaixo dela; no cartão largo, em cima (profileCard.css). */}
+          {topRight && <div className="pf-corner">{topRight}</div>}
 
           <div className={`pf-body ${plates.length > 0 ? 'has-stub' : ''}`}>
             {/* A foto (com a moldura escolhida), no encaixe. */}
