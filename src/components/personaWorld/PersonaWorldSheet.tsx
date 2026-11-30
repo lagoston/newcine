@@ -10,6 +10,7 @@ import PersonaWorks from '../PersonaWorks';
 import { openTitle as openTitleLayer } from '../../overlays';
 import { PERSONA_THRESHOLD, type PersonaEntry, type UserPersona } from '../../lib/persona';
 import { arrangementOf, fetchPersonaWorld, savePersonaLayout, type PersonaWorld, type StudioArrangement, type WorldTitle } from '../../lib/personaWorld';
+import { oracleTintsLater } from '../../lib/oracleTints';
 import { getFullTitle } from '../../lib/titleCards';
 import { FOCUS_RING, MIST, PAPER } from '../../lib/oracleTheme';
 import { fetchPersonaEntries, fetchPersonaHistory, worldAt, type PersonaHistory } from '../../lib/personaHistory';
@@ -95,12 +96,18 @@ const PersonaWorldSheet: React.FC<PersonaWorldSheetProps> = ({ open, onClose, ow
   // a gaveta de compartilhar fica montada depois da primeira abertura (para a saída animar)
   const [shareMounted, setShareMounted] = useState(false);
 
+  // de quem é a cena na tela agora (uma resposta atrasada de outro dono não entra)
+  const ownerRef = useRef(ownerId);
+  ownerRef.current = ownerId;
   const load = useCallback(() => {
     setFailed(false);
     fetchPersonaWorld(ownerId)
       .then((value) => {
         if (value) {
           setWorld(value);
+          // 30/11/2026: os bichinhos nas cores dos oráculos do dono chegam
+          // depois da cena (só para quem tem bichinho; lib/oracleTints.ts)
+          oracleTintsLater(value, ownerId, (oracleTints) => setWorld((now) => (now && ownerRef.current === ownerId ? { ...now, oracleTints } : now)));
           // a mariposa de luz do menu dos títulos (o Patrono) é a desta cena
           if (isOwn) rememberPatronus(ownerId, value);
         } else setFailed(true);

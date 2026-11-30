@@ -1,6 +1,6 @@
 {
  "_": "Funções do banco que a tela chama e que já foram conferidas (existem e podem ser chamadas). Ver scripts/check-rpc.mjs.",
- "conferido_em": "2026-11-28",
+ "conferido_em": "2026-11-30",
  "confirmed": [
   "ack_cobra_kit_drops",
   "add_feed_comment",
@@ -48,6 +48,7 @@
   "get_oracle_hub_picks_v2",
   "get_oracle_pool_movies",
   "get_oracle_profile",
+  "get_oracle_tints",
   "get_person_library_overlap",
   "get_person_library_stats",
   "get_persona_history",

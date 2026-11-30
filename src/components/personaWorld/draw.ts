@@ -10,6 +10,7 @@ import {
   frogHome,
   hasPet,
   itemPortrait,
+  looksKey,
   loungeSpots,
   NO_EXTRAS,
   paintFrog,
@@ -34,11 +35,12 @@ import {
 // cara da era do Habbo Hotel que o Bruno pediu, sem imagem pronta nem 3D pago.
 //
 // Cada coisa da cena nasce de um dado de quem avaliou:
-//   • estante (parede direita): as nove prateleiras, na ordem das letras. Uma
-//     lata colorida = 1 título; lata dourada = 10 (até 14/11/2026 era clara;
-//     o Bruno pediu dourada); lata dourada com fita clara = 100. Tampa dourada
-//     na lata colorida = nota 9 ou 10. As três prateleiras do código ficam
-//     acesas;
+//   • estante (parede direita): as nove prateleiras, na ordem das letras. Cada
+//     peça é um filme (até 30/11/2026 chamávamos de "lata"; o Bruno: "são
+//     filmes"). Na cor da prateleira = 1 filme; no tom claro dela = 10; no tom
+//     escuro, com a faixa clara = 100 (filmTones; até 30/11/2026 as de 10 e de
+//     100 eram douradas). Tampa dourada = nota 9 ou 10. As três prateleiras do
+//     código ficam acesas;
 //   • tela (parede esquerda): a capa do filme da Persona (reduzida a 38 × 29
 //     pixels; sem imagem, um vulto);
 //   • néon: as três letras do código;
@@ -62,6 +64,17 @@ type Ctx = CanvasRenderingContext2D;
 export type Pt = [number, number];
 
 export const GOLD = '#F4C454';
+
+// Os tons de um filme na estante (30/11/2026), do pé para a tampa: 1 filme é
+// a cor da prateleira; 10 filmes, o tom claro dela; 100, o tom escuro com a
+// faixa clara no meio. A legenda do guia usa os mesmos.
+export type FilmSize = 'one' | 'ten' | 'hundred';
+export const filmTones = (color: string, size: FilmSize): { lid: string; body: string; base: string } =>
+  size === 'hundred'
+    ? { lid: dark(color, 0.45), body: light(color, 0.7), base: dark(color, 0.62) }
+    : size === 'ten'
+      ? { lid: light(color, 0.85), body: light(color, 0.55), base: color }
+      : { lid: light(color, 0.4), body: color, base: dark(color, 0.35) };
 // o escuro em volta da cena e da mariposa de perto (o fundo do palco)
 export const STAGE_BG = '#0D0919';
 // uma nota por extenso: 9, 8.5
@@ -419,11 +432,17 @@ export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: 
       const sx = u0 + 1 + (item % 6) * 3;
       const sv = v0 + 1 + Math.floor(item / 6) * 4;
       if (item < hundreds + tens) {
-        // dourada = 10 títulos; dourada com fita clara = 100
-        wallRect(ctx, 'R', sx, sv, 2, 3, GOLD);
-        wallRect(ctx, 'R', sx, sv, 2, 1, dark(GOLD, 0.34));
-        wallRect(ctx, 'R', sx, sv + 2, 2, 1, light(GOLD, 0.45));
-        if (item < hundreds) wallRect(ctx, 'R', sx, sv + 1, 2, 1, PAPER);
+        // 30/11/2026 (Bruno: "trocar a cor dourada para indicar dezenas e
+        // centenas, vamos apenas utilizar a mesma tonalidade da prateleira
+        // acentuando com cores claras e escuras"): 10 filmes = o tom CLARO da
+        // prateleira; 100 = o tom ESCURO, com a faixa clara no meio. (Eram
+        // douradas: 10; douradas com fita creme: 100.) O dourado fica só na
+        // tampa de quem levou nota 9 ou 10. As mesmas cores na legenda do
+        // guia (StudioGuide.tsx, filmTones).
+        const tones = filmTones(c, item < hundreds ? 'hundred' : 'ten');
+        wallRect(ctx, 'R', sx, sv, 2, 3, tones.body);
+        wallRect(ctx, 'R', sx, sv, 2, 1, tones.base);
+        wallRect(ctx, 'R', sx, sv + 2, 2, 1, tones.lid);
       } else {
         const rating = lids[item - hundreds - tens];
         wallRect(ctx, 'R', sx, sv, 2, 3, c);
@@ -581,7 +600,7 @@ export interface Portrait {
 const portraits = new Map<string, Portrait | null>();
 export function studioPortrait(world: PersonaWorld, st: WorldState, extras: StudioExtras, id: ItemId, turned: boolean): Portrait | null {
   const layout = studioLayout(KIT, world, st, extras);
-  const key = `${id}|${turned ? 1 : 0}|${layout.env.tints.join('')}|${st.out > 0 || world.preview ? 1 : 0}`;
+  const key = `${id}|${turned ? 1 : 0}|${layout.env.tints.join('')}|${looksKey(world)}`;
   if (!portraits.has(key)) {
     if (portraits.size > 120) portraits.clear();
     const canvas = itemPortrait(KIT, layout, id, turned);

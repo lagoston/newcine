@@ -175,7 +175,10 @@ const WALL_GAP = 0.12;
 
 // Os objetos que têm lugar (a pessoa pode mudar) e o fixo do cinema (o projetor).
 // 17/11/2026: e os sete móveis dos humores (moodItems/). 28/11/2026: e o abajur.
-export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'archive' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | 'lamp' | MoodItemId;
+// 30/11/2026: saiu a caixa do Arquivo (Bruno: "Remova o item caixa do arquivo,
+// que não é ganho por progressão de estúdio nem por nada"). Um arranjo salvo
+// que ainda cite 'archive' é ignorado (resolvePlaces só olha o que a pessoa tem).
+export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | 'lamp' | MoodItemId;
 type SolidId = ItemId | 'projector';
 
 // O que os desenhos precisam saber de quem é o estúdio.
@@ -327,19 +330,82 @@ const paintBookcase: Paint = (k, ctx, x, y, _env, tick, still) => {
 
 // ----- A mesa de pôquer: o pé, o aro de madeira e o feltro com as cartas e as
 // fichas. Um pouco menor desde 15/11/2026 (o raio era 0,92), para caber num lugar.
+//
+// 30/11/2026 (Bruno: "Adeque o design da mesa de poker de acordo com as cartas
+// escolhidas pelo usuário (por enquanto temos a trailblazer e blood Mary)"): a
+// mesa veste o conjunto de cartas do DONO do estúdio (world.cardStyle, o mesmo
+// valor que veste a mesa do jogo; components/poker/cosmetics/looks.ts):
+//   clássico              o aro de madeira e o feltro verde de sempre
+//   Verão (🤿 Trailblazer) o aro de corda clara, o mar turquesa com ondinhas,
+//                          uma estrela-do-mar e uma concha
+//   Bloody Mary (🩸)       o aro preto de filete vermelho, o pano vinho, sangue
+//                          no pano e escorrendo pela borda
 const TABLE = { r: 0.78, h: 7 };
-const drawTable: Draw = (k, ctx, x, y) => {
+type TableSet = 'classic' | 'summer' | 'horror';
+const tableSetOf = (world: PersonaWorld): TableSet => (world.cardStyle === 'yugioh' ? 'summer' : world.cardStyle === 'horror' ? 'horror' : 'classic');
+// leg = o pé; under = a sombra do aro; trim = o filete de fora do aro (só nos
+// conjuntos); rim = o aro; felt e glow = o pano e o clarão do meio
+const TABLE_LOOKS: Record<TableSet, { leg: string; under: string; trim: string | null; rim: string; felt: string; glow: string }> = {
+  classic: { leg: '#3A2216', under: '#3F2414', trim: null, rim: '#8A5630', felt: '#17623E', glow: '#1F7A4D' },
+  summer: { leg: '#7A5A30', under: '#6B4B24', trim: '#FFF4D6', rim: '#B98A4A', felt: '#0E6F82', glow: '#168C9E' },
+  horror: { leg: '#120608', under: '#070203', trim: '#B3121A', rim: '#1C0A0E', felt: '#2A0B11', glow: '#4A1220' },
+};
+const drawTable: Draw = (k, ctx, x, y, env) => {
   const { r, h } = TABLE;
+  const set = tableSetOf(env.world);
+  const look = TABLE_LOOKS[set];
   const cx = x + r;
   const cy = y + r;
-  k.box(ctx, cx - 0.22, cy - 0.22, 0, 0.44, 0.44, h - 1, '#3A2216');
+  k.box(ctx, cx - 0.22, cy - 0.22, 0, 0.44, 0.44, h - 1, look.leg);
   const c = k.iso(cx, cy, h);
   const a = r * 12 * Math.SQRT2;
   const b = r * 6 * Math.SQRT2;
-  disc(ctx, c[0], c[1] + 2, a, b, '#3F2414');
-  disc(ctx, c[0], c[1], a, b, '#8A5630');
-  disc(ctx, c[0], c[1], a - 2, b - 1, '#17623E');
-  disc(ctx, c[0], c[1] - 1, a - 4, b - 2, '#1F7A4D');
+  disc(ctx, c[0], c[1] + 2, a, b, look.under);
+  disc(ctx, c[0], c[1], a, b, look.rim);
+  // o filete: a linha de fora do aro, na metade da frente (a que se vê)
+  if (look.trim) {
+    disc(ctx, c[0], c[1] + 1, a, b, look.trim);
+    disc(ctx, c[0], c[1], a, b, look.rim);
+  }
+  disc(ctx, c[0], c[1], a - 2, b - 1, look.felt);
+  disc(ctx, c[0], c[1] - 1, a - 4, b - 2, look.glow);
+  if (set === 'summer') {
+    // as ondinhas, a estrela-do-mar e a concha
+    k.px(ctx, c[0] - 7, c[1] - 3, '#8DE6EC', 2, 1);
+    k.px(ctx, c[0] + 3, c[1] - 4, '#8DE6EC', 2, 1);
+    k.px(ctx, c[0] - 2, c[1] + 2, '#8DE6EC', 2, 1);
+    k.px(ctx, c[0] + 6, c[1] + 1, '#8DE6EC', 2, 1);
+    k.px(ctx, c[0] + 6, c[1] - 3, '#FF8A5B', 3, 1);
+    k.px(ctx, c[0] + 7, c[1] - 4, '#FF8A5B', 1, 3);
+    k.px(ctx, c[0] - 9, c[1], '#FFF4D6', 2, 1);
+    k.px(ctx, c[0] - 9, c[1] + 1, '#E8C99A', 2, 1);
+    // duas cartas (o verso de sol) e as fichas de praia
+    k.px(ctx, c[0] - 5, c[1] - 2, PAPER, 3, 2);
+    k.px(ctx, c[0] - 1, c[1] - 3, '#F6C445', 3, 2);
+    k.px(ctx, c[0] - 4, c[1] - 2, '#FF8A5B', 1, 1);
+    k.px(ctx, c[0], c[1] - 3, '#FFF4D6', 1, 1);
+    k.px(ctx, c[0] + 2, c[1] + 1, '#FF8A5B', 2, 2);
+    k.px(ctx, c[0] - 6, c[1] + 2, '#FFF4D6', 2, 2);
+    return;
+  }
+  if (set === 'horror') {
+    // o sangue no pano
+    k.px(ctx, c[0] + 4, c[1] - 3, '#B3121A', 3, 1);
+    k.px(ctx, c[0] + 5, c[1] - 2, '#7A0C12', 2, 1);
+    k.px(ctx, c[0] - 8, c[1] + 1, '#B3121A', 2, 1);
+    k.px(ctx, c[0] - 2, c[1] + 3, '#7A0C12', 3, 1);
+    // e escorrendo pela borda da frente
+    k.px(ctx, c[0] + 2, c[1] + Math.floor(b), '#B3121A', 1, 3);
+    k.px(ctx, c[0] - 5, c[1] + Math.floor(b) - 1, '#B3121A', 1, 2);
+    // duas cartas (uma manchada) e as fichas de osso e de sangue
+    k.px(ctx, c[0] - 5, c[1] - 2, PAPER, 3, 2);
+    k.px(ctx, c[0] - 1, c[1] - 3, PAPER, 3, 2);
+    k.px(ctx, c[0] - 4, c[1] - 2, '#B3121A', 2, 1);
+    k.px(ctx, c[0], c[1] - 3, EDGE, 1, 1);
+    k.px(ctx, c[0] + 7, c[1], '#E8DCC8', 2, 2);
+    k.px(ctx, c[0] + 2, c[1], '#B3121A', 2, 2);
+    return;
+  }
   // duas cartas e três pilhas de fichas
   k.px(ctx, c[0] - 5, c[1] - 2, PAPER, 3, 2);
   k.px(ctx, c[0] - 1, c[1] - 3, PAPER, 3, 2);
@@ -354,14 +420,6 @@ const drawTable: Draw = (k, ctx, x, y) => {
 // a versão II do plano da festa sazonal (terrorPortal.ts). Até então era a
 // caixa velha de papelão com o portal dentro; o Bruno pediu a troca: "não
 // estou gostando do design da atual".
-
-// ----- O Arquivo: os títulos de fora das prateleiras (fichas creme numa caixa).
-const drawArchive: Draw = (k, ctx, x, y, env) => {
-  k.box(ctx, x, y, 0, 0.8, 0.8, 7, '#6B5B4A');
-  const ap = k.iso(x + 0.4, y + 0.4, 7);
-  const cards = env.st.out || (env.world.preview ? 9 : 0);
-  for (let a = 0; a < Math.min(cards, 9); a += 1) k.px(ctx, ap[0] - 4 + (a % 3) * 3, ap[1] - 3 - Math.floor(a / 3) * 2, PAPER, 2, 1);
-};
 
 // ----- A poltrona (nível 2), virada para a tela. De trás para a frente: a
 // base, o braço do fundo, o assento, o braço da frente e, por último, o
@@ -523,6 +581,28 @@ const lampFloor = (k: Kit, ctx: Ctx, cx: number, cy: number) => {
 // São versões pequenas dos três oráculos do site: o Sapo Bogart (verde, de
 // olhos castanhos), o Raposo Fincher (ruivo, de focinho branco) e a Cobra
 // Cypher (cáqui, de boina salmão e olho amarelo).
+//
+// 30/11/2026 (Bruno: "Adeque os animais de estimação de acordo com as cores
+// que o usuário apresenta seus oráculos na biblioteca dos oráculos"): cada
+// bichinho veste a cor que o oráculo dele veste na Biblioteca do DONO do
+// estúdio (world.oracleTints; lib/oracleTints.ts). A regra das sombras é a
+// dos mentores do salão (oracleAcervo/mentorArt.ts): o corpo na cor, a sombra
+// 34% mais escura. O que é do retrato de cada um não muda: o olho âmbar, o
+// focinho e a ponta do rabo brancos, a boina salmão. Sem as cores (visitante
+// sem sessão, banco antigo, ou enquanto não chegam), as de sempre.
+const petTint = (world: PersonaWorld, pet: PetId): string | null => world.oracleTints?.[PET_ORACLE[pet]] ?? null;
+const petPalettes = new Map<string, Record<string, string>>();
+const petPalette = (k: Kit, world: PersonaWorld, pet: PetId, base: Record<string, string>, body: string, shade: string, extra?: (tint: string) => Record<string, string>): Record<string, string> => {
+  const tint = petTint(world, pet);
+  if (!tint) return base;
+  const key = `${pet}${tint}`;
+  let palette = petPalettes.get(key);
+  if (!palette) {
+    palette = { ...base, [body]: tint, [shade]: k.dark(tint, 0.34), ...(extra ? extra(tint) : {}) };
+    petPalettes.set(key, palette);
+  }
+  return palette;
+};
 
 // ----- A raposa, dormindo enrolada na caminha. Ela respira; de tempos em
 // tempos levanta a cabeça, olha em volta, mexe a orelha e volta a dormir.
@@ -552,19 +632,20 @@ const drawFox: Draw = (k, ctx, x, y) => {
   for (let i = -8; i <= 8; i += 3) k.px(ctx, c[0] + i, c[1] + 3 - Math.round(Math.abs(i) / 4), '#5E3A1E', 1, 1);
 };
 // a raposa, por cima da caminha, a cada quadro
-const paintFox: Paint = (k, ctx, x, y, _env, tick, still) => {
+const paintFox: Paint = (k, ctx, x, y, env, tick, still) => {
   const c = k.iso(x + FOX.w / 2, y + FOX.d / 2, 0);
+  const colors = petPalette(k, env.world, 'fox', FOX_COLORS, 'O', 'o');
   const t = still ? 0 : tick % FOX_CYCLE;
   const awake = !still && t >= 104 && t < 132;
   if (awake) {
     const blink = t === 116 || t === 117;
     const ear = t >= 108 && t < 112;
-    sprite(ctx, c[0] - 8, c[1] - 13, FOX_AWAKE[blink ? 2 : ear ? 1 : 0], FOX_COLORS);
+    sprite(ctx, c[0] - 8, c[1] - 13, FOX_AWAKE[blink ? 2 : ear ? 1 : 0], colors);
     // a ponta do rabo abana
     if ((t >> 1) % 2 === 0) k.px(ctx, c[0] + 4, c[1] - 6, FOX_COLORS.W, 1, 1);
     return;
   }
-  sprite(ctx, c[0] - 8, c[1] - 11, FOX_SLEEP[still ? 0 : (tick >> 3) % 2], FOX_COLORS);
+  sprite(ctx, c[0] - 8, c[1] - 11, FOX_SLEEP[still ? 0 : (tick >> 3) % 2], colors);
   if (still) return;
   // os "z" do sono, subindo
   const z = tick % 32;
@@ -583,7 +664,7 @@ const paintFox: Paint = (k, ctx, x, y, _env, tick, still) => {
 // põe a língua para fora.
 const TANK = { w: 1.3, d: 0.75, h: 19 };
 const GLASS = 12;
-const SNAKE = { body: '#E0D56C', shade: '#A59C3C', belly: '#F4EEC2', eye: '#1B1410', beret: '#EE8F7C', tongue: '#F0506A' };
+const SNAKE_BASE: Record<string, string> = { body: '#E0D56C', shade: '#A59C3C', belly: '#F4EEC2', eye: '#1B1410', beret: '#EE8F7C', tongue: '#F0506A' };
 const SNAKE_CYCLE = 112;
 // O que a cobra faz em cada quadro: desliza esticada para um lado, enrola-se
 // no canto (ergue a cabeça e põe a língua para fora), desliza de volta.
@@ -596,8 +677,10 @@ const snakePose = (tick: number, still: boolean): { coiled: boolean; head: numbe
   if (t < 84) return { coiled: false, head: 7 - Math.floor((t - 56) / 5), dir: -1, t };
   return { coiled: true, head: 4, dir: t < 100 ? -1 : 1, t: t - 84 };
 };
-const drawTankAt = (k: Kit, ctx: Ctx, x: number, y: number, tick: number, still: boolean, whole: boolean) => {
+const drawTankAt = (k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv, tick: number, still: boolean, whole: boolean) => {
   const { w, d } = TANK;
+  // a barriga é a cor do corpo bem clara
+  const SNAKE = petPalette(k, env.world, 'snake', SNAKE_BASE, 'body', 'shade', (tint) => ({ belly: k.light(tint, 0.62) }));
   if (whole) {
     k.box(ctx, x, y, 0, w, d, 7, '#4A3324');
     k.box(ctx, x + 0.02, y + 0.02, 7, w - 0.04, d - 0.04, GLASS, '#3A8B74');
@@ -662,9 +745,9 @@ const drawTankAt = (k: Kit, ctx: Ctx, x: number, y: number, tick: number, still:
   ctx.fillStyle = 'rgba(255,255,255,0.16)';
   for (let i = 0; i < 4; i += 1) ctx.fillRect(Math.round(front[0]) + 4 + i, Math.round(front[1]) + ((4 + i) >> 1) - (GLASS - 1) + i, 1, 2);
 };
-const drawTank: Draw = (k, ctx, x, y) => drawTankAt(k, ctx, x, y, 0, true, true);
-const paintTank: Paint = (k, ctx, x, y, _env, tick, still) => {
-  if (!still) drawTankAt(k, ctx, x, y, tick, false, false);
+const drawTank: Draw = (k, ctx, x, y, env) => drawTankAt(k, ctx, x, y, env, 0, true, true);
+const paintTank: Paint = (k, ctx, x, y, env, tick, still) => {
+  if (!still) drawTankAt(k, ctx, x, y, env, tick, false, false);
 };
 
 // ---------------------------------------------------------------------------
@@ -683,10 +766,10 @@ const ITEMS: ItemDef[] = [
   { id: 'terror', ...TERROR_PORTAL, home: 11, owned: (env) => hasTerrorBox(env.world), draw: drawTerrorPortal, paint: paintTerrorPortal, spot: 'terror', pad: 3 },
   // a árvore de latinha do Natal (28/11/2026; christmasTree.ts)
   { id: 'tree', ...CHRISTMAS_TREE, home: 8, owned: (env) => hasChristmasTree(env.world), draw: drawStudioTree, paint: paintStudioTree, spot: 'tree', pad: 2 },
-  { id: 'archive', w: 0.8, d: 0.8, h: 10, home: 0, owned: (env) => env.st.out > 0 || Boolean(env.world.preview), draw: drawArchive },
   { id: 'armchair', w: 1.2, d: 1.3, h: 16, home: 6, owned: (env) => levelOf(env) >= 2, draw: drawArmchair },
-  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= 5, draw: drawPopcorn },
-  { id: 'plant', w: 0.7, d: 0.7, h: 17, home: 7, owned: (env) => levelOf(env) >= 6, draw: drawPlant, pad: 3 },
+  // 30/11/2026: a planta passou para o nível 5 e a pipoqueira para o 6 (lib/personaWorld.ts, FURNITURE)
+  { id: 'plant', w: 0.7, d: 0.7, h: 17, home: 7, owned: (env) => levelOf(env) >= 5, draw: drawPlant, pad: 3 },
+  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= 6, draw: drawPopcorn },
   { id: 'chair', w: 0.8, d: 0.8, h: 14, home: 9, owned: (env) => levelOf(env) >= 8, draw: drawChair },
   { id: 'fox', ...FOX, h: 14, home: 12, owned: (env) => hasPet(env.world, 'fox'), draw: drawFox, paint: paintFox, pad: 2 },
   { id: 'tank', ...TANK, h: TANK.h + 2, home: 3, owned: (env) => hasPet(env.world, 'snake'), draw: drawTank, paint: paintTank },
@@ -718,7 +801,7 @@ export const canStore = (id: ItemId): boolean => !KEEP_IN_ROOM.includes(id);
 // os que têm dois sentidos (o abajur é igual dos dois lados: não gira)
 export const canTurn = (id: ItemId): boolean => !ITEMS.find((item) => item.id === id)?.symmetric;
 // os que chegam com o nível do estúdio (o guia fotografa a sala só com eles)
-export const LEVEL_ITEMS: ItemId[] = ['armchair', 'lamp', 'popcorn', 'plant', 'chair'];
+export const LEVEL_ITEMS: ItemId[] = ['armchair', 'lamp', 'plant', 'popcorn', 'chair'];
 // o lugar de costume de cada um
 export const HOME: Record<ItemId, number> = Object.fromEntries(ITEMS.filter((item) => item.home !== undefined).map((item) => [item.id, item.home])) as Record<ItemId, number>;
 // a lente do projetor (de onde sai o facho; draw.ts)
@@ -813,6 +896,8 @@ export function resolvePlaces(all: ItemId[], saved: Record<string, number>, stor
 }
 
 const layouts = new WeakMap<PersonaWorld, Map<string, StudioLayout>>();
+// o que muda o desenho dos objetos além das cores da sala: o conjunto de cartas e as cores dos bichinhos
+export const looksKey = (world: PersonaWorld): string => `${world.cardStyle ?? ''}${world.oracleTints ? `${world.oracleTints.bogart}${world.oracleTints.fincher}${world.oracleTints.cypher}` : ''}`;
 const DEFAULT_TINTS: [string, string, string] = ['#6B5FA0', '#5A5390', '#8B7FC0'];
 
 // O arranjo do estúdio de alguém, como quem olha vê (a máquina e a mesa dependem de quem olha).
@@ -822,7 +907,8 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
   const moods = MOOD_ITEMS.filter((item) => hasMoodItem(world, st, item))
     .map((item) => item.letter)
     .join('');
-  const variant = `${st.stage}|${st.out > 0 || world.preview ? 1 : 0}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}`;
+  // 30/11/2026: e o conjunto de cartas e as cores dos bichinhos do dono (saiu a caixa do Arquivo)
+  const variant = `${st.stage}|${looksKey(world)}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}`;
   let byVariant = layouts.get(world);
   if (!byVariant) {
     byVariant = new Map();
@@ -1178,7 +1264,9 @@ export function paintFrog(k: Kit, ctx: Ctx, layout: StudioLayout, tick: number, 
   // a sombra no chão (menor quando ele está no ar)
   ctx.fillStyle = 'rgba(8,5,18,0.4)';
   ctx.fillRect(fx - (pose.z > 2 ? 3 : 4), fy, pose.z > 2 ? 6 : 8, 1);
-  sprite(ctx, fx - 5, fy - 7 - pose.z, pose.rows, FROG_COLORS, pose.flip);
+  // 30/11/2026: na cor que o Bogart veste na Biblioteca do dono (petPalette)
+  const colors = petPalette(k, layout.env.world, 'frog', FROG_COLORS, 'G', 'g');
+  sprite(ctx, fx - 5, fy - 7 - pose.z, pose.rows, colors, pose.flip);
   if (pose.tongue > 0) {
     const dir = pose.flip ? -1 : 1;
     const from = pose.flip ? fx - 6 : fx + 5;

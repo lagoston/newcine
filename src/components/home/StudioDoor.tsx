@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import PersonalityCompletionModal from '../PersonalityCompletionModal';
 import { markRevealSeen, revealModeFor, type RevealMode } from '../../lib/personaReveal';
 import { fetchPersonaWorld, type PersonaWorld } from '../../lib/personaWorld';
+import { oracleTintsLater } from '../../lib/oracleTints';
 import StudioCard from '../personaWorld/StudioCard';
 import { useStudioDoors, type StudioJackpot } from '../personaWorld/useStudioDoors';
 import { rememberPatronus } from '../patronus/patronus';
@@ -63,6 +64,9 @@ const StudioDoor: React.FC<{ userId: string; username: string | null }> = ({ use
   const [bookOpen, setBookOpen] = useState(false);
   const [reveal, setReveal] = useState<RevealMode | null>(null);
 
+  // de quem é a cena na tela agora (uma resposta atrasada de outro dono não entra)
+  const ownerRef = useRef(userId);
+  ownerRef.current = userId;
   const load = useCallback(() => {
     setFailed(false);
     fetchPersonaWorld(userId)
@@ -72,6 +76,9 @@ const StudioDoor: React.FC<{ userId: string; username: string | null }> = ({ use
           return;
         }
         setWorld(value);
+        // 30/11/2026: os bichinhos nas cores dos oráculos da pessoa chegam
+        // depois da cena (só para quem tem bichinho; lib/oracleTints.ts)
+        oracleTintsLater(value, userId, (oracleTints) => setWorld((now) => (now && ownerRef.current === userId ? { ...now, oracleTints } : now)));
         // a mariposa de luz do menu dos títulos (o Patrono) é a desta cena
         rememberPatronus(userId, value);
         const persona = value.persona;

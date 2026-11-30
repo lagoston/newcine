@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { withKnownOracleTints } from './oracleTints';
 import { ownerNow, takeBootPart } from './data';
 import { MOODS, MOOD_BY_KEY, MOOD_BY_LETTER } from './moods';
 import { parseUserPersona, type UserPersona } from './persona';
@@ -59,7 +60,10 @@ export const MARGIN = 10;
 export const MAX_LEVEL = 10;
 export const LEVEL_AT: number[] = [0, 0, 50, 100, 200, 350, 500, 750, 1000, 1500, 2000];
 // O móvel que chega com cada nível (chave de texto em personaWorld.furniture).
-export const FURNITURE: Record<number, string> = { 1: 'projector', 2: 'armchair', 3: 'rug', 4: 'lamp', 5: 'popcorn', 6: 'plant', 7: 'curtain', 8: 'chair', 9: 'bigScreen', 10: 'marquee' };
+// 30/11/2026 (Bruno: "Inverta a planta e a pipoqueira na ordem de itens ganhos
+// com a evolução do estúdio"): a planta chega no nível 5 e a pipoqueira no 6.
+// Em 30/11 nenhuma conta de gente estava no nível 5 ou acima (só bots).
+export const FURNITURE: Record<number, string> = { 1: 'projector', 2: 'armchair', 3: 'rug', 4: 'lamp', 5: 'plant', 6: 'popcorn', 7: 'curtain', 8: 'chair', 9: 'bigScreen', 10: 'marquee' };
 // O estágio da cena: 0 = ovo, 1 = lagarta; a partir de 2, a mariposa (nível + 1).
 export const stageOfLevel = (level: number): number => level + 1;
 
@@ -147,7 +151,18 @@ export interface PersonaWorld {
   // os bichinhos: em que nota (a contagem de títulos avaliados) cada um
   // chegou, isto é, a 200ª da curadoria do oráculo dele (null = ainda não)
   pets: Record<PetId, number | null>;
+  // 30/11/2026: o conjunto de cartas do dono (profiles.card_style: 'default',
+  // 'yugioh' = Verão, 'horror' = Bloody Mary). A mesa de pôquer do estúdio
+  // veste o conjunto. null = o banco de antes da migração (mesa clássica).
+  cardStyle?: string | null;
+  // 30/11/2026: a cor que cada oráculo do dono veste na Biblioteca dos
+  // Oráculos; os bichinhos usam a mesma. Chega depois da cena, num pedido à
+  // parte, só para quem tem bichinho (lib/oracleTints.ts). Sem isto, as cores
+  // de sempre (sapo verde, raposa ruiva, cobra cáqui).
+  oracleTints?: OracleTints;
 }
+// as três cores (hex), uma por oráculo
+export type OracleTints = Record<'bogart' | 'fincher' | 'cypher', string>;
 
 export type Neighbor = 'far' | 'near' | 'cocoon';
 
@@ -313,6 +328,7 @@ export function parsePersonaWorld(data: unknown): PersonaWorld | null {
     picks,
     items: Array.isArray(raw.items) ? (raw.items as unknown[]).filter((item): item is string => typeof item === 'string') : [],
     pets: { frog: petAt(pets.frog), fox: petAt(pets.fox), snake: petAt(pets.snake) },
+    cardStyle: strOrNull(raw.card_style),
   };
 }
 
@@ -352,7 +368,8 @@ export async function saveMoodPick(moodKey: string, title: WorldTitle): Promise<
 // Clube do Terror, para ver como ficam sem precisar ganhá-los. O banco não muda.
 // 17/11/2026 (Bruno: "o estúdio 'completo' não está de fato completo em seu
 // nível máximo, não tem nem a cadeira nem o tapete"): agora é o nível máximo,
-// com todos os móveis (worldState lê `preview`), e a caixa do Arquivo.
+// com todos os móveis (worldState lê `preview`). (A caixa do Arquivo, que
+// também aparecia aqui, saiu do estúdio em 30/11/2026.)
 // 18/11/2026 (otimização): de quem é a prévia fica em lib/studioPreviewOwner.ts
 // (o DirectorContext grava lá sem trazer este arquivo para a abertura do app).
 
@@ -384,8 +401,11 @@ export async function fetchPersonaWorld(userId: string): Promise<PersonaWorld | 
     if (reply.error) throw reply.error;
     data = reply.data;
   }
-  const world = parsePersonaWorld(data);
-  return world && isStudioPreviewOwner(userId) ? withStudioPreview(world) : world;
+  const parsed = parsePersonaWorld(data);
+  const world = parsed && isStudioPreviewOwner(userId) ? withStudioPreview(parsed) : parsed;
+  // 30/11/2026: os bichinhos nas cores dos oráculos do dono, se já se sabe quais
+  // são; quem mostra a cena pede as que faltam depois (oracleTintsLater)
+  return world ? withKnownOracleTints(world, userId) : world;
 }
 
 const sortByMoodOrder = (letters: string[]): string => letters.slice().sort((a, b) => LETTERS.indexOf(a) - LETTERS.indexOf(b)).join('');

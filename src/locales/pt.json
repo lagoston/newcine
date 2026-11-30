@@ -4305,7 +4305,6 @@
       "book": "a estante do guia",
       "table": "a mesa de pôquer",
       "terror": "o portal do Clube do Terror",
-      "archive": "a caixa do Arquivo",
       "armchair": "a poltrona",
       "lamp": "o abajur",
       "popcorn": "a pipoqueira",
@@ -4360,7 +4359,6 @@
         "book": "Estante do guia",
         "table": "Mesa de pôquer",
         "terror": "Clube do Terror",
-        "archive": "Arquivo",
         "armchair": "Poltrona",
         "popcorn": "Pipoqueira",
         "plant": "Planta",
@@ -4437,7 +4435,7 @@
     "loadError": "Não deu para abrir o estúdio agora.",
     "retry": "Tentar de novo",
     "untitled": "Título avaliado",
-    "archive": "Arquivo",
+    "archive": "Fora das prateleiras",
     "sceneLabel": "O estúdio de {{code}}: a estante com as nove prateleiras, a tela com a capa do filme da Persona, os últimos pôsteres ganhos no Jackpot, a mariposa no facho do projetor e os objetos da sala, cada um no seu lugar.",
     "sceneLabelEmpty": "O estúdio ainda vazio, à espera da Persona.",
     "mothLabel": "A mariposa de perto. Cada olho na asa é um título com nota 9 ou 10.",
@@ -4478,8 +4476,8 @@
       "lead_other": "O estúdio guarda tudo o que foi avaliado: {{count}} títulos.",
       "lead_zero": "O estúdio guarda tudo o que for avaliado. Ainda não há nenhum título.",
       "trioRank": "{{rank}}ª do trio",
-      "archive_one": "Arquivo: {{count}} título de fora das prateleiras. Também conta para o nível do estúdio.",
-      "archive_other": "Arquivo: {{count}} títulos de fora das prateleiras. Também contam para o nível do estúdio."
+      "outside_one": "E mais {{count}} título de fora das prateleiras, que também conta para o nível.",
+      "outside_other": "E mais {{count}} títulos de fora das prateleiras, que também contam para o nível."
     },
     "now": {
       "stripAlways": "Sempre",
@@ -4502,9 +4500,9 @@
     },
     "guide": {
       "title": "Guia do estúdio",
-      "dialogAria": "Guia do estúdio: os níveis, os lugares e os bichinhos, os objetos, as prateleiras e as 84 personalidades",
-      "coverOwn": "Como o seu estúdio cresce e tudo o que há nele",
-      "coverOther": "Como o estúdio de {{name}} cresce e tudo o que há nele",
+      "dialogAria": "Guia do estúdio: as evoluções, as prateleiras, o que o estúdio guarda e as personalidades",
+      "coverOwn": "Como o seu estúdio cresce e como ler as prateleiras",
+      "coverOther": "Como o estúdio de {{name}} cresce e como ler as prateleiras",
       "open": "Abrir o guia",
       "close": "Fechar o guia",
       "closeShort": "Fechar",
@@ -4515,7 +4513,9 @@
       "pageAria": "Página {{no}} de {{total}}: {{title}}",
       "evolutions": {
         "title": "As evoluções",
-        "intro": "O estúdio cresce com as notas. Primeiro vêm o ovo e a lagarta; depois, dez níveis. Cada nível pede um número de títulos avaliados (filmes e séries, de dentro ou de fora das prateleiras), e a cada nível a mariposa cresce e chega um objeto novo."
+        "intro": "O estúdio cresce com as notas: o ovo, a lagarta e dez níveis. Cada nível traz um objeto novo.",
+        "levels": "Do nível 2 ao 10",
+        "and": "{{a}} e {{b}}"
       },
       "today": {
         "labelOwn": "Onde você está",
@@ -4527,15 +4527,16 @@
         "level_other": "Estúdio nível {{level}}: {{rated}} títulos avaliados. Faltam {{left}} para o nível {{next}}."
       },
       "needs": {
-        "egg": "O começo, antes da primeira nota.",
+        "egg": "Antes da primeira nota.",
         "larva": "Pede 1 título avaliado.",
-        "born": "Pede 10 títulos das prateleiras, em pelo menos 3 humores.",
-        "titles": "Pede {{n}} títulos avaliados."
+        "born": "Pede 10 títulos das prateleiras, em 3 humores.",
+        "titles": "Pede {{n}} títulos avaliados.",
+        "short": "{{n}} títulos"
       },
       "brings": {
         "egg": "O estúdio vazio, com as nove prateleiras.",
-        "larva": "Um gomo na lagarta por título das prateleiras.",
-        "born": "Nasce a mariposa. Chega {{item}}, a tela acende e o néon ganha as três letras.",
+        "larva": "Um gomo por título das prateleiras.",
+        "born": "Nasce a mariposa e chega {{item}}.",
         "item": "Chega {{item}}."
       },
       "status": {
@@ -4546,78 +4547,40 @@
         "left_one": "Falta {{left}} título",
         "left_other": "Faltam {{left}} títulos"
       },
-      "objects": {
-        "title": "Os objetos",
-        "intro": "No estúdio, tudo o que brilha pode ser tocado.",
-        "jackpot": "A máquina",
-        "jackpotWhat": "Abre o Poster Jackpot. A luz vermelha pisca quando há algo para pegar.",
-        "poker": "A mesa",
-        "pokerWhat": "Leva ao Pôster Poker. Aparece para quem tem o pôquer liberado.",
-        "book": "Este guia",
-        "bookWhat": "Fica em cima da estante de madeira.",
-        "terror": "O portal do Clube do Terror",
-        "terrorWhat": "O portal estourou a caixa de papelão e gira no ar. Chega com a tag Deadly Sleeping e leva ao Clube do Terror.",
-        "has": "Já está no estúdio",
-        "missing": "Ainda não está no estúdio",
-        "more": "Também se tocam: a tela e a mariposa (abrem a Persona), os quadros da parede (os 4 últimos pôsteres ganhos no Jackpot; abrem a coleção) e a estante das latas (leva à Biblioteca; é a única que não brilha).",
-        "other": "No estúdio de outra pessoa, a máquina, a mesa, os quadros e a estante das latas são só para olhar.",
-        "cobra": "A Cobra também esconde móveis na caixinha dela, no Pôster Poker. Quais? Só quem ganha descobre."
-      },
       "shelves": {
         "title": "As prateleiras",
         "caption": "A estante: nove prateleiras, uma por humor.",
-        "intro": "Cada título avaliado vira uma lata de filme na prateleira do humor dele.",
-        "one": "Lata colorida: 1 título",
+        "intro": "Cada título avaliado vira um filme na prateleira do humor dele. O tom diz quantos são.",
+        "one": "Cor da prateleira: 1 filme",
+        "ten": "Tom claro: 10 filmes",
+        "hundred": "Tom escuro com faixa: 100 filmes",
         "lid": "Tampa dourada: nota 9 ou 10",
-        "ten": "Lata dourada: 10 títulos",
-        "hundred": "Com faixa clara: 100 títulos",
-        "frame": "As três prateleiras do código têm a moldura na cor do humor. Os títulos de fora das prateleiras vão para a caixa do Arquivo, no chão.",
+        "frame": "As três prateleiras do código têm a moldura na cor do humor.",
         "room": "Tocar na estante leva à Biblioteca.",
         "roomOther": "No seu estúdio, tocar na estante leva à Biblioteca."
       },
       "kept": {
         "title": "O que o estúdio guarda"
       },
-      "letters": {
-        "title": "As três letras",
-        "birth": "Com 10 títulos das prateleiras, em pelo menos 3 humores, a Persona nasce. O código são as três prateleiras mais fortes.",
-        "order": "As letras vêm na ordem de cada pessoa: a primeira é a prateleira mais forte. A ordem não muda a Persona: MAC, ACM e CAM são a mesma.",
-        "rule": "A forma só muda quando um humor de fora abre 10 pontos de vantagem sobre o mais fraco do trio. Antes disso, um casulo aparece no estúdio e avisa.",
-        "nowOwn": "O seu código hoje",
-        "nowOther": "O código de {{name}} hoje",
-        "all": "São 84 Personas. As próximas páginas mostram todas, com as letras na ordem do álbum."
-      },
       "personas": {
-        "title": "As 84 personalidades",
-        "intro": "Cada combinação de três prateleiras tem um personagem. Toque numa para abrir a ficha e ver quem vive nela.",
-        "range": "{{from}} a {{to}} de {{total}}",
+        "title": "As personalidades",
+        "intro": "Três prateleiras formam uma personalidade. São 84. Toque em três prateleiras para ver quem é.",
+        "keys": "As nove prateleiras",
+        "typed": "O código digitado",
+        "slot": "Vazio",
+        "erase": "Apagar",
+        "clear": "Limpar",
+        "who": "Quem é?",
+        "start": "Toque em três prateleiras.",
+        "missing_one": "Falta {{count}} prateleira.",
+        "missing_other": "Faltam {{count}} prateleiras.",
+        "beside": "A personalidade aparece na página ao lado.",
+        "open": "Abrir a ficha",
+        "theirs": "A personalidade de {{name}}",
+        "unknown": "Essa combinação ainda não tem ficha.",
         "loading": "Buscando as personalidades…",
-        "introPlain": "Cada combinação de três prateleiras tem um personagem."
-      },
-      "places": {
-        "title": "Os lugares do chão",
-        "intro": "O chão tem lugares, que aparecem marcados com fita quando você arruma o estúdio, como num set de filmagem. Cada objeto mora num lugar; os vazios esperam os próximos.",
-        "howOwn": "Em Arrumar o estúdio, pegue um objeto e toque no lugar para onde ele vai. Num lugar ocupado, os dois trocam. Lá também dá para girar os objetos e guardar no inventário. O projetor e o tapete não saem do lugar.",
-        "howOther": "Cada pessoa arruma o seu: em Arrumar o estúdio, pega um objeto e toca no lugar para onde ele vai. O projetor e o tapete não saem do lugar."
-      },
-      "pets": {
-        "title": "Os bichinhos",
-        "intro": "Cada oráculo tem um bichinho. Ele chega com a tag de {{goal}} títulos avaliados da curadoria do oráculo.",
-        "frog": "O sapo",
-        "frogWhat": "Anda solto, pulando pelo estúdio. Tag {{tag}}, do Sapo Bogart.",
-        "fox": "A raposa",
-        "foxWhat": "Dorme na caminha dela. Tag {{tag}}, do Raposo Fincher.",
-        "snake": "A cobra",
-        "snakeWhat": "Mora no aquário. Tag {{tag}}, da Cobra Cypher.",
-        "progress": "{{count}} de {{goal}} títulos"
-      },
-      "moods": {
-        "title": "Os móveis dos humores",
-        "intro": "Sete prateleiras dão um móvel ao estúdio. Ele chega junto com a tag do humor: {{goal}} títulos avaliados daquela prateleira.",
-        "what": "{{mood}} · tag {{tag}}",
-        "touchOwn": "Toque num móvel do estúdio para ver o que você tem daquele humor: quantos títulos, a sua média e o seu favorito.",
-        "touchOther": "Toque num móvel do estúdio de {{name}} para ver o que essa pessoa tem daquele humor: quantos títulos, a média e o favorito.",
-        "others": "Sombrio e Assustador e Aventuras não dão móvel: as tags delas liberam as cartas Bloody Mary e Verão dos oráculos, no Pôster Poker."
+        "born": "A Persona nasce com 10 títulos das prateleiras, em pelo menos 3 humores. O código são as três prateleiras mais fortes, na ordem de cada pessoa.",
+        "result": "{{code}}: {{title}} ({{character}})"
       }
     },
     "spots": {

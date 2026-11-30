@@ -4306,7 +4306,6 @@
       "book": "the guide's bookcase",
       "table": "the poker table",
       "terror": "the Terror Club portal",
-      "archive": "the Archive box",
       "armchair": "the armchair",
       "lamp": "the lamp",
       "popcorn": "the popcorn cart",
@@ -4361,7 +4360,6 @@
         "book": "Guide's bookcase",
         "table": "Poker table",
         "terror": "Terror Club",
-        "archive": "Archive",
         "armchair": "Armchair",
         "popcorn": "Popcorn cart",
         "plant": "Plant",
@@ -4438,7 +4436,7 @@
     "loadError": "Couldn't open the studio right now.",
     "retry": "Try again",
     "untitled": "Rated title",
-    "archive": "Archive",
+    "archive": "Off the shelves",
     "sceneLabel": "The studio of {{code}}: the bookcase with the nine shelves, the screen with the cover of the Persona's film, the last posters won in the Jackpot, the moth in the projector beam and the objects of the room, each in its place.",
     "sceneLabelEmpty": "The studio, still empty, waiting for the Persona.",
     "mothLabel": "The moth up close. Each eye on the wing is a title rated 9 or 10.",
@@ -4479,8 +4477,8 @@
       "lead_other": "The studio keeps everything that was rated: {{count}} titles.",
       "lead_zero": "The studio keeps everything that gets rated. No titles yet.",
       "trioRank": "#{{rank}} of the trio",
-      "archive_one": "Archive: {{count}} title from outside the shelves. It also counts toward the studio's level.",
-      "archive_other": "Archive: {{count}} titles from outside the shelves. They also count toward the studio's level."
+      "outside_one": "Plus {{count}} title from outside the shelves, which also counts toward the level.",
+      "outside_other": "Plus {{count}} titles from outside the shelves, which also count toward the level."
     },
     "now": {
       "stripAlways": "Always",
@@ -4503,9 +4501,9 @@
     },
     "guide": {
       "title": "Studio guide",
-      "dialogAria": "Studio guide: the levels, the places and the pets, the objects, the shelves and the 84 personalities",
-      "coverOwn": "How your studio grows and everything in it",
-      "coverOther": "How {{name}}'s studio grows and everything in it",
+      "dialogAria": "Studio guide: the evolutions, the shelves, what the studio keeps and the personalities",
+      "coverOwn": "How your studio grows and how to read the shelves",
+      "coverOther": "How {{name}}'s studio grows and how to read the shelves",
       "open": "Open the guide",
       "close": "Close the guide",
       "closeShort": "Close",
@@ -4516,7 +4514,9 @@
       "pageAria": "Page {{no}} of {{total}}: {{title}}",
       "evolutions": {
         "title": "The evolutions",
-        "intro": "The studio grows with your ratings. First come the egg and the caterpillar; then ten levels. Each level asks for a number of rated titles (films and series, on or off the shelves), and at each level the moth grows and a new object arrives."
+        "intro": "The studio grows with your ratings: the egg, the caterpillar and ten levels. Each level brings a new object.",
+        "levels": "From level 2 to 10",
+        "and": "{{a}} and {{b}}"
       },
       "today": {
         "labelOwn": "Where you are",
@@ -4528,15 +4528,16 @@
         "level_other": "Studio level {{level}}: {{rated}} titles rated. {{left}} more to reach level {{next}}."
       },
       "needs": {
-        "egg": "The start, before the first rating.",
+        "egg": "Before the first rating.",
         "larva": "Needs 1 rated title.",
-        "born": "Needs 10 shelf titles, in at least 3 moods.",
-        "titles": "Needs {{n}} rated titles."
+        "born": "Needs 10 shelf titles, in 3 moods.",
+        "titles": "Needs {{n}} rated titles.",
+        "short": "{{n}} titles"
       },
       "brings": {
         "egg": "The empty studio, with the nine shelves.",
-        "larva": "One caterpillar segment per shelf title.",
-        "born": "The moth is born. It brings {{item}}, the screen lights up and the neon gets the three letters.",
+        "larva": "One segment per shelf title.",
+        "born": "The moth is born and {{item}} arrives.",
         "item": "Brings {{item}}."
       },
       "status": {
@@ -4547,78 +4548,40 @@
         "left_one": "{{left}} title to go",
         "left_other": "{{left}} titles to go"
       },
-      "objects": {
-        "title": "The objects",
-        "intro": "In the studio, everything that glows can be tapped.",
-        "jackpot": "The machine",
-        "jackpotWhat": "Opens the Poster Jackpot. The red light blinks when there is something to collect.",
-        "poker": "The table",
-        "pokerWhat": "Leads to Poster Poker. It shows up for those who have poker unlocked.",
-        "book": "This guide",
-        "bookWhat": "It sits on top of the wooden bookcase.",
-        "terror": "The Terror Club portal",
-        "terrorWhat": "The portal burst out of its cardboard box and spins in the air. It arrives with the Deadly Sleeping tag and leads to the Terror Club.",
-        "has": "Already in the studio",
-        "missing": "Not in the studio yet",
-        "more": "You can also tap: the screen and the moth (they open the Persona), the frames on the wall (the last 4 posters won in the Jackpot; they open the collection) and the shelves of cans (they lead to the Library; the only one that does not glow).",
-        "other": "In someone else's studio, the machine, the table, the frames and the shelves of cans are just to look at.",
-        "cobra": "The Snake also hides furniture in her little box, in Pôster Poker. Which ones? Only winners find out."
-      },
       "shelves": {
         "title": "The shelves",
         "caption": "The bookcase: nine shelves, one per mood.",
-        "intro": "Each rated title becomes a film can on the shelf of its mood.",
-        "one": "Colored can: 1 title",
+        "intro": "Each rated title becomes a film on the shelf of its mood. The tone tells how many there are.",
+        "one": "Shelf color: 1 film",
+        "ten": "Light tone: 10 films",
+        "hundred": "Dark tone with a band: 100 films",
         "lid": "Golden lid: rated 9 or 10",
-        "ten": "Golden can: 10 titles",
-        "hundred": "With a light band: 100 titles",
-        "frame": "The three shelves of the code have a frame in the mood's color. Titles from outside the shelves go into the Archive box, on the floor.",
+        "frame": "The three shelves of the code have a frame in the mood's color.",
         "room": "Tapping the bookcase leads to the Library.",
         "roomOther": "In your own studio, tapping the bookcase leads to the Library."
       },
       "kept": {
         "title": "What the studio keeps"
       },
-      "letters": {
-        "title": "The three letters",
-        "birth": "With 10 shelf titles, in at least 3 moods, the Persona is born. The code is the three strongest shelves.",
-        "order": "The letters come in each person's own order: the first is the strongest shelf. The order does not change the Persona: MAC, ACM and CAM are the same one.",
-        "rule": "The shape only changes when an outside mood opens a 10-point lead over the weakest of the trio. Before that, a cocoon shows up in the studio as a warning.",
-        "nowOwn": "Your code today",
-        "nowOther": "{{name}}'s code today",
-        "all": "There are 84 Personas. The next pages show them all, with the letters in album order."
-      },
       "personas": {
-        "title": "The 84 personalities",
-        "intro": "Each combination of three shelves has a character. Tap one to open its card and see who lives there.",
-        "range": "{{from}} to {{to}} of {{total}}",
+        "title": "The personalities",
+        "intro": "Three shelves make a personality. There are 84. Tap three shelves to see who it is.",
+        "keys": "The nine shelves",
+        "typed": "The code typed so far",
+        "slot": "Empty",
+        "erase": "Erase",
+        "clear": "Clear",
+        "who": "Who is it?",
+        "start": "Tap three shelves.",
+        "missing_one": "{{count}} shelf to go.",
+        "missing_other": "{{count}} shelves to go.",
+        "beside": "The personality shows on the facing page.",
+        "open": "Open the card",
+        "theirs": "{{name}}'s personality",
+        "unknown": "This combination has no card yet.",
         "loading": "Loading the personalities…",
-        "introPlain": "Each combination of three shelves has a character."
-      },
-      "places": {
-        "title": "The places on the floor",
-        "intro": "The floor has places, which show up marked with tape when you arrange the studio, like a film set. Each object lives in a place; the empty ones wait for the next arrivals.",
-        "howOwn": "In Arrange the studio, pick up an object and tap the place it should go to. On a taken place, the two swap. There you can also turn objects and put them in the inventory. The projector and the rug stay where they are.",
-        "howOther": "Everyone arranges their own: in Arrange the studio, you pick up an object and tap the place it should go to. The projector and the rug stay where they are."
-      },
-      "pets": {
-        "title": "The pets",
-        "intro": "Each oracle has a pet. It arrives with the tag for {{goal}} rated titles from that oracle's curation.",
-        "frog": "The frog",
-        "frogWhat": "Roams free, hopping around the studio. Tag {{tag}}, from Sapo Bogart.",
-        "fox": "The fox",
-        "foxWhat": "Sleeps in its little bed. Tag {{tag}}, from Raposo Fincher.",
-        "snake": "The snake",
-        "snakeWhat": "Lives in the tank. Tag {{tag}}, from Cobra Cypher.",
-        "progress": "{{count}} of {{goal}} titles"
-      },
-      "moods": {
-        "title": "Mood furniture",
-        "intro": "Seven shelves give the studio a piece of furniture. It arrives with the mood's tag: {{goal}} rated titles from that shelf.",
-        "what": "{{mood}} · {{tag}} tag",
-        "touchOwn": "Tap a piece in the studio to see what you have from that mood: how many titles, your average and your favorite.",
-        "touchOther": "Tap a piece in {{name}}'s studio to see what they have from that mood: how many titles, the average and the favorite.",
-        "others": "Dark & Scary and Adventures give no furniture: their tags unlock the Bloody Mary and Summer oracle cards, in Pôster Poker."
+        "born": "The Persona is born with 10 shelf titles, in at least 3 moods. The code is the three strongest shelves, in each person's own order.",
+        "result": "{{code}}: {{title}} ({{character}})"
       }
     },
     "spots": {

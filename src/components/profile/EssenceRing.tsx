@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { UserPersona } from '../../lib/persona';
 import { fetchPersonaWorld, type PersonaWorld } from '../../lib/personaWorld';
+import { oracleTintsLater } from '../../lib/oracleTints';
 import { glassPanel } from '../../lib/oracleTheme';
 import StudioCard from '../personaWorld/StudioCard';
 import { useStudioDoors } from '../personaWorld/useStudioDoors';
@@ -76,8 +77,12 @@ const EssenceRing: React.FC<EssenceRingProps> = ({ persona, isOwn, ownerName, ow
     fetchPersonaWorld(ownerId)
       .then((value) => {
         if (!alive) return;
-        if (value) setWorld(value);
-        else setFailed(true);
+        if (value) {
+          setWorld(value);
+          // 30/11/2026: os bichinhos nas cores dos oráculos do dono chegam
+          // depois da cena (só para quem tem bichinho; lib/oracleTints.ts)
+          oracleTintsLater(value, ownerId, (oracleTints) => alive && setWorld((now) => (now ? { ...now, oracleTints } : now)));
+        } else setFailed(true);
       })
       .catch((error) => {
         console.error('Persona world:', error);
