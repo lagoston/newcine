@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Inbox, PartyPopper } from 'lucide-react';
+import { Inbox, PartyPopper } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import AcervoLayer from '../components/oracleAcervo/AcervoLayer';
-import { useLayerEntry, useLayerStack } from '../components/oracleAcervo/layerStack';
+import { useLayerEntry } from '../components/oracleAcervo/layerStack';
 import MentorHall from '../components/oracleAcervo/MentorHall';
 import MoodPicker from '../components/oracleAcervo/MoodPicker';
 import AcervoGrid, { AcervoErrorBox, GRID, SkeletonTile } from '../components/oracleAcervo/AcervoGrid';
@@ -24,7 +24,7 @@ import type { Movie } from '../lib/tmdb';
 import type { AcervoItem, AcervoMedia, OracleSlot } from '../lib/mesa/types';
 import { MOOD_BY_KEY } from '../lib/moods';
 import { useOracleAffinity } from '../lib/oracleAffinity';
-import { FOCUS_RING, MIST, NIGHT, ORACLE_BY_ID, PAPER, PIXEL, VELVET, withAlpha } from '../lib/oracleTheme';
+import { MIST, ORACLE_BY_ID, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
 
 // O Acervo dos oráculos — desde 09/11/2026, a página única da Mesa dos
 // Oráculos (/oracle/acervo; /oracle/mesa e /oracle/libraries caem aqui).
@@ -65,6 +65,16 @@ import { FOCUS_RING, MIST, NIGHT, ORACLE_BY_ID, PAPER, PIXEL, VELVET, withAlpha 
 //             season:<id>), traduzido para os de cima
 // Trocar o filtro reescreve a URL sem empilhar histórico: o voltar do
 // aparelho sai do Acervo de uma vez.
+//
+// 30/11/2026: a página se chama "Biblioteca dos Oráculos" (pedido do Bruno: "no
+// menu principal está como 'A Mesa dos Oráculos', ao abri-lo se apresenta como
+// 'Acervo', mas o correto é 'Biblioteca dos Oráculos'") e deixou de cobrir a
+// tela: "Faça que ao acessar os oráculos não suma a barra de navegação tanto no
+// mobile quanto desktop." A barra de cima e a de baixo ficam; saíram o topo
+// preso com a seta de sair e a rolagem própria (quem rola é a janela; ver
+// oracleAcervo/AcervoLayer.tsx). No computador o salão dos mentores, que ficava
+// encostado à esquerda, ocupa a largura toda da página (MentorHall). Nos
+// comentários e nos nomes do código, "Acervo" continua sendo esta página.
 
 // Um Movie mínimo, para o menu abrir mesmo se os detalhes completos falharem.
 const fallbackMovie = (item: AcervoItem, lang: string): Movie => ({
@@ -86,12 +96,11 @@ interface Filter {
   media: AcervoMedia;
 }
 
-const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void; onExit: () => void }> = ({ filter, onFilter, onExit }) => {
+const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void }> = ({ filter, onFilter }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || 'pt';
   const { user } = useAuth();
   const userId = user?.id;
-  const { scrollRef } = useLayerStack();
   // A prateleira que cada mentor veste e a ordem das runas dele (25/11/2026).
   const affinity = useOracleAffinity();
   // O endereço chegou sem humor (e sem ocasião): abre a prateleira que o mentor
@@ -126,11 +135,15 @@ const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void;
   // Estilo de carta do Personalizar perfil, para o perfil do oráculo.
   const [cardStyle, setCardStyle] = useState('default');
 
-  // O foco entra na camada ao abrir: sem isso o primeiro Tab ia para a barra
-  // do site, que fica por baixo da AcervoLayer (o contêiner não desenha anel).
+  // Para onde o foco volta quando o pôster que abriu o menu saiu da grade.
+  // (Até 30/11/2026 o foco entrava aqui ao abrir a página, porque a barra do
+  // site ficava escondida por baixo; agora ela está à vista e o primeiro Tab
+  // é dela, como em qualquer página.)
   const rootRef = useRef<HTMLDivElement>(null);
+  // A página abre no alto: o site não mexe na rolagem ao trocar de rota, e
+  // quem vem de uma home rolada cairia no meio da grade.
   useEffect(() => {
-    rootRef.current?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   }, []);
 
   useEffect(() => {
@@ -208,15 +221,16 @@ const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void;
   );
 
   // Trocou de filtro com a grade já rolada para baixo: volta até o nome da
-  // prateleira (os seletores ficam logo acima).
+  // prateleira (os seletores ficam logo acima). Quem rola é a janela, e o nome
+  // tem de parar abaixo da barra do site, que fica presa no alto.
   const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    const el = scrollRef.current;
     const section = sectionRef.current;
-    if (!el || !section) return;
-    const top = section.getBoundingClientRect().top - el.getBoundingClientRect().top;
-    if (top < 0) el.scrollTo({ top: Math.max(0, el.scrollTop + top - 72) });
-  }, [shelf.key, scrollRef]);
+    if (!section) return;
+    const bar = document.querySelector('nav')?.getBoundingClientRect().bottom ?? 56;
+    const top = section.getBoundingClientRect().top;
+    if (top < bar) window.scrollTo({ top: Math.max(0, window.scrollY + top - bar - 16) });
+  }, [shelf.key]);
 
   // O humor de antes da ocasião: tirar a ocasião volta para ele.
   const lastMood = useRef<string | null>(filter.mood);
@@ -299,43 +313,22 @@ const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void;
         openingKey={openingKey}
         onOpen={openItem}
         onLoadMore={loadMore}
-        scrollRoot={scrollRef}
       />
     );
   }
 
   return (
-    <div ref={rootRef} tabIndex={-1} className="min-h-full flex flex-col outline-none" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)' }}>
-      {/* Topo: sair e o nome. Fica preso no alto enquanto a grade rola; fundo
-          quase opaco, e só os últimos 10 px esmaecem. */}
-      <header
-        className="sticky top-0 z-10 pb-2"
-        style={{
-          paddingTop: 'env(safe-area-inset-top)',
-          background: `linear-gradient(180deg, ${withAlpha(NIGHT, 0.97)} 0%, ${withAlpha(NIGHT, 0.95)} calc(100% - 10px), ${withAlpha(NIGHT, 0)} 100%)`,
-        }}
-      >
-        <div className="mx-auto max-w-[1200px] h-[52px] sm:h-14 px-2 sm:px-6 grid grid-cols-[1fr_auto_1fr] items-center">
-          <button
-            type="button"
-            onClick={onExit}
-            aria-label={t('acervo.exitAria')}
-            className={`justify-self-start grid place-items-center w-11 h-11 rounded-xl hover:bg-white/[0.06] transition-colors ${FOCUS_RING}`}
-            style={{ color: PAPER }}
-          >
-            <ArrowLeft className="w-5 h-5" aria-hidden />
-          </button>
-          <h1 style={{ ...PIXEL, color: PAPER }} className="text-[20px] sm:text-[24px] leading-none whitespace-nowrap">
-            {t('acervo.title')}
-          </h1>
-          <span aria-hidden />
-        </div>
-      </header>
-
-      {/* div, e não <main>: o <main> do site continua por baixo da camada. */}
+    <div ref={rootRef} tabIndex={-1} className="flex flex-col outline-none" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 32px)' }}>
+      {/* div, e não <main>: a página já está dentro do <main> do site. */}
       <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8 flex-1">
+        {/* O nome da página. Rola junto com ela: quem fica preso no alto é a
+            barra do site (30/11/2026). */}
+        <h1 style={{ ...PIXEL, color: PAPER }} className="ac-title pt-2 sm:pt-3 lg:pt-5 text-center text-[21px] sm:text-[26px] lg:text-[30px] leading-none">
+          {t('acervo.title')}
+        </h1>
+
         {/* O salão dos mentores: as três abas de oráculo (25/11/2026). */}
-        <div className="mt-2">
+        <div className="mt-3 lg:mt-5">
           <MentorHall
             active={filter.oracle}
             panelId={panelId}
@@ -408,7 +401,6 @@ const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void;
 
 export default function OracleAcervo() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
 
@@ -432,20 +424,9 @@ export default function OracleAcervo() {
     [params, setParams, location.state]
   );
 
-  // Sair: volta para a tela de onde a pessoa veio dentro do site; quem entrou
-  // direto pelo endereço (um link no WhatsApp, o favorito) vai para a home, e
-  // não para fora do site. O React Router numera as entradas do histórico
-  // (state.idx): 0 é a primeira tela do site nesta aba. As trocas de filtro
-  // usam replace e não mudam o número.
-  const exit = useCallback(() => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (idx > 0) navigate(-1);
-    else navigate('/', { replace: true });
-  }, [navigate]);
-
   return (
-    <AcervoLayer label={t('acervo.title')} onExit={exit}>
-      <AcervoScreen filter={filter} onFilter={writeFilter} onExit={exit} />
+    <AcervoLayer label={t('acervo.title')}>
+      <AcervoScreen filter={filter} onFilter={writeFilter} />
     </AcervoLayer>
   );
 }

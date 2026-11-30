@@ -1,17 +1,18 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Crown, Users, ChevronRight } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../lib/auth';
 import OracleSheet from './OracleSheet';
+import '../styles/pixelUi.css';
+import '../styles/pixelSheet.css';
 import UserAvatar from './UserAvatar';
 import ConnectionChip from './connection/ConnectionChip';
 import { useConnectionScores } from '../hooks/useConnection';
 import { fetchConnectionScores } from '../lib/connection';
-import { NIGHT, PAPER, MIST, FOCUS_RING } from '../lib/oracleTheme';
+import { PAPER, MIST, FOCUS_RING } from '../lib/oracleTheme';
 
 interface Profile {
   id: string;
@@ -161,6 +162,7 @@ export default function FollowersModal({ isOpen, onClose, userId, initialSort }:
       title={t('profile.friendsLabel', { defaultValue: 'Amigos' })}
       subtitle={profiles.length > 0 ? t('profile.friendsSubtitle') : undefined}
       size="md"
+      skin="pixel"
       bodyClassName="px-3 sm:px-4 py-3"
       contentKey={mode}
     >
@@ -190,36 +192,14 @@ export default function FollowersModal({ isOpen, onClose, userId, initialSort }:
           {/* A chave só aparece quando há o que ordenar por conexão. */}
           {hasScores && profiles.length > 1 && (
             <div className="flex items-center justify-between gap-3 px-2 pb-3">
-              <div
-                role="radiogroup"
-                aria-label={t('connection.sort.label')}
-                className="inline-flex shrink-0 p-1 rounded-full ring-1 ring-white/10"
-                style={{ background: 'rgba(18,13,34,0.6)' }}
-              >
-                {(['connection', 'az'] as const).map((id) => {
-                  const active = mode === id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      onClick={() => setSortChoice(id)}
-                      className={`relative h-9 min-h-[36px] px-4 rounded-full text-[13px] font-semibold transition ${FOCUS_RING}`}
-                      style={{ color: active ? NIGHT : MIST }}
-                    >
-                      {active && (
-                        <motion.span
-                          layoutId="friends-sort-pill"
-                          className="absolute inset-0 rounded-full"
-                          style={{ background: PAPER }}
-                          transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        />
-                      )}
-                      <span className="relative">{id === 'connection' ? t('connection.sort.connection') : t('connection.sort.az')}</span>
-                    </button>
-                  );
-                })}
+              {/* 30/11/2026: a chave no traço de pixel (dois botões; o escolhido
+                  acende em papel, pelo aria-checked). */}
+              <div role="radiogroup" aria-label={t('connection.sort.label')} className="flex shrink-0 gap-1.5">
+                {(['connection', 'az'] as const).map((id) => (
+                  <button key={id} type="button" role="radio" aria-checked={mode === id} onClick={() => setSortChoice(id)} className="px-btn px-btn--sm">
+                    {id === 'connection' ? t('connection.sort.connection') : t('connection.sort.az')}
+                  </button>
+                ))}
               </div>
               <span className="text-[11px] leading-snug text-right" style={{ color: MIST }}>
                 {t('connection.sort.hint')}
@@ -268,11 +248,7 @@ export default function FollowersModal({ isOpen, onClose, userId, initialSort }:
 
       {visible < sorted.length && (
         <div className="pt-3 pb-1 flex justify-center">
-          <button
-            onClick={() => setVisible((prev) => prev + PAGE_SIZE)}
-            className={`inline-flex items-center gap-2 h-11 px-5 rounded-full border border-white/15 hover:border-white/35 hover:bg-white/5 text-sm font-medium transition ${FOCUS_RING}`}
-            style={{ color: PAPER }}
-          >
+          <button onClick={() => setVisible((prev) => prev + PAGE_SIZE)} className="px-btn">
             {t('common.loadMore')}
           </button>
         </div>

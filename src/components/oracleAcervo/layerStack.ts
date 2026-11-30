@@ -1,9 +1,11 @@
-import { createContext, useContext, useEffect, useRef, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 
 // A pilha de camadas do Acervo (09/11/2026; separada de AcervoLayer.tsx para o
-// arquivo do componente só exportar componente). O perfil do oráculo e a ficha
-// do título se registram aqui com useLayerEntry; o Esc e o voltar do aparelho
+// arquivo do componente só exportar componente). O perfil do oráculo e o painel
+// das ocasiões se registram aqui com useLayerEntry; o Esc e o voltar do aparelho
 // fecham a de cima, uma por vez. A AcervoLayer é quem fornece a pilha.
+// (30/11/2026: a AcervoLayer virou uma página comum, com a rolagem da janela;
+// a pilha não guarda mais o contêiner que rolava.)
 
 export interface LayerEntry {
   id: string;
@@ -26,8 +28,6 @@ export interface LayerEntry {
 export interface LayerStackApi {
   push: (entry: LayerEntry) => () => void;
   depth: () => number;
-  // O contêiner que rola (o corpo da camada): a grade vigia o fim dele.
-  scrollRef: RefObject<HTMLDivElement>;
 }
 
 export const LayerStackContext = createContext<LayerStackApi | null>(null);
@@ -37,7 +37,6 @@ export const LayerStackContext = createContext<LayerStackApi | null>(null);
 const NOOP_STACK: LayerStackApi = {
   push: () => () => undefined,
   depth: () => 0,
-  scrollRef: { current: null },
 };
 export function useLayerStack(): LayerStackApi {
   return useContext(LayerStackContext) ?? NOOP_STACK;

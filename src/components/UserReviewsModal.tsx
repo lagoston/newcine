@@ -8,6 +8,9 @@ import ReviewCard, { Review, ReviewMovieInfo } from './ReviewCard';
 // (src/overlays); aqui não se guarda mais o filme aberto nem se monta o menu.
 import { openTitle } from '../overlays';
 import OracleSheet from './OracleSheet';
+// 30/11/2026: a gaveta no traço de pixel do cabeçalho do perfil (de onde ela abre)
+import '../styles/pixelUi.css';
+import '../styles/pixelSheet.css';
 import { VELVET, PAPER, MIST, PIXEL, FOCUS_RING } from '../lib/oracleTheme';
 
 interface ReviewWithMovie extends Review {
@@ -18,11 +21,14 @@ interface UserReviewsModalProps {
   userId: string;
   username: string;
   onClose: () => void;
+  // 30/11/2026: aberta do cabeçalho de um perfil, a gaveta veste o traço de
+  // pixel dele; na Biblioteca (as suas resenhas) continua como era.
+  skin?: 'pixel';
 }
 
 type SortOrder = 'recent' | 'highest' | 'lowest';
 
-const UserReviewsModal: React.FC<UserReviewsModalProps> = ({ userId, username, onClose }) => {
+const UserReviewsModal: React.FC<UserReviewsModalProps> = ({ userId, username, onClose, skin }) => {
   const { t } = useTranslation();
   const [reviews, setReviews] = useState<ReviewWithMovie[]>([]);
   const [loading, setLoading] = useState(true);
@@ -110,6 +116,7 @@ const UserReviewsModal: React.FC<UserReviewsModalProps> = ({ userId, username, o
   return (
     <>
       <OracleSheet
+        skin={skin}
         open
         onClose={onClose}
         title={username || t('reviews.title')}

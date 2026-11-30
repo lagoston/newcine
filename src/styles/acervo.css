@@ -5,9 +5,34 @@
    selo de cera da tiragem de três cartas, que saiu.
    ====================================================================== */
 
-.ac-layer {
+/* 30/11/2026: a camada de tela cheia (.ac-layer, com a rolagem própria em
+   .ac-scroll) virou uma página comum, .ac-room: a barra do site continua à
+   vista e quem rola é a janela. O feltro, a luz e o grão ficam presos à janela
+   por trás do conteúdo (AcervoLayer.tsx). */
+.ac-room {
   -webkit-tap-highlight-color: transparent;
   font-synthesis: none;
+}
+
+/* O nome da página, com um losango de cada lado. Some no celular estreito,
+   onde o nome ocupa a linha. */
+.ac-title::before,
+.ac-title::after {
+  content: '';
+  display: inline-block;
+  width: 0.34em;
+  height: 0.34em;
+  margin: 0 0.6em 0.12em;
+  background: #b9a6ff;
+  opacity: 0.7;
+  transform: rotate(45deg);
+  vertical-align: middle;
+}
+@media (max-width: 389px) {
+  .ac-title::before,
+  .ac-title::after {
+    display: none;
+  }
 }
 
 /* Cone de luz de cima: um gradiente parado (nada de backdrop-filter). */
@@ -25,16 +50,10 @@
   background-size: 160px 160px;
 }
 
-.ac-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(189, 180, 214, 0.25) transparent;
-  /* O foco e o scrollIntoView param abaixo do topo fixo. */
-  scroll-padding-top: 72px;
-}
-
-/* Sem rolagem lateral em lugar nenhum da camada. */
-.ac-scroll > * {
-  max-width: 100%;
+/* O foco pelo teclado e o scrollIntoView param abaixo da barra do site, que
+   fica presa no alto (antes era o scroll-padding da camada). */
+.ac-room :is(a, button, [tabindex]) {
+  scroll-margin-top: calc(env(safe-area-inset-top) + 4.5rem);
 }
 
 /* 13/11/2026: a fileira das ocasiões (.ac-chips, que rolava de lado no

@@ -56,6 +56,15 @@ const HOP = [2, 3, 2, 1];
 // títulos sobe 32 px. "Tem que ser tudo intuitivo e prático também."
 const SHORT_SCREEN = 720;
 const SHORT_CROP = 16;
+// 30/11/2026 (pedido do Bruno: "exclusivamente no desktop centralize e adapte os
+// oraculos que estão deslocados para a esquerda"): no computador o salão ia só
+// até 720 px, encostado à esquerda da página. Agora vai de ponta a ponta da
+// coluna (os três mentores ficam nos terços dela, como as abas) e, numa janela
+// larga e alta, cada pixel da cena vale 4 em vez de 3: os mentores crescem em
+// vez de sobrar parede. Numa janela baixa (notebook) fica em 3, para a grade
+// de títulos não descer.
+const BIG_WIDTH = 1040;
+const BIG_HEIGHT = 860;
 // "Sapo Aventureiro", "Raposa Aventureira": o gênero da palavra em português
 const GENDER: Record<OracleSlot, 'm' | 'f'> = { bogart: 'm', fincher: 'f', cypher: 'f' };
 
@@ -92,15 +101,19 @@ const MentorHall: React.FC<MentorHallProps> = ({ active, panelId, affinity, user
     const measure = () => {
       const width = el.clientWidth;
       if (!width) return;
-      const k = width >= 620 ? 3 : 2;
+      const k = width >= BIG_WIDTH && window.innerHeight >= BIG_HEIGHT ? 4 : width >= 620 ? 3 : 2;
       const w = Math.ceil(width / k);
       setBox((current) => (current.k === k && current.w === w ? current : { k, w }));
     };
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
+    // a altura da janela também conta (a escala 4 só cabe numa janela alta)
+    window.addEventListener('resize', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   }, []);
 
   // a cor de cada mentor e as lombadas do nicho dele (as três prateleiras de cima)
@@ -241,7 +254,7 @@ const MentorHall: React.FC<MentorHallProps> = ({ active, panelId, affinity, user
   const sceneHeight = (HALL_H - crop) * box.k;
 
   return (
-    <div ref={wrapRef} className="relative lg:max-w-[720px]">
+    <div ref={wrapRef} className="relative">
       {/* A cena: fica atrás dos três botões e não recebe toque nenhum. */}
       <div aria-hidden className="absolute inset-x-0 top-0 overflow-hidden rounded-xl pointer-events-none" style={{ height: sceneHeight, boxShadow: 'inset 0 0 0 1px rgba(243,234,211,0.1)' }}>
         <canvas

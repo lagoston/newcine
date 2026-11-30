@@ -1,0 +1,239 @@
+/* ======================================================================
+   O traço de pixel: as peças soltas · 30/11/2026
+
+   Pedido do Bruno: "Seguindo seu exímio modelo de design habbo based (…) vamos
+   adaptar alguns elemento do site que ainda estão fora do seu altíssimo padrão."
+
+   É o mesmo traço do Pôster Poker e da Biblioteca dos Oráculos, agora em peças
+   que servem a qualquer tela:
+     • cantos em degrau (nada arredondado), fio de 2 px;
+     • cor chapada, com a face clara em cima e a escura embaixo nos botões
+       (o relevo de botão de pixel);
+     • separações em linha picotada, como o canhoto de um ingresso.
+
+   Aqui: px-btn (o botão e as cores dele), px-tabs, px-field, px-label e o
+   picote (px-perf). O cabeçalho do perfil está em styles/profileCard.css; a
+   pele das gavetas, em styles/pixelSheet.css; a gaveta da nota, em
+   styles/ratingSheet.css. Cada tela importa só o que usa (nada disto entra no
+   pacote de abertura do site por causa de outra tela).
+   ====================================================================== */
+
+/* ----------------------------------------------------------------------
+   As peças soltas
+   ---------------------------------------------------------------------- */
+
+/* O botão: duas camadas com o canto cortado (a borda e a face). O corte fica
+   nas camadas, e não no botão, para o anel de foco do teclado não ser cortado
+   junto (o mesmo jeito das runas da Biblioteca). */
+.px-btn {
+  --px-edge: rgba(243, 234, 211, 0.3);
+  --px-face: #2a2050;
+  --px-face-hover: #352a63;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px 2px;
+  color: #f3ead3;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.px-btn::before,
+.px-btn::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.px-btn::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--px-edge);
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+}
+.px-btn::after {
+  inset: 2px;
+  z-index: -1;
+  background: var(--px-face);
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.1);
+}
+.px-btn:focus-visible {
+  outline: 2px solid #f0abfc;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .px-btn:not(:disabled):not([aria-disabled='true']):hover::after {
+    background: var(--px-face-hover);
+  }
+}
+/* apertado: desce um pixel e o relevo vira */
+.px-btn:not(:disabled):not([aria-disabled='true']):active {
+  transform: translateY(1px);
+}
+.px-btn:not(:disabled):not([aria-disabled='true']):active::after {
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+.px-btn:disabled,
+.px-btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+/* O ícone: 18 px, violeta. Em :where() para uma classe de cor posta no próprio
+   ícone (o verde de "amigos", o âmbar de "pedido enviado") continuar valendo. */
+:where(.px-btn > svg) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: #c4b5fd;
+}
+
+/* as cores */
+.px-btn--primary {
+  --px-edge: #d6c8ff;
+  --px-face: #6d3fd9;
+  --px-face-hover: #7d52e6;
+  color: #fff;
+}
+.px-btn--gold {
+  --px-edge: #fff1bf;
+  --px-face: #e9a93a;
+  --px-face-hover: #f4bb52;
+  color: #221b36;
+}
+.px-btn--go {
+  --px-edge: #bbf7d0;
+  --px-face: #15803d;
+  --px-face-hover: #1c9a4a;
+  color: #fff;
+}
+.px-btn--danger {
+  --px-edge: rgba(252, 165, 165, 0.6);
+  --px-face: #4a1620;
+  --px-face-hover: #5e1c29;
+  color: #fecaca;
+}
+:where(.px-btn--primary, .px-btn--gold, .px-btn--go, .px-btn--danger) > svg {
+  color: currentColor;
+}
+/* sem face: só o fio (o "cancelar" ao lado de um botão cheio) */
+.px-btn--quiet {
+  --px-edge: rgba(243, 234, 211, 0.22);
+  --px-face: #171029;
+  --px-face-hover: #21183c;
+  color: #bdb4d6;
+}
+/* ligado (uma aba escolhida, uma opção marcada) */
+.px-btn.is-on,
+.px-btn[aria-selected='true'],
+.px-btn[aria-checked='true'] {
+  --px-edge: #f3ead3;
+  --px-face: #f3ead3;
+  --px-face-hover: #f3ead3;
+  color: #221b36;
+}
+:where(.px-btn.is-on, .px-btn[aria-selected='true'], .px-btn[aria-checked='true']) > svg {
+  color: #6d3fd9;
+}
+/* só o ícone */
+.px-btn--icon {
+  width: 44px;
+  padding: 0;
+}
+:where(.px-btn--icon) > svg {
+  margin-top: 0;
+  color: #f3ead3;
+}
+.px-btn--sm {
+  min-height: 36px;
+  padding: 0 12px 1px;
+  font-size: 14px;
+}
+/* no celular, o ícone em cima do nome (três botões lado a lado) */
+@media (max-width: 639px) {
+  .px-btn--stack {
+    flex-direction: column;
+    gap: 6px;
+    min-height: 62px;
+    padding: 8px 4px 10px;
+    font-size: 14px;
+    white-space: normal;
+    text-align: center;
+  }
+  :where(.px-btn--stack) > svg {
+    margin-top: 0;
+  }
+}
+
+/* Uma fileira de abas: botões colados, o escolhido aceso em papel. */
+.px-tabs {
+  display: flex;
+  gap: 6px;
+}
+.px-tabs > .px-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.px-tabs > .px-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* O campo de texto. */
+.px-field {
+  display: block;
+  width: 100%;
+  padding: 11px 14px;
+  border: 2px solid rgba(243, 234, 211, 0.24);
+  border-radius: 0;
+  background: #0e0a1c;
+  color: #f3ead3;
+  font-size: 15px;
+  line-height: 1.5;
+  outline: none;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+.px-field::placeholder {
+  color: rgba(189, 180, 214, 0.7);
+}
+.px-field:focus {
+  border-color: #f0abfc;
+}
+.px-label {
+  display: block;
+  margin-bottom: 6px;
+  color: #f3ead3;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-ligatures: none;
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+/* O picote: a linha de quadradinhos que separa as partes (deitada ou em pé). */
+.px-perf {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--px-line, rgba(243, 234, 211, 0.24)) 0 6px, transparent 6px 12px);
+}
+.px-perf-v {
+  width: 2px;
+  background: repeating-linear-gradient(180deg, var(--px-line, rgba(243, 234, 211, 0.24)) 0 6px, transparent 6px 12px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .px-btn:active {
+    transform: none !important;
+  }
+}

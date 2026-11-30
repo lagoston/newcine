@@ -1,0 +1,238 @@
+/* ======================================================================
+   A gaveta da nota ("Adicionar à Biblioteca" e o que abre dela) · 30/11/2026
+
+   Pedido do Bruno: "dentro do menu expandido dos filmes, tem um elemento que
+   precisa do upgrade, mas sem perder a ideia do arrastador de notas, apenas
+   adaptar design e smoothness dele. 'Adicionar a biblioteca' e seu interior."
+
+   components/RatingSliderSheet.tsx. A casca é a pele de pixel das gavetas
+   (styles/pixelSheet.css) e os botões são os de styles/pixelUi.css; aqui ficam
+   só a régua, o mostrador e a entrada da gaveta.
+   ====================================================================== */
+
+/* A gaveta sobe 20 px ao abrir. (A animação fica na casca de dentro: quem
+   posiciona a gaveta na tela é a de fora, que no computador já usa transform
+   para centralizar.) */
+@keyframes rs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rs-pop {
+  animation: rs-rise 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* O mostrador: o número grande numa placa, e o nome da nota ao lado. */
+.rs-readout {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+}
+.rs-digits {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 76px;
+  height: 60px;
+  background: #0b0716;
+  box-shadow: inset 0 0 0 2px rgba(243, 234, 211, 0.16), inset 0 4px 0 rgba(0, 0, 0, 0.4);
+  color: var(--rs-ink, #f3ead3);
+  font-size: 40px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.rs-digits.is-top {
+  text-shadow: 3px 3px 0 #7a1c5b;
+}
+.rs-word {
+  min-width: 0;
+  color: #f3ead3;
+  font-size: 20px;
+  line-height: 1.15;
+}
+.rs-word small {
+  display: block;
+  margin-top: 4px;
+  color: #bdb4d6;
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+/* A régua. --p (de 0 a 1) é onde o pino está: enquanto o dedo arrasta, ele
+   acompanha o dedo ponto a ponto (sem transição); ao soltar, encaixa na nota
+   mais próxima com uma transição curta. Quem escreve --p é o componente,
+   direto no elemento, sem redesenhar a gaveta a cada movimento. */
+.rs-rail {
+  position: relative;
+  padding: 0 13px;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.rs-rail.is-drag {
+  cursor: grabbing;
+}
+.rs-rail.is-off {
+  opacity: 0.6;
+  cursor: default;
+}
+.rs-track {
+  --p: 0.5;
+  position: relative;
+  height: 44px;
+  background: #0b0716;
+  box-shadow: 0 0 0 2px rgba(243, 234, 211, 0.22);
+}
+.rs-rail:focus-within .rs-track {
+  box-shadow: 0 0 0 2px #f0abfc;
+}
+.rs-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--p) * 100%);
+  background: var(--rs-fill, #7a7196);
+  box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.22), inset 0 -6px 0 rgba(0, 0, 0, 0.22);
+}
+/* A nota 10: o holográfico de sempre, andando. Quem anda é uma peça larga
+   (duas voltas das cores) deslizando com transform, por baixo do recorte do
+   preenchimento: só a placa de vídeo trabalha. (Mexer no background-position,
+   como era, repinta a régua a cada quadro; a regra é a mesma dos banners,
+   check:motion.) O relevo vai numa camada por cima da peça. */
+.rs-fill.is-top {
+  overflow: hidden;
+  background: #b967ff;
+  box-shadow: none;
+}
+.rs-fill.is-top::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1200px;
+  background: linear-gradient(90deg, #ff71ce, #b967ff, #01cdfe, #05ffa1, #ff71ce) 0 0 / 600px 100% repeat-x;
+  transform: translateX(-600px);
+  animation: rs-holo 3s linear infinite;
+}
+.rs-fill.is-top::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 6px 0 rgba(255, 255, 255, 0.22), inset 0 -6px 0 rgba(0, 0, 0, 0.22);
+}
+@keyframes rs-holo {
+  to {
+    transform: none;
+  }
+}
+/* os dez blocos: as nove divisórias, por cima do preenchimento */
+.rs-cells {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 2px), #0b0716 calc(10% - 2px) 10%);
+}
+/* o pino: uma peça de papel com duas ranhuras */
+.rs-knob {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  left: calc(var(--p) * 100%);
+  width: 26px;
+  margin-left: -13px;
+  background: #f3ead3;
+  box-shadow: inset 0 0 0 2px #221b36, inset 0 -7px 0 rgba(34, 27, 54, 0.22);
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+  pointer-events: none;
+}
+.rs-knob::before {
+  content: '';
+  position: absolute;
+  inset: 16px 9px;
+  background: linear-gradient(90deg, #221b36 0 2px, transparent 2px 6px, #221b36 6px 8px);
+  opacity: 0.55;
+}
+.rs-rail:not(.is-drag) .rs-fill {
+  transition: width 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.rs-rail:not(.is-drag) .rs-knob {
+  transition: left 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* o campo de verdade (para o teclado e o leitor de tela), sem aparecer */
+.rs-rail input[type='range'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* a escala de 0 a 10, embaixo */
+.rs-scale {
+  position: relative;
+  height: 18px;
+  margin: 8px 13px 0;
+  color: #8f86ad;
+  font-size: 13px;
+  line-height: 18px;
+}
+.rs-scale span {
+  position: absolute;
+  top: 0;
+  width: 24px;
+  margin-left: -12px;
+  text-align: center;
+}
+.rs-scale span.is-on {
+  color: #f3ead3;
+}
+
+/* O "só quero assistir depois": a cor da Watchlist (azul), e o texto pode
+   quebrar em duas linhas no celular. */
+.px-btn.rs-later {
+  --px-edge: rgba(125, 211, 252, 0.55);
+  --px-face: #10304a;
+  --px-face-hover: #153d5e;
+  min-height: 48px;
+  padding-top: 8px;
+  padding-bottom: 10px;
+  color: #e0f2fe;
+  line-height: 1.2;
+  white-space: normal;
+  text-align: center;
+}
+:where(.px-btn.rs-later) > svg {
+  color: #7dd3fc;
+}
+/* "Na biblioteca" (o rodapé do menu do título, quando o título já está lá) */
+.px-btn.rs-in-library {
+  --px-edge: rgba(110, 231, 183, 0.5);
+  --px-face: #0f3d2e;
+  --px-face-hover: #145039;
+  color: #a7f3d0;
+}
+:where(.px-btn.rs-in-library) > svg {
+  color: #6ee7b7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-pop,
+  .rs-fill.is-top::before {
+    animation: none;
+  }
+  .rs-rail .rs-fill,
+  .rs-rail .rs-knob {
+    transition: none !important;
+  }
+}

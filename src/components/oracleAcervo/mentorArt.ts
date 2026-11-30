@@ -362,16 +362,62 @@ function drawTorch(ctx: PixelCtx, x: number, tick: number) {
   ctx.globalAlpha = 1;
 }
 
+// O estandarte da Biblioteca (30/11/2026): um pano violeta com o olho do
+// oráculo, pendurado numa vara de latão. Só aparece no salão largo do
+// computador, na parede entre dois nichos, com uma tocha de cada lado.
+//   r vara · k ponta da vara · V pano · v dobra clara · g franja dourada
+//   e contorno do olho · i íris
+const BANNER = [
+  'krrrrrrrrrrrk',
+  '.VVVVVVVVVVV.',
+  '.VvVVVVVVVvV.',
+  '.VvVVVVVVVvV.',
+  '.VvVVeeeVVvV.',
+  '.VvVeVVVeVvV.',
+  '.VveVViVVevV.',
+  '.VvVeVVVeVvV.',
+  '.VvVVeeeVVvV.',
+  '.VvVVVVVVVvV.',
+  '.VvVVVVVVVvV.',
+  '.VvVVVVVVVvV.',
+  '.VVVVVVVVVVV.',
+  '.ggggVVVgggg.',
+  '..VVV...VVV..',
+  '..gVg...gVg..',
+  '...g.....g...',
+];
+const BANNER_PALETTE: Record<string, string> = { r: '#8A6B3C', k: GOLD, V: '#3B2670', v: '#4C3390', g: GOLD, e: PAPER, i: GOLD };
+const BANNER_W = BANNER[0].length;
+// abaixo das 16 linhas que a cena perde nas telas baixas (MentorHall), para o pano não ser cortado
+const BANNER_TOP = 17;
+// a folga de parede entre dois nichos a partir da qual cabem o estandarte e as duas tochas
+const WIDE_GAP = 72;
+
 // O salão inteiro. A mariposa não é desenhada aqui.
 export function drawHall(ctx: PixelCtx, width: number, state: HallState) {
   const centers = mentorCenters(width);
   drawWall(ctx, width);
   if (state.festive) drawGarland(ctx, width, state.tick);
   MENTORS.forEach((id) => drawNiche(ctx, centers[id], id, state.mentors[id], id === state.active));
-  // uma tocha entre os nichos (só onde há folga entre eles)
-  if (centers.fincher - centers.bogart >= NICHE_W + 9) {
-    drawTorch(ctx, Math.round((centers.bogart + centers.fincher) / 2), state.tick);
-    drawTorch(ctx, Math.round((centers.fincher + centers.cypher) / 2), state.tick + 3);
+  // Entre os nichos: uma tocha onde há folga; no salão largo (o do computador,
+  // desde 30/11/2026 de ponta a ponta da página), o estandarte no meio e uma
+  // tocha de cada lado, para a parede não ficar vazia.
+  const wall = centers.fincher - centers.bogart - NICHE_W;
+  if (wall >= 9) {
+    [
+      [centers.bogart, centers.fincher],
+      [centers.fincher, centers.cypher],
+    ].forEach(([from, to], gap) => {
+      const mid = Math.round((from + to) / 2);
+      if (wall < WIDE_GAP) {
+        drawTorch(ctx, mid, state.tick + gap * 3);
+        return;
+      }
+      const side = Math.round(wall / 4) + 3;
+      drawTorch(ctx, mid - side, state.tick + gap * 3);
+      drawTorch(ctx, mid + side, state.tick + gap * 3 + 5);
+      drawSprite(ctx, mid - Math.floor(BANNER_W / 2), BANNER_TOP, BANNER, BANNER_PALETTE);
+    });
   }
   drawFloor(ctx, width);
 

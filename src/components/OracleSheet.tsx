@@ -99,6 +99,13 @@ interface OracleSheetProps {
   // por um quadro antes da medida nova. Os outros modais seguem com auto
   // parado (algum pode ter um menu que sai do conteúdo e precisa rolar).
   steadyScrollbar?: boolean;
+  // 30/11/2026 (pedido do Bruno: os modais do cabeçalho do perfil no mesmo
+  // traço de pixel do cabeçalho novo): 'pixel' troca a casca arredondada pela
+  // de pixel (cantos em degrau, fio de 2 px, barra de título e fechar em
+  // botão), e o que está dentro perde o arredondado. O desenho mora em
+  // styles/pixelSheet.css, que QUEM USA A PELE importa: assim ele não entra no
+  // pacote de abertura do site junto com esta casca. Sem a prop, tudo igual.
+  skin?: 'pixel';
   children: React.ReactNode;
 }
 
@@ -146,6 +153,7 @@ const OracleSheet: React.FC<OracleSheetProps> = ({
   zIndexClass = 'z-[9990]',
   contentKey = null,
   steadyScrollbar = false,
+  skin,
   children,
 }) => {
   const { t } = useTranslation();
@@ -168,6 +176,7 @@ const OracleSheet: React.FC<OracleSheetProps> = ({
   const [resizing, setResizing] = useState(false);
   const resizeTimer = useRef<number | null>(null);
   const hasFooter = !!footer;
+  const pixel = skin === 'pixel';
 
   // A medida (só lê refs): usada pelo ResizeObserver e, desde 04/11/2026,
   // também na troca de aba, antes de pintar (ver o efeito do contentKey).
@@ -176,7 +185,10 @@ const OracleSheet: React.FC<OracleSheetProps> = ({
     const content = contentRef.current;
     const panel = panelRef.current;
     if (!header || !content || !panel) return;
-    const natural = header.offsetHeight + content.offsetHeight + (footerRef.current?.offsetHeight ?? 0);
+    // Na pele de pixel o fio é uma camada por fora (2 px em cima; embaixo
+    // também, a partir de 640 px, quando a gaveta não encosta no pé da tela).
+    const rim = panel.classList.contains('os-pixel') ? (isDesktop() ? 4 : 2) : 0;
+    const natural = header.offsetHeight + content.offsetHeight + (footerRef.current?.offsetHeight ?? 0) + rim;
     // O alvo já vem limitado ao max-h da gaveta: sem isso, crescer além
     // do limite "anda" num trecho invisível e parece um pulo.
     const maxPx = parseFloat(getComputedStyle(panel).maxHeight);
@@ -311,19 +323,23 @@ const OracleSheet: React.FC<OracleSheetProps> = ({
               exit={{ opacity: 0, y: 32 }}
               transition={{ type: 'spring', stiffness: 320, damping: 32 }}
               onTransitionEnd={onPanelTransitionEnd}
-              className={`pointer-events-auto relative w-full ${SIZE_CLASS[size]} sm:my-auto max-h-[92dvh] sm:max-h-[calc(100dvh-6rem)] flex flex-col rounded-t-2xl sm:rounded-2xl ring-1 ring-white/10 shadow-2xl overflow-hidden ${
-                settled ? 'transition-[height,margin-top] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]' : ''
-              } motion-reduce:transition-none`}
+              className={`pointer-events-auto relative w-full ${SIZE_CLASS[size]} sm:my-auto max-h-[92dvh] sm:max-h-[calc(100dvh-6rem)] ${
+                pixel ? 'os-pixel' : 'flex flex-col rounded-t-2xl sm:rounded-2xl ring-1 ring-white/10 shadow-2xl overflow-hidden'
+              } ${settled ? 'transition-[height,margin-top] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]' : ''} motion-reduce:transition-none`}
               style={{
                 // Brilho com altura fixa: não estica enquanto a altura muda.
-                background: `radial-gradient(ellipse 70% 320px at 85% 0%, rgba(139,92,246,0.14), transparent 70%), ${NIGHT}`,
+                // (Na pele de pixel o fundo é chapado e vem do CSS.)
+                background: pixel ? undefined : `radial-gradient(ellipse 70% 320px at 85% 0%, rgba(139,92,246,0.14), transparent 70%), ${NIGHT}`,
                 height: box?.height,
                 // Sem medida ainda, o sm:my-auto centraliza; medida a gaveta,
                 // o topo vira px (e a margem de baixo auto só sobra).
                 marginTop: box?.top ?? undefined,
               }}
             >
-              <div ref={headerRef} className="shrink-0 flex items-start justify-between gap-4 px-5 sm:px-7 pt-5 pb-4 border-b border-white/[0.07]">
+              {/* Na pele de pixel, a camada de dentro (o fundo; a de fora é o
+                  fio). Sem a pele o div some do layout (display: contents). */}
+              <div className={pixel ? 'os-pixel-in' : 'contents'}>
+              <div ref={headerRef} className={`os-head shrink-0 flex justify-between gap-4 px-5 sm:px-7 ${pixel ? 'items-center py-3.5' : 'items-start pt-5 pb-4 border-b border-white/[0.07]'}`}>
                 <div className="flex items-center gap-3 min-w-0">
                   {leading}
                   <div className="min-w-0">
@@ -336,8 +352,8 @@ const OracleSheet: React.FC<OracleSheetProps> = ({
                 <button
                   onClick={onClose}
                   aria-label={t('common.close')}
-                  className="shrink-0 -mr-2 rounded-full hover:bg-white/10 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300"
-                  style={{ color: MIST }}
+                  className={`os-close shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-fuchsia-300 ${pixel ? '' : '-mr-2 rounded-full hover:bg-white/10 transition'}`}
+                  style={pixel ? undefined : { color: MIST }}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -355,10 +371,11 @@ const OracleSheet: React.FC<OracleSheetProps> = ({
               </div>
 
               {footer && (
-                <div ref={footerRef} className="shrink-0 px-5 sm:px-7 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-white/[0.07]">
+                <div ref={footerRef} className={`os-foot shrink-0 px-5 sm:px-7 pb-[max(1rem,env(safe-area-inset-bottom))] ${pixel ? 'pt-3.5' : 'pt-4 border-t border-white/[0.07]'}`}>
                   {footer}
                 </div>
               )}
+              </div>
             </motion.div>
           </div>
         </div>

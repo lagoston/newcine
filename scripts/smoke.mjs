@@ -82,7 +82,12 @@ async function visit(context, route, label, shotName) {
   const state = await page.evaluate(() => ({
     text: (document.body.innerText || '').trim().length,
     main: (document.querySelector('main')?.innerText || '').trim().length,
-    alert: !!document.querySelector('main [role=alert] button'),
+    // O aviso da RouteErrorBoundary (a marca data-route-error é dela). 30/11/2026:
+    // antes era "qualquer [role=alert] com botão dentro do <main>"; a Biblioteca dos
+    // Oráculos passou a morar dentro do <main> e o aviso DELA de "não deu para
+    // abrir" (aqui o banco é de mentira e não responde a prateleira) era contado
+    // como tela quebrada.
+    alert: !!document.querySelector('main [data-route-error]'),
   }));
   const ok = errors.length === 0 && state.text >= 20 && !state.alert && google.length === 0;
   if (!ok) bad++;

@@ -4,6 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Info, UserPlus, UserCheck, Clock, Loader2, Share2, Film } from 'lucide-react';
 import { toast } from 'sonner';
 import OracleSheet from '../OracleSheet';
+// 30/11/2026: a gaveta no traço de pixel do cabeçalho do perfil (de onde ela abre)
+import '../../styles/pixelUi.css';
+import '../../styles/pixelSheet.css';
 // 19/11/2026 (Reborn, onda 2b): o menu do título é uma camada do host
 // (src/overlays); aqui não se guarda mais o filme aberto nem se monta o menu.
 import { useOpenTitle } from '../../overlays';
@@ -329,6 +332,7 @@ const ConnectionSheet: React.FC<ConnectionSheetProps> = ({
   return (
     <>
       <OracleSheet
+        skin="pixel"
         open={open}
         onClose={onClose}
         size="lg"

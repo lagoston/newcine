@@ -76,15 +76,12 @@ const NavLink = ({ to, icon: Icon, children, labelClassName = 'hidden xl:inline'
       to={to}
       onClick={(e) => {
         // Aba Oráculo já dentro do Acervo (09/11/2026; era a Mesa): não navega
-        // (perderia o filtro da vez, ?ocasiao= / ?mood=) e só volta ao topo. O
-        // Acervo é uma camada por cima da barra, então isso quase nunca
-        // dispara; fica coerente com a barra do celular.
+        // (perderia o filtro da vez, ?ocasiao= / ?mood=) e só volta ao topo.
+        // 30/11/2026: o Acervo deixou de cobrir a barra e de ter rolagem
+        // própria; quem rola é a janela.
         if (active && location.pathname === '/oracle/acervo') {
           e.preventDefault();
-          // O Acervo rola dentro da própria camada (.ac-scroll, AcervoLayer).
-          const acervoScroll = document.querySelector<HTMLElement>('.ac-scroll');
-          if (acervoScroll) acervoScroll.scrollTo({ top: 0, behavior: 'smooth' });
-          else window.scrollTo({ top: 0, behavior: 'smooth' });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
       }}
       aria-current={isActive ? 'page' : undefined}

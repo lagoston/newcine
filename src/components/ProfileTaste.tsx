@@ -13,7 +13,8 @@ import { PAPER, MIST, PIXEL, ratingTone, glassPanel, colorWithAlpha, PROFILE_ACC
 
 // Peças do "retrato de gosto" de um perfil — usadas no seu Perfil e no
 // perfil de outra pessoa, pra que os dois falem exatamente a mesma língua:
-//   • os números ficam no painel de leitura (profile/TasteHud)
+//   • os números ficam no canhoto do cartão do perfil (ProfileIdentityCard;
+//     até 30/11/2026 era um painel à parte, profile/TasteHud)
 //   • ProfileTasteGrid: o observatório (personalidade + roda dos humores,
 //     notas, pessoas, décadas, joia e globo)
 //   • ProfileSectionHeading: título Pixelify + dica de cada seção

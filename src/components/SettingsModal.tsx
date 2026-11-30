@@ -6,6 +6,9 @@ import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import OracleSheet from './OracleSheet';
+// 30/11/2026: a gaveta no traço de pixel do cabeçalho do perfil (skin="pixel")
+import '../styles/pixelUi.css';
+import '../styles/pixelSheet.css';
 import { LANGUAGES } from '../lib/languages';
 import { VELVET, PAPER, MIST, PIXEL, FOCUS_RING } from '../lib/oracleTheme';
 import { invalidateConnections } from '../lib/connection';
@@ -297,6 +300,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         </span>
       }
       size="lg"
+      skin="pixel"
       bodyClassName="px-5 sm:px-7 py-6 space-y-8"
     >
       {/* Conta */}
@@ -314,17 +318,17 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             {t('settings.accountStatus')}
           </p>
           {isLifetimePremium ? (
-            <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/30 text-emerald-200 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[3px] bg-emerald-500/15 ring-1 ring-emerald-400/30 text-emerald-200 text-sm font-semibold">
               <InfinityIcon className="w-4 h-4" aria-hidden />
               {t('premium.lifetimePremium')}
             </span>
           ) : isPremium ? (
-            <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-amber-500/15 ring-1 ring-amber-400/30 text-amber-200 text-sm font-semibold">
+            <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[3px] bg-amber-500/15 ring-1 ring-amber-400/30 text-amber-200 text-sm font-semibold">
               <Crown className="w-4 h-4" aria-hidden />
               {t('settings.premium')}
             </span>
           ) : (
-            <span className="inline-flex items-center h-8 px-3 rounded-full bg-white/10 ring-1 ring-white/15 text-sm font-semibold" style={{ color: PAPER }}>
+            <span className="inline-flex items-center h-8 px-3 rounded-[3px] bg-white/10 ring-1 ring-white/15 text-sm font-semibold" style={{ color: PAPER }}>
               {t('settings.free')}
             </span>
           )}
@@ -337,7 +341,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             navigate('/premium');
             onClose();
           }}
-          className={`-mt-5 w-full h-12 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-[#221B36] text-sm font-semibold shadow-lg shadow-amber-900/30 gap-2 transition ${FOCUS_RING}`}
+          className="px-btn px-btn--gold -mt-5 w-full"
         >
           <Crown className="w-[18px] h-[18px]" aria-hidden />
           {t('settings.manageSubscription')}
@@ -401,8 +405,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
               {t('settings.discoverableDescription')}
             </span>
           </span>
-          <span aria-hidden className={`relative block shrink-0 w-11 h-6 rounded-full transition-colors ${discoverable ? 'bg-violet-500' : 'bg-white/15'}`}>
-            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${discoverable ? 'translate-x-5' : ''}`} />
+          <span aria-hidden className={`relative block shrink-0 w-11 h-6 rounded-[2px] transition-colors ${discoverable ? 'bg-violet-500' : 'bg-white/15'}`}>
+            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-[1px] bg-white shadow transition-transform ${discoverable ? 'translate-x-5' : ''}`} />
           </span>
         </button>
       </section>
@@ -503,7 +507,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           <button
             onClick={handleFeedbackSubmit}
             disabled={isFeedbackDisabled}
-            className={`gap-2 h-11 px-5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-sm font-semibold shadow-lg shadow-fuchsia-900/30 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none ${FOCUS_RING}`}
+            className="px-btn px-btn--primary"
           >
             <Send className="w-4 h-4" aria-hidden />
             {submitting ? t('settings.sending') : t('settings.sendFeedback')}
@@ -515,7 +519,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
       <button
         onClick={handleSignOut}
         disabled={signingOut}
-        className={`w-full gap-2 h-12 rounded-xl ring-1 ring-white/15 hover:ring-white/30 hover:bg-white/5 text-sm font-semibold transition disabled:opacity-50 ${FOCUS_RING}`}
+        className="px-btn w-full"
         style={{ color: PAPER }}
       >
         <LogOut className="w-[18px] h-[18px]" aria-hidden />
@@ -562,7 +566,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             <button
               onClick={handleDeleteAccount}
               disabled={isDeleteDisabled}
-              className={`w-full gap-2 h-12 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-semibold transition disabled:opacity-40 disabled:cursor-not-allowed ${FOCUS_RING}`}
+              className="px-btn px-btn--danger w-full"
             >
               <AlertTriangle className="w-[18px] h-[18px]" aria-hidden />
               {isDeleting ? t('common.loading') : t('settings.deleteAccountButton')}

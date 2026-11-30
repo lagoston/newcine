@@ -256,7 +256,7 @@
       "allTagsHint": "Você já tem todas as tags disponíveis."
     },
     "doors": {
-      "label": "Mesa dos Oráculos, Poster Jackpot e Sua Persona"
+      "label": "Biblioteca dos Oráculos, Poster Jackpot e Sua Persona"
     },
     "persona": {
       "title": "Sua Persona",
@@ -702,7 +702,7 @@
       "requirement": "Avalie {{count}} filmes ou séries das prateleiras dos oráculos — de pelo menos 3 prateleiras diferentes — e o Oráculo revela sua personalidade.",
       "needMoreShelves": "Você já tem títulos suficientes. Agora avalie filmes ou séries de pelo menos 3 prateleiras diferentes.",
       "countedHint": "Contam os filmes e as séries que moram nas prateleiras dos oráculos — cada um soma a sua nota na prateleira dele.",
-      "exploreLibrary": "Abrir a Mesa dos Oráculos"
+      "exploreLibrary": "Abrir a Biblioteca dos Oráculos"
     },
     "cinematicEssence": "Sua personalidade cinematográfica",
     "archetypeExplain": "Seu Arquétipo é formado pelas duas balanças com maior pontuação, as forças que hoje brilham mais forte em você.",
@@ -913,7 +913,7 @@
       "goldenDecadeOnly": "a década de ouro"
     },
     "libraryDoor": {
-      "title": "A Mesa dos Oráculos",
+      "title": "Biblioteca dos Oráculos",
       "hint": "Filmes e séries para o seu momento, escolhidos pelos três.",
       "enter": "Entrar",
       "trailer": {
@@ -926,7 +926,7 @@
       "numbersLabel": "Números do perfil",
       "rated": "títulos avaliados",
       "watching": "assistindo",
-      "openShelf": "Pedir à Mesa",
+      "openShelf": "Abrir na Biblioteca dos Oráculos",
       "keywordsInMood": "Temas mais bem avaliados em {{mood}}",
       "keywordsEmptyMood": "Ainda não há temas com 2 filmes ou mais neste humor.",
       "keywordTitle": "{{name}}: {{count}} filmes, média {{avg}}",
@@ -997,7 +997,6 @@
     "followersLabel": "Seguidores",
     "following": "{{count}} seguindo",
     "followingButton": "Seguindo",
-    "joined": "Entrou em {{date}}",
     "editProfile": "Editar perfil",
     "saveChanges": "Salvar alterações",
     "customize": "Personalizar",
@@ -1048,6 +1047,10 @@
     "bioPlaceholder": "Conte em uma linha que tipo de espectador você é",
     "changePhoto": "Trocar foto",
     "removePhoto": "Remover foto",
+    "photoHint": "A foto muda na hora. Imagem animada (GIF ou WebP) é do Premium.",
+    "sinceLabel": "por aqui desde",
+    "friendsOpen": "Ver os amigos",
+    "chooseTag": "Escolher uma tag",
     "numbersLabel": "Seus números",
     "statCountries": "Países",
     "friendsActivityHint": "O último título que cada amigo avaliou ou guardou",
@@ -1534,7 +1537,7 @@
   "customize": {
     "title": "Personalizar perfil",
     "frames": {
-      "changePhotoHint": "Quer trocar sua foto? Isso é feito direto na sua página de Perfil."
+      "changePhotoHint": "Quer trocar sua foto? É no Editar perfil, ou tocando na foto do seu perfil."
     },
     "tabs": {
       "avatars": "Avatares",
@@ -2574,8 +2577,7 @@
     }
   },
   "acervo": {
-    "title": "O Acervo",
-    "exitAria": "Sair do Acervo",
+    "title": "Biblioteca dos Oráculos",
     "oracleTab": "Prateleiras de {{oracle}}",
     "profileHint": "Toque de novo para ver o perfil",
     "moodAria": "Prateleira {{mood}}",

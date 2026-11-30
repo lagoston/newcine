@@ -1,0 +1,403 @@
+/* ======================================================================
+   O cabeçalho do perfil (a carteirinha) · 30/11/2026
+
+   Pedido do Bruno: "O cabeçalho do perfil de usuário, principalmente na versão
+   desktop onde todos os elementos praticamente estão para a esquerda e
+   amontoados, deveriam estar melhores distribuidos, com as devidas separações
+   e o design muito bem aplicado, porém respeitando os elementos que ja temos,
+   as bordas e banners precisam se adaptar ao novo modelo."
+
+   O desenho de components/ProfileIdentityCard.tsx (classes pf-). Os botões e o
+   picote vêm de styles/pixelUi.css.
+   ====================================================================== */
+
+/* A sombra chapada, 6 px para baixo: uma peça com o mesmo recorte, por trás.
+   (Um filter: drop-shadow no cartão refaria o cartão inteiro a cada quadro do
+   banner, que se mexe.) */
+.pf-wrap {
+  position: relative;
+  padding-bottom: 6px;
+}
+.pf-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 6px 0 0;
+  background: rgba(5, 3, 12, 0.6);
+}
+
+/* O cartão: a camada de fora é o fio; a de dentro, o fundo. As duas com o
+   canto em dois degraus de 4 px. */
+.pf-card {
+  --px-line: var(--pf-line, rgba(243, 234, 211, 0.26));
+  position: relative;
+  background: var(--px-line);
+  /* O cartão se arruma pela LARGURA DELE, não pela da tela (as regras
+     @container mais abaixo): na página do Premium ele aparece numa coluna
+     estreita de uma tela larga. Num navegador antigo, sem @container, vale o
+     arranjo do celular (empilhado e centralizado) em qualquer largura. */
+  container: pfcard / inline-size;
+}
+.pf-card-in {
+  position: relative;
+  isolation: isolate;
+  margin: 2px;
+  background: var(--pf-fill, #1c1433);
+}
+.pf-wrap::before,
+.pf-card,
+.pf-card-in {
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 4px,
+    calc(100% - 4px) 4px,
+    calc(100% - 4px) 8px,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 8px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 8px) calc(100% - 4px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    8px calc(100% - 4px),
+    4px calc(100% - 4px),
+    4px calc(100% - 8px),
+    0 calc(100% - 8px),
+    0 8px,
+    4px 8px,
+    4px 4px,
+    8px 4px
+  );
+}
+
+/* A capa: a faixa do banner, de ponta a ponta. O banner da pessoa (as classes
+   .co-banner de styles/cosmetics.css) é desenhado aqui, como na faixa dos
+   cartões da Comunidade: nada do perfil fica em cima do desenho dele. O fio do
+   banner vira a linha que separa a capa do resto. */
+.pf-cover {
+  position: relative;
+  height: 104px;
+}
+.pf-cover.co-banner {
+  border-width: 0 0 2px;
+  border-radius: 0;
+}
+/* sem banner: a noite em faixas e um punhado de estrelas de 2 px */
+.pf-cover--plain {
+  border-bottom: 2px solid var(--px-line);
+  background:
+    linear-gradient(#f3ead3, #f3ead3) 12% 26% / 2px 2px no-repeat,
+    linear-gradient(#c4b5fd, #c4b5fd) 31% 58% / 2px 2px no-repeat,
+    linear-gradient(#f3ead3, #f3ead3) 47% 18% / 2px 2px no-repeat,
+    linear-gradient(#c4b5fd, #c4b5fd) 63% 44% / 2px 2px no-repeat,
+    linear-gradient(#f3ead3, #f3ead3) 78% 22% / 2px 2px no-repeat,
+    linear-gradient(#c4b5fd, #c4b5fd) 90% 62% / 2px 2px no-repeat,
+    linear-gradient(180deg, #2c1f55 0 34%, #251a49 34% 62%, #1f163e 62% 84%, #1c1433 84%);
+}
+.pf-corner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 12;
+}
+
+/* O corpo: foto, identidade e o canhoto dos números. */
+.pf-body {
+  position: relative;
+  z-index: 11;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 14px;
+  padding: 0 16px 18px;
+  text-align: center;
+  color: #bdb4d6;
+}
+
+/* A foto sobe metade sobre a capa, num encaixe de oito lados em degrau. A
+   moldura da pessoa (redonda) fica por cima dele, inteira. */
+.pf-avatar {
+  position: relative;
+  align-self: start;
+  width: 120px;
+  height: 120px;
+  margin-top: -64px;
+}
+.pf-avatar::before,
+.pf-avatar::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  clip-path: polygon(24% 0, 76% 0, 76% 6%, 88% 6%, 88% 12%, 94% 12%, 94% 24%, 100% 24%, 100% 76%, 94% 76%, 94% 88%, 88% 88%, 88% 94%, 76% 94%, 76% 100%, 24% 100%, 24% 94%, 12% 94%, 12% 88%, 6% 88%, 6% 76%, 0 76%, 0 24%, 6% 24%, 6% 12%, 12% 12%, 12% 6%, 24% 6%);
+}
+.pf-avatar::before {
+  inset: -10px;
+  background: var(--px-line);
+}
+.pf-avatar::after {
+  inset: -8px;
+  background: var(--pf-fill, #1c1433);
+}
+/* No próprio perfil a foto é um botão (abre o Editar perfil), com o selo da
+   câmera no canto. */
+.pf-avatar-btn {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.pf-avatar-btn:focus-visible {
+  outline: 2px solid #f0abfc;
+  outline-offset: 6px;
+}
+.pf-avatar-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  z-index: 21;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: #6d3fd9;
+  box-shadow: inset 0 0 0 2px #d6c8ff, inset 0 -5px 0 rgba(0, 0, 0, 0.28);
+  color: #fff;
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+}
+
+/* com o gorro de Natal (sobe uns 55 px acima da foto) a capa ganha altura */
+.pf-card.is-hat .pf-cover {
+  height: 132px;
+}
+
+.pf-id {
+  min-width: 0;
+  width: 100%;
+}
+.pf-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  color: #f3ead3;
+}
+.pf-name h1 {
+  font-size: 2rem;
+  line-height: 1;
+  word-break: break-all;
+}
+.pf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-top: 10px;
+  padding: 0 10px;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 500;
+}
+button.pf-tag {
+  min-width: 0;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  button.pf-tag:hover {
+    filter: brightness(1.2);
+  }
+}
+/* sem tag ainda (só no próprio perfil): o convite, em fio picotado */
+.pf-tag--empty {
+  border: 2px dashed rgba(189, 180, 214, 0.45);
+  color: #bdb4d6;
+}
+.pf-bio {
+  max-width: 42rem;
+  margin: 10px auto 0;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* O que entra na coluna da identidade vindo de fora (a faixa da Conexão, a
+   contagem do evento) perde o arredondado, como o resto do cartão. */
+.pf-id :is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+  border-radius: 3px;
+}
+
+/* O canhoto: os números do perfil em placas. */
+.pf-stub {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pf-stub > li {
+  display: flex;
+  min-width: 0;
+}
+.pf-plate {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  min-width: 0;
+  min-height: 62px;
+  padding: 8px 10px 9px;
+  border: 0;
+  background: rgba(8, 5, 18, 0.42);
+  box-shadow: inset 0 0 0 2px rgba(243, 234, 211, 0.08), inset 0 4px 0 rgba(0, 0, 0, 0.22);
+  color: inherit;
+  text-align: inherit;
+}
+.pf-plate-n {
+  display: block;
+  color: #f3ead3;
+  font-size: 22px;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pf-plate-l {
+  display: block;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.2;
+}
+/* a placa dos amigos abre a lista */
+button.pf-plate {
+  cursor: pointer;
+}
+button.pf-plate:focus-visible {
+  outline: 2px solid #f0abfc;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  button.pf-plate:hover {
+    background: rgba(243, 234, 211, 0.08);
+  }
+}
+
+/* O trilho das ações, no pé do cartão. */
+.pf-rail {
+  position: relative;
+  z-index: 11;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px 14px;
+  background: rgba(8, 5, 18, 0.34);
+}
+.pf-rail::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--px-line) 0 6px, transparent 6px 12px);
+}
+
+@container pfcard (min-width: 540px) {
+  .pf-cover {
+    height: 128px;
+  }
+  .pf-card.is-hat .pf-cover {
+    height: 140px;
+  }
+  .pf-body {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    column-gap: 26px;
+    row-gap: 18px;
+    padding: 0 28px 22px;
+    text-align: left;
+  }
+  .pf-avatar {
+    margin-top: -52px;
+    margin-left: 6px;
+  }
+  .pf-id {
+    padding-top: 16px;
+  }
+  .pf-name {
+    justify-content: flex-start;
+  }
+  .pf-name h1 {
+    font-size: 2.6rem;
+  }
+  .pf-bio {
+    margin-left: 0;
+  }
+  .pf-stub {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(var(--pf-plates, 4), minmax(0, 1fr));
+  }
+  .pf-rail {
+    justify-content: flex-start;
+    padding: 12px 28px 14px;
+  }
+}
+
+/* No computador: três colunas. A foto, quem é a pessoa e, à direita, o
+   canhoto dos números, separado por um picote em pé (era tudo empilhado à
+   esquerda, com metade do cartão vazia). */
+@container pfcard (min-width: 900px) {
+  .pf-cover {
+    height: 148px;
+  }
+  .pf-card.is-hat .pf-cover {
+    height: 148px;
+  }
+  .pf-body {
+    column-gap: 30px;
+    padding: 0 32px 26px;
+  }
+  /* a terceira coluna só existe quando há canhoto */
+  .pf-body.has-stub {
+    grid-template-columns: auto minmax(0, 1fr) 316px;
+  }
+  .pf-avatar {
+    margin-top: -58px;
+  }
+  .pf-name h1 {
+    font-size: 3rem;
+  }
+  .pf-stub {
+    position: relative;
+    grid-column: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-self: start;
+    margin-top: 20px;
+    padding-left: 30px;
+  }
+  .pf-stub::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: -6px;
+    bottom: -6px;
+    width: 2px;
+    background: repeating-linear-gradient(180deg, var(--px-line) 0 6px, transparent 6px 12px);
+  }
+  .pf-plate {
+    min-height: 68px;
+    padding: 10px 12px 11px;
+  }
+  .pf-plate-n {
+    font-size: 26px;
+  }
+  .pf-rail {
+    padding: 12px 32px 14px;
+  }
+}

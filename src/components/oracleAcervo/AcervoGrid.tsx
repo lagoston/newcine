@@ -23,7 +23,8 @@ import EquippedCover from '../EquippedCover';
 // nas cartas da Mesa, sem o resto do texto delas. Duas colunas no celular
 // (a linha do porquê precisa de largura para ser lida), até seis no
 // computador. A próxima página (30) é pedida quando o fim da grade chega
-// perto — no contêiner que rola da AcervoLayer, não na janela.
+// perto do fim da tela (até 30/11/2026 era do contêiner que rolava da
+// AcervoLayer; hoje quem rola é a janela).
 
 export const GRID = 'grid grid-cols-2 min-[520px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-3 gap-y-6 sm:gap-x-4 sm:gap-y-7';
 // Antecedência com que a página seguinte é pedida (≈ 2 linhas de pôsteres).
@@ -75,11 +76,9 @@ interface AcervoGridProps {
   openingKey: string | null;
   onOpen: (item: AcervoItem) => void;
   onLoadMore: () => void;
-  // O contêiner que rola (a AcervoLayer): é nele que o fim da grade é vigiado.
-  scrollRoot: React.RefObject<HTMLElement>;
 }
 
-const AcervoGrid: React.FC<AcervoGridProps> = ({ shelf, userId, moodShelf, openingKey, onOpen, onLoadMore, scrollRoot }) => {
+const AcervoGrid: React.FC<AcervoGridProps> = ({ shelf, userId, moodShelf, openingKey, onOpen, onLoadMore }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || 'pt';
   const reveal = useReveal();
@@ -103,11 +102,13 @@ const AcervoGrid: React.FC<AcervoGridProps> = ({ shelf, userId, moodShelf, openi
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) onLoadMore();
       },
-      { root: scrollRoot.current ?? null, rootMargin: `0px 0px ${NEAR_END_PX}px 0px` }
+      // 30/11/2026: quem rola é a janela (a página deixou de ser uma camada
+      // com rolagem própria), então o fim da grade é vigiado contra a tela.
+      { root: null, rootMargin: `0px 0px ${NEAR_END_PX}px 0px` }
     );
     io.observe(target);
     return () => io.disconnect();
-  }, [canLoadMore, shelf.items.length, onLoadMore, scrollRoot]);
+  }, [canLoadMore, shelf.items.length, onLoadMore]);
 
   const pendingSkeletons = shelf.loadingMore ? Math.min(12, Math.max(0, shelf.unrated - shelf.items.length)) : 0;
 

@@ -527,19 +527,11 @@
   to { transform: translateX(-66.6667%); }
 }
 
-/* No celular, o cartão grande do perfil (.co-banner--card) é centralizado
-   (foto no meio): a cena sobe para o alto, menor, e some antes da foto. */
-@media (max-width: 639px) {
-  .co-banner--card.co-banner--got::after,
-  .co-banner--card.co-banner--rick-morty::after,
-  .co-banner--card.co-banner--sopranos::after,
-  .co-banner--card.co-banner--walking-dead::after {
-    background-size: auto 46%;
-    background-position: right -64px top -4px;
-    -webkit-mask: linear-gradient(to bottom, #000 26%, transparent 50%);
-    mask: linear-gradient(to bottom, #000 26%, transparent 50%);
-  }
-}
+/* 30/11/2026: aqui havia um ajuste para o cartão grande do perfil no celular
+   (.co-banner--card: a cena subia para o alto, menor, e sumia antes da foto,
+   porque o banner era o fundo do cartão inteiro). No cabeçalho novo o banner é
+   a capa, uma faixa como a dos cartões da Comunidade: a cena fica como nasceu,
+   encostada à direita e embaixo, e a foto sobe pelo meio. */
 
 /* ---- Movimento reduzido -------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {

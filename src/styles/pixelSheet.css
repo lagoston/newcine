@@ -1,0 +1,118 @@
+/* ======================================================================
+   A pele de pixel das gavetas (OracleSheet com skin="pixel") · 30/11/2026
+
+   Pedido do Bruno: "Os modais de personalizar, bem como editar nome, foto e
+   bio, ver tags, e tudo que pode ser acessado pelo cabeçalho adapte ao novo
+   modal". A casca arredondada das gavetas vira a de pixel: cantos em degrau,
+   fio de 2 px, barra de título e o fechar em botão. Quem usa a pele importa
+   este arquivo (a OracleSheet não importa, para ele não entrar no pacote de
+   abertura do site junto com ela).
+   ====================================================================== */
+
+/* A gaveta em duas camadas, como o cartão: fio por fora, fundo por dentro. No
+   celular ela encosta no pé da tela, então só os cantos de cima têm degrau. */
+.os-pixel {
+  --px-line: rgba(243, 234, 211, 0.3);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--px-line);
+}
+.os-pixel-in {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: 2px 2px 0;
+  background: #120d22;
+}
+.os-pixel,
+.os-pixel-in {
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% 100%, 0 100%, 0 8px, 4px 8px, 4px 4px, 8px 4px);
+}
+@media (min-width: 640px) {
+  .os-pixel-in {
+    margin: 2px;
+  }
+  .os-pixel,
+  .os-pixel-in {
+    clip-path: polygon(
+      8px 0,
+      calc(100% - 8px) 0,
+      calc(100% - 8px) 4px,
+      calc(100% - 4px) 4px,
+      calc(100% - 4px) 8px,
+      100% 8px,
+      100% calc(100% - 8px),
+      calc(100% - 4px) calc(100% - 8px),
+      calc(100% - 4px) calc(100% - 4px),
+      calc(100% - 8px) calc(100% - 4px),
+      calc(100% - 8px) 100%,
+      8px 100%,
+      8px calc(100% - 4px),
+      4px calc(100% - 4px),
+      4px calc(100% - 8px),
+      0 calc(100% - 8px),
+      0 8px,
+      4px 8px,
+      4px 4px,
+      8px 4px
+    );
+  }
+}
+
+/* a barra do título: uma faixa mais escura, com o fio embaixo */
+.os-pixel .os-head {
+  border-bottom: 2px solid rgba(243, 234, 211, 0.16);
+  background: #1c1433;
+}
+.os-pixel .os-foot {
+  border-top: 2px solid rgba(243, 234, 211, 0.16);
+  background: #1c1433;
+}
+/* o fechar: um botão de pixel */
+.os-pixel .os-close {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  margin-right: -4px;
+  border-radius: 0;
+  background: none;
+  color: #f3ead3;
+}
+.os-pixel .os-close::before,
+.os-pixel .os-close::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+.os-pixel .os-close::before {
+  inset: 0;
+  z-index: -2;
+  background: rgba(243, 234, 211, 0.3);
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+}
+.os-pixel .os-close::after {
+  inset: 2px;
+  z-index: -1;
+  background: #2a2050;
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.1);
+}
+@media (hover: hover) {
+  .os-pixel .os-close:hover::after {
+    background: #352a63;
+  }
+}
+
+/* Dentro da gaveta nada é arredondado: os ladrilhos, os quadros e os campos
+   que cada gaveta já tinha ficam de canto vivo. As fotos (redondas, com a
+   moldura da pessoa) não entram: elas usam rounded-full. */
+.os-pixel :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl) {
+  border-radius: 3px;
+}

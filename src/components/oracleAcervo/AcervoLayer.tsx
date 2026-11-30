@@ -1,23 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { createPortal } from 'react-dom';
 import { PAPER } from '../../lib/oracleTheme';
 import '../../styles/acervo.css';
 import { LayerStackContext, type LayerEntry, type LayerStackApi } from './layerStack';
-import { useScrollLock } from '../../overlays';
 
-// A camada de tela cheia do Acervo (a Mesa dos Oráculos), 09/11/2026. Veio de
+// A sala da Biblioteca dos Oráculos (o Acervo), 09/11/2026. Veio de
 // oracleTable/MesaLayer.tsx (05/11), que servia a Mesa e o Acervo; a Mesa de
-// três cartas saiu e a camada ficou só com o Acervo.
+// três cartas saiu e ficou só o Acervo.
 //
-// Por que uma camada e não uma página comum: o Acervo tem mundo próprio (o
-// feltro, a luz de cima), como o Clube do Terror, e a navegação do site fica
-// POR BAIXO de propósito (z 9980 contra 45 da barra). Vai num portal no <body>
-// para nenhum ancestral com transform/isolate prender o z-index.
+// 30/11/2026: deixou de ser uma camada de tela cheia. Pedido do Bruno: "Faça
+// que ao acessar os oráculos não suma a barra de navegação tanto no mobile
+// quanto desktop." Até aqui ela ia num portal no <body>, presa à tela (z 9980),
+// com rolagem própria, e por isso cobria a barra de cima e a de baixo; quem
+// entrava só saía pela seta. Agora é uma página como as outras: fica dentro do
+// <main>, quem rola é a janela, e as duas barras do site continuam no lugar.
+// O mundo próprio (o feltro, a luz de cima) continua: é um fundo preso à
+// janela, atrás do conteúdo e das barras. Saíram junto a trava de rolagem, o
+// `inert` no resto do site e o Esc que saía da página (a seta de sair também:
+// as barras já levam para qualquer lugar).
 //
-// Também é aqui que a pilha de camadas (layerStack.ts) é montada: o perfil do
-// oráculo e a ficha do título → Acervo; o Esc e o voltar do aparelho fecham
-// UMA camada por vez. Sem nenhuma aberta, o Esc chama onExit (sair do
-// Acervo) e o voltar do aparelho sai da rota normalmente.
+// A pilha de camadas (layerStack.ts) continua montada aqui: o perfil do
+// oráculo e o painel das ocasiões se registram nela; o Esc e o voltar do
+// aparelho fecham UMA por vez. Sem nenhuma aberta, o Esc não faz nada e o
+// voltar do aparelho sai da rota normalmente.
 
 // O feltro: elipse violeta de baixo para cima e um cone de luz de cima em
 // PAPER a 8% (gradientes parados; nada de backdrop-filter, que custa caro no
@@ -26,14 +30,11 @@ const ACERVO_FELT = 'radial-gradient(ellipse 120% 60% at 50% 100%, #241A44, #1C1
 
 interface AcervoLayerProps {
   children: React.ReactNode;
-  // Esc sem nenhuma camada aberta. Sem onExit, o Esc não faz nada na base.
-  onExit?: () => void;
-  // Nome da região para leitor de tela ("O Acervo").
+  // Nome da região para leitor de tela ("Biblioteca dos Oráculos").
   label: string;
 }
 
-const AcervoLayer: React.FC<AcervoLayerProps> = ({ children, onExit, label }) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
+const AcervoLayer: React.FC<AcervoLayerProps> = ({ children, label }) => {
   const layerRef = useRef<HTMLDivElement>(null);
   const layers = useRef<LayerEntry[]>([]);
   // Com um diálogo aberto por cima, o Acervo fica inert (e volta quando o último fecha).
@@ -47,8 +48,6 @@ const AcervoLayer: React.FC<AcervoLayerProps> = ({ children, onExit, label }) =>
   // (X, Esc, toque fora), chamamos history.back() para tirar a entrada dela
   // do histórico, e o popstate que vem disso não pode fechar outra camada.
   const skipPops = useRef(0);
-  const onExitRef = useRef(onExit);
-  onExitRef.current = onExit;
 
   const push = useCallback(
     (entry: LayerEntry) => {
@@ -84,54 +83,19 @@ const AcervoLayer: React.FC<AcervoLayerProps> = ({ children, onExit, label }) =>
     () => ({
       push,
       depth: () => layers.current.length,
-      scrollRef,
     }),
     [push]
   );
 
-  // Trava a rolagem da página por trás. 20/11/2026 (Protocolo Reborn, fecho):
-  // quem escreve a trava é a pilha de camadas do app (src/overlays), a única
-  // dona; o Acervo só pede (o <body> e o <html>, como sempre). Ele é uma
-  // página em tela cheia, não uma camada: o Esc e o voltar continuam sendo os
-  // dele (sair do Acervo), logo abaixo.
-  useScrollLock(true, { root: true });
-
-  // O site por baixo fica `inert`: sem isso o Tab e o Shift+Tab ainda chegavam
-  // à barra de navegação escondida atrás da camada, e o leitor de tela lia a
-  // página de baixo. A camada, as gavetas e o modal do título vão em portal no
-  // <body>, fora do #root, então continuam vivos. Os avisos (react-hot-toast e
-  // sonner) ficam de fora do inert, para continuarem sendo anunciados.
-  useEffect(() => {
-    const root = document.getElementById('root');
-    if (!root) return;
-    const isToaster = (el: Element) =>
-      el.matches('.co-hot-toaster, [data-sonner-toaster], section[aria-label^="Notifications"]') ||
-      !!el.querySelector('.co-hot-toaster, [data-sonner-toaster]');
-    const touched: { el: HTMLElement; had: boolean }[] = [];
-    Array.from(root.children).forEach((el) => {
-      if (!(el instanceof HTMLElement) || isToaster(el)) return;
-      touched.push({ el, had: el.hasAttribute('inert') });
-      el.setAttribute('inert', '');
-    });
-    return () => touched.forEach(({ el, had }) => !had && el.removeAttribute('inert'));
-  }, []);
-
-  // Esc: fecha a camada de cima; sem camada, sai. Fase de captura, para
-  // decidir antes dos ouvintes das gavetas (que estão na fase de bolha).
+  // Esc: fecha a camada de cima; sem camada, não faz nada. Fase de captura,
+  // para decidir antes dos ouvintes das gavetas (que estão na fase de bolha).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       const top = layers.current[layers.current.length - 1];
-      if (top) {
-        if (top.ownEscape) return; // a própria camada fecha no Esc dela
-        e.preventDefault();
-        top.close();
-        return;
-      }
-      if (onExitRef.current) {
-        e.preventDefault();
-        onExitRef.current();
-      }
+      if (!top || top.ownEscape) return; // a própria camada fecha no Esc dela
+      e.preventDefault();
+      top.close();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -156,24 +120,19 @@ const AcervoLayer: React.FC<AcervoLayerProps> = ({ children, onExit, label }) =>
     return () => window.removeEventListener('popstate', onPop);
   }, [syncInert]);
 
-  return createPortal(
+  return (
     <LayerStackContext.Provider value={api}>
-      <div
-        ref={layerRef}
-        className="ac-layer fixed inset-0 z-[9980] h-[100dvh] w-full overflow-hidden"
-        style={{ background: ACERVO_FELT, color: PAPER }}
-        role="region"
-        aria-label={label}
-      >
-        {/* Cone de luz de cima (PAPER a 8%), parado: não rola com o conteúdo. */}
-        <div aria-hidden className="ac-light pointer-events-none absolute inset-x-0 top-0 h-[70%]" />
-        <div aria-hidden className="ac-grain pointer-events-none absolute inset-0" />
-        <div ref={scrollRef} className="ac-scroll relative h-full w-full overflow-y-auto overflow-x-hidden overscroll-contain">
-          {children}
+      <div ref={layerRef} className="ac-room relative" style={{ color: PAPER }} role="region" aria-label={label}>
+        {/* O feltro, preso à janela: fica atrás do conteúdo (que vem depois
+            dele) e das barras do site (que têm z próprio). Parado: o cone de
+            luz de cima (PAPER a 8%) e o grão não rolam com a página. */}
+        <div aria-hidden className="fixed inset-0 pointer-events-none" style={{ background: ACERVO_FELT }}>
+          <div className="ac-light absolute inset-x-0 top-0 h-[70%]" />
+          <div className="ac-grain absolute inset-0" />
         </div>
+        <div className="relative">{children}</div>
       </div>
-    </LayerStackContext.Provider>,
-    document.body
+    </LayerStackContext.Provider>
   );
 };
 

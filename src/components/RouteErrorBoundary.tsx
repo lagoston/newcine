@@ -15,7 +15,7 @@ import { reloadFresh } from '../lib/appUpdate';
 function ErrorFallback() {
   const { t } = useTranslation();
   return (
-    <div role="alert" className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-4 px-6 text-center">
+    <div role="alert" data-route-error className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center gap-4 px-6 text-center">
       <p style={{ ...PIXEL, color: PAPER }} className="text-2xl leading-tight">
         {t('common.error')}
       </p>

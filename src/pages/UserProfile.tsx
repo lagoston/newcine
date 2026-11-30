@@ -23,13 +23,12 @@ import { invalidateConnections, connectionSeenSignature, type ConnectionSide } f
 import ProfileIdentityCard, { PROFILE_GHOST_BUTTON, PROFILE_PRIMARY_BUTTON, type ProfileActiveTag } from '../components/ProfileIdentityCard';
 import { useTagDecoration } from '../contexts/SeasonalEventContext';
 import { ProfileTasteGrid, PROFILE_CARD, ProfileGlassAmbient } from '../components/ProfileTaste';
-import TasteHud from '../components/profile/TasteHud';
 import { summarizeRatings } from '../lib/profileStats';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { cache, CACHE_KEYS } from '../lib/cache';
 import { useProfileData, type MovieWithRating } from '../hooks/useProfileData';
-import { VELVET, PAPER, MIST, NIGHT, FOCUS_RING, surfaceVars, glassPanel, PROFILE_ACCENTS } from '../lib/oracleTheme';
+import { VELVET, PAPER, MIST, FOCUS_RING, surfaceVars, glassPanel, PROFILE_ACCENTS } from '../lib/oracleTheme';
 import { getBannerTone } from '../lib/banners';
 
 // Perfil de outra pessoa (vindo da Comunidade, da atividade dos amigos,
@@ -448,10 +447,7 @@ export default function UserProfile() {
         );
       case 'pending_received':
         return (
-          <button
-            onClick={handleFriendAction}
-            className={`inline-flex items-center gap-2 h-11 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-900/30 transition ${FOCUS_RING}`}
-          >
+          <button onClick={handleFriendAction} className="px-btn px-btn--go">
             <UserCheck className="w-[18px] h-[18px]" aria-hidden />
             {t('profile.acceptRequestButton')}
           </button>
@@ -547,6 +543,9 @@ export default function UserProfile() {
             actions={actions}
             connection={connectionStrip}
             seasonalDecoration={seasonalDecoration}
+            // 30/11/2026: os dois números moram no canhoto do cartão (eram
+            // uma faixa à parte logo abaixo, profile/TasteHud).
+            stats={{ ratedCount: ratedMoviesCount, watchMinutes: totalWatchTime }}
             // 14/11/2026 (pedido do Bruno): o portal do Clube do Terror saiu
             // do banner. Quem tem a tag ganha a caixa de papelão no estúdio (o
             // bloco da Persona, logo abaixo): tocar nela entra como convidado.
@@ -554,35 +553,18 @@ export default function UserProfile() {
         </div>
       </section>
 
-      {/* ---------- Números ---------- */}
-      <section className="mx-auto max-w-6xl px-5 sm:px-8 mt-4">
-        <TasteHud ratedCount={ratedMoviesCount} watchMinutes={totalWatchTime} />
-      </section>
-
       {/* ---------- Coleção / Info ---------- */}
       <section className="mt-12 border-t border-white/[0.07] pt-10">
         <div className="mx-auto max-w-6xl px-5 sm:px-8">
-          <div role="tablist" aria-label={profile.username} className="inline-flex p-1 rounded-full ring-1 ring-white/10" style={{ background: NIGHT }}>
-            {tabs.map(({ id, label, count }) => {
-              const active = tab === id;
-              return (
-                <button
-                  key={id}
-                  role="tab"
-                  id={`profile-tab-${id}`}
-                  aria-selected={active}
-                  aria-controls={`profile-panel-${id}`}
-                  onClick={() => setTab(id)}
-                  className={`gap-2 h-11 px-5 rounded-full text-sm font-semibold transition ${FOCUS_RING} ${active ? 'bg-violet-600 text-white shadow' : 'hover:bg-white/[0.06]'}`}
-                  style={active ? undefined : { color: MIST }}
-                >
-                  {label}
-                  {typeof count === 'number' && count > 0 && (
-                    <span className={`text-xs tabular-nums ${active ? 'text-white/80' : ''}`}>{count}</span>
-                  )}
-                </button>
-              );
-            })}
+          {/* 30/11/2026: no traço de pixel do cabeçalho (a aba escolhida
+              acende em papel, pelo aria-selected; styles/pixelUi.css). */}
+          <div role="tablist" aria-label={profile.username} className="inline-flex gap-1.5">
+            {tabs.map(({ id, label, count }) => (
+              <button key={id} role="tab" id={`profile-tab-${id}`} aria-selected={tab === id} aria-controls={`profile-panel-${id}`} onClick={() => setTab(id)} className="px-btn">
+                {label}
+                {typeof count === 'number' && count > 0 && <span className="text-xs tabular-nums opacity-80">{count}</span>}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -734,7 +716,7 @@ export default function UserProfile() {
       )}
 
       {showUserReviewsModal && profile.id && (
-        <UserReviewsModal userId={profile.id} username={profile.username} onClose={() => setShowUserReviewsModal(false)} />
+        <UserReviewsModal userId={profile.id} username={profile.username} onClose={() => setShowUserReviewsModal(false)} skin="pixel" />
       )}
 
       {session?.user?.id && !isSelf && (

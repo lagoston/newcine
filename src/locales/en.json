@@ -254,7 +254,7 @@
       "allTagsHint": "You already have every available tag."
     },
     "doors": {
-      "label": "Oracles' Table, Poster Jackpot and Your Persona"
+      "label": "Oracles' Library, Poster Jackpot and Your Persona"
     },
     "persona": {
       "title": "Your Persona",
@@ -699,7 +699,7 @@
       "requirement": "Rate {{count}} films or series from the oracles' shelves — from at least 3 different shelves — and the Oracle reveals your personality.",
       "needMoreShelves": "You already have enough titles. Now rate films or series from at least 3 different shelves.",
       "countedHint": "Films and series on the oracles' shelves count — each one adds your rating to its shelf.",
-      "exploreLibrary": "Open the Oracles' Table"
+      "exploreLibrary": "Open the Oracles' Library"
     },
     "cinematicEssence": "Your cinematic personality",
     "archetypeExplain": "Your Archetype is formed by the two scales with the highest score, the forces that shine brightest in you today.",
@@ -910,7 +910,7 @@
       "goldenDecadeOnly": "the golden decade"
     },
     "libraryDoor": {
-      "title": "The Oracles' Table",
+      "title": "Oracles' Library",
       "hint": "Films and series for your moment, picked by the three.",
       "enter": "Enter",
       "trailer": {
@@ -923,7 +923,7 @@
       "numbersLabel": "Profile numbers",
       "rated": "titles rated",
       "watching": "watching",
-      "openShelf": "Ask the Table",
+      "openShelf": "Open in the Oracles' Library",
       "keywordsInMood": "Best-rated themes in {{mood}}",
       "keywordsEmptyMood": "No themes with 2 or more films in this mood yet.",
       "keywordTitle": "{{name}}: {{count}} films, average {{avg}}",
@@ -994,7 +994,6 @@
     "followersLabel": "Followers",
     "following": "{{count}} following",
     "followingButton": "Following",
-    "joined": "Joined {{date}}",
     "editProfile": "Edit profile",
     "saveChanges": "Save changes",
     "customize": "Customize",
@@ -1045,6 +1044,10 @@
     "bioPlaceholder": "Tell us in one line what kind of viewer you are",
     "changePhoto": "Change photo",
     "removePhoto": "Remove photo",
+    "photoHint": "The photo changes right away. Animated images (GIF or WebP) are a Premium perk.",
+    "sinceLabel": "here since",
+    "friendsOpen": "See friends",
+    "chooseTag": "Choose a tag",
     "numbersLabel": "Your numbers",
     "statCountries": "Countries",
     "friendsActivityHint": "The last title each friend rated or saved",
@@ -1531,7 +1534,7 @@
   "customize": {
     "title": "Customize profile",
     "frames": {
-      "changePhotoHint": "Want to change your photo? You can do that from your Profile page."
+      "changePhotoHint": "Want to change your photo? Use Edit profile, or tap the photo on your profile."
     },
     "tabs": {
       "avatars": "Avatars",
@@ -2569,8 +2572,7 @@
     }
   },
   "acervo": {
-    "title": "The Archive",
-    "exitAria": "Leave the Archive",
+    "title": "Oracles' Library",
     "oracleTab": "{{oracle}}'s shelves",
     "profileHint": "Tap again for the profile",
     "moodAria": "{{mood}} shelf",

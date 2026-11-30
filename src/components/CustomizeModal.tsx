@@ -14,6 +14,9 @@ import { BannerFx } from './BannerFx';
 import { textEffects, TextEffectId, meetsTextEffectRequirement, getTextEffectNameClass } from '../lib/textEffects';
 import { useTranslation } from 'react-i18next';
 import OracleSheet, { SheetFade } from './OracleSheet';
+import '../styles/pixelUi.css';
+import '../styles/pixelSheet.css';
+import '../styles/profileCard.css';
 import { NIGHT, VELVET, PAPER, MIST, PIXEL, FOCUS_RING } from '../lib/oracleTheme';
 import { fetchMyCosmeticUnlocks } from './poker/jackpot/entryApi';
 
@@ -274,27 +277,30 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   };
 
   // ---- Peças visuais compartilhadas ----
+  // 30/11/2026 (traço de pixel, com o cabeçalho novo do perfil): o ladrilho
+  // escolhido ganha o fio de papel de 2 px (era um anel violeta), e os selos
+  // (em uso, Premium, cadeado) são quadrados.
   const tileClass = (selected: boolean, locked: boolean) =>
     `cz-tile group relative w-full rounded-2xl text-left ring-1 transition ${FOCUS_RING} ${
-      selected && !locked ? 'ring-2 ring-violet-400/80 bg-violet-500/15' : locked ? 'ring-white/[0.07]' : 'ring-white/10 hover:ring-white/30'
+      selected && !locked ? 'ring-2 ring-[#F3EAD3] bg-violet-500/15' : locked ? 'ring-white/[0.07]' : 'ring-white/10 hover:ring-white/30'
     } ${locked ? 'cursor-not-allowed' : ''}`;
   const tileStyle = (selected: boolean, locked = false): React.CSSProperties => ({ background: selected && !locked ? undefined : VELVET });
 
   const selectedBadge = (
-    <span className="absolute top-2 right-2 z-20 grid place-items-center w-6 h-6 rounded-full bg-violet-500 text-white shadow" aria-hidden>
+    <span className="absolute top-2 right-2 z-20 grid place-items-center w-6 h-6 rounded-[3px] text-[#221B36]" style={{ background: PAPER, boxShadow: 'inset 0 -3px 0 rgba(0,0,0,0.22)' }} aria-hidden>
       <Check className="w-3.5 h-3.5" strokeWidth={3} />
     </span>
   );
 
   const premiumChip = (
-    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-full bg-amber-400 text-[#221B36] text-[11px] font-bold shadow">
+    <span className="inline-flex items-center gap-1 h-6 px-2 rounded-[3px] bg-amber-400 text-[#221B36] text-[11px] font-bold shadow">
       <Crown className="w-3 h-3" aria-hidden />
       Premium
     </span>
   );
 
   const lockChip = (
-    <span className="grid place-items-center w-6 h-6 rounded-full bg-black/60 ring-1 ring-white/20 text-white" aria-hidden>
+    <span className="grid place-items-center w-6 h-6 rounded-[3px] bg-black/60 ring-1 ring-white/20 text-white" aria-hidden>
       <Lock className="w-3 h-3" />
     </span>
   );
@@ -312,8 +318,8 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
         </span>
       </span>
       {!met && required > 0 && (
-        <span className="mt-1.5 block h-1 rounded-full bg-white/10 overflow-hidden" aria-hidden>
-          <span className="block h-full rounded-full bg-violet-400" style={{ width: `${Math.min(100, (progress / required) * 100)}%` }} />
+        <span className="mt-1.5 block h-1.5 bg-white/10 overflow-hidden" aria-hidden>
+          <span className="block h-full bg-violet-400" style={{ width: `${Math.min(100, (progress / required) * 100)}%` }} />
         </span>
       )}
     </span>
@@ -401,16 +407,12 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   const renderBannerContent = () => {
     const ordered = unlockedFirst(Object.values(banners), (banner) => lockState(banner, `banner:${banner.id}`).isLocked);
 
-    // Mini simulação de como o cabeçalho do perfil fica em cima do banner —
-    // com o avatar e nome de usuário reais.
-    const profileMockup = (
-      <span className="relative z-10 flex items-center gap-2.5 min-w-0">
-        <span className="block w-10 h-10 rounded-full overflow-hidden ring-2 ring-white/70 shadow-lg shrink-0">
-          {frozenAvatarUrl ? <img src={frozenAvatarUrl} alt="" className="w-full h-full object-cover" /> : avatarPlaceholder('w-5 h-5')}
-        </span>
-        <span className="text-sm font-bold text-white truncate drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]" style={PIXEL}>
-          @{username || t('customize.you')}
-        </span>
+    // Mini simulação do cabeçalho do perfil: o banner é a capa e a foto sobe
+    // metade sobre ela (30/11/2026; antes a foto e o nome ficavam em cima do
+    // banner, que era o fundo do cartão inteiro).
+    const mockAvatar = (
+      <span className="relative z-10 -mt-5 block w-10 h-10 rounded-full overflow-hidden shrink-0" style={{ boxShadow: `0 0 0 3px ${VELVET}` }}>
+        {frozenAvatarUrl ? <img src={frozenAvatarUrl} alt="" className="w-full h-full object-cover" /> : avatarPlaceholder('w-5 h-5')}
       </span>
     );
 
@@ -434,19 +436,14 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
                 style={tileStyle(selected, state.isLocked)}
               >
                 <span
-                  className={`relative block h-28 w-full rounded-xl overflow-hidden ${isDefault ? '' : `${banner.className} cz-anim`} ${state.isLocked ? 'opacity-50 saturate-50' : ''} ${busy ? 'animate-pulse' : ''}`}
-                  style={
-                    isDefault
-                      ? { background: `radial-gradient(ellipse 70% 90% at 100% 0%, rgba(139,92,246,0.22), transparent 65%), ${NIGHT}` }
-                      : undefined
-                  }
+                  className={`relative block h-24 w-full overflow-hidden ${isDefault ? 'pf-cover--plain' : `${banner.className} cz-anim`} ${state.isLocked ? 'opacity-50 saturate-50' : ''} ${busy ? 'animate-pulse' : ''}`}
                 >
-                  <span className="absolute inset-0 flex items-center px-4">{profileMockup}</span>
                   {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner
                       (.co-banner-fx também pausa e roda com o cartão: PREVIEW_ANIM_CSS) */}
                   {!isDefault && <BannerFx />}
                 </span>
-                <span className="flex items-center justify-between gap-2 px-1.5">
+                <span className="flex items-center gap-2.5 px-2">
+                  {mockAvatar}
                   <span className="text-[13px] font-medium truncate" style={{ color: PAPER }}>
                     {banner.name}
                   </span>
@@ -534,33 +531,35 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
     const rawFrame = getFrameClass(selectedFrame, isPremium || isDirector || grants.has(`frame:${selectedFrame}`));
     const frameClass = !rawFrame || rawFrame === 'ring-0' ? 'ring-2 ring-white/15' : rawFrame;
     const nameClass = getTextEffectNameClass(selectedTextEffect, isPremium, reviewCount);
+    // 30/11/2026: a prévia é o cabeçalho novo em miniatura (a capa com o
+    // banner, a foto com a moldura subindo sobre ela e o nome com o efeito) e
+    // fica presa no alto com as abas: dá para ver o resultado de cada toque
+    // sem rolar a grade de volta para cima.
     return (
-      <section aria-label={t('customize.preview')} className="mb-5">
-        <p className="mb-2 text-xs font-medium uppercase tracking-wider" style={{ color: MIST }}>
-          {t('customize.preview')}
-        </p>
-        <div
-          className={`relative rounded-2xl ring-1 ring-white/10 overflow-hidden ${bannerClass}`}
-          style={bannerClass ? undefined : { background: `radial-gradient(ellipse 70% 90% at 100% 0%, rgba(139,92,246,0.22), transparent 65%), ${VELVET}` }}
-        >
-          <div className="relative z-10 flex items-center gap-4 px-4 sm:px-6 py-5">
-            {frameUsesComponent(selectedFrame, isPremium || isDirector || grants.has(`frame:${selectedFrame}`)) && frozenAvatarUrl ? (
-              <FlipFrame frameId={selectedFrame} src={frozenAvatarUrl} alt="" size={64} className="shrink-0" />
-            ) : (
-              <span className={`block w-16 h-16 shrink-0 rounded-full overflow-hidden ${frameClass}`} style={{ background: NIGHT }}>
-                {frozenAvatarUrl ? <img src={frozenAvatarUrl} alt="" className="w-full h-full object-cover" /> : avatarPlaceholder('w-7 h-7')}
-              </span>
-            )}
+      <section aria-label={t('customize.preview')} className="pf-card">
+        <div className="pf-card-in">
+          <div className={`relative h-14 sm:h-16 ${bannerClass || 'pf-cover--plain'}`} style={bannerClass ? { borderWidth: '0 0 2px', borderRadius: 0 } : undefined}>
+            {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner */}
+            {bannerClass && <BannerFx />}
+          </div>
+          <div className="relative z-10 flex items-end gap-3 px-4 pb-2.5">
+            <span className="-mt-7 shrink-0 rounded-full" style={{ boxShadow: `0 0 0 4px ${VELVET}` }}>
+              {frameUsesComponent(selectedFrame, isPremium || isDirector || grants.has(`frame:${selectedFrame}`)) && frozenAvatarUrl ? (
+                <FlipFrame frameId={selectedFrame} src={frozenAvatarUrl} alt="" size={56} />
+              ) : (
+                <span className={`block w-14 h-14 rounded-full overflow-hidden ${frameClass}`} style={{ background: NIGHT }}>
+                  {frozenAvatarUrl ? <img src={frozenAvatarUrl} alt="" className="w-full h-full object-cover" /> : avatarPlaceholder('w-6 h-6')}
+                </span>
+              )}
+            </span>
             {/* A cor fica no pai: efeitos como o Technicolor pintam o texto
                 com gradiente e precisam do text-transparent intacto. */}
-            <span className="min-w-0" style={{ color: PAPER }}>
-              <span className={`text-2xl sm:text-3xl leading-none break-all ${nameClass}`} style={nameClass.includes('font-[') ? undefined : PIXEL}>
+            <span className="min-w-0 pb-0.5" style={{ color: PAPER }}>
+              <span className={`block text-xl sm:text-2xl leading-none truncate ${nameClass}`} style={nameClass.includes('font-[') ? undefined : PIXEL}>
                 @{username || t('customize.you')}
               </span>
             </span>
           </div>
-          {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner */}
-          {bannerClass && <BannerFx />}
         </div>
       </section>
     );
@@ -584,14 +583,13 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
         </span>
       }
       size="xl"
+      skin="pixel"
       bodyClassName="px-5 sm:px-7 pb-6"
       contentKey={activeTab}
       footer={
         <div className="flex justify-end">
-          <button
-            onClick={onClose}
-            className={`h-12 px-6 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white text-sm font-semibold shadow-lg shadow-fuchsia-900/30 transition ${FOCUS_RING}`}
-          >
+          <button onClick={onClose} className="px-btn px-btn--primary">
+            <Check aria-hidden />
             {t('customize.done')}
           </button>
         </div>
@@ -599,24 +597,16 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
     >
       <style>{PREVIEW_ANIM_CSS}</style>
 
-      {/* Abas — grudadas no topo enquanto a grade rola */}
-      <div className="sticky top-0 z-30 -mx-5 sm:-mx-7 px-5 sm:px-7 pt-4 pb-3 mb-4 border-b border-white/[0.07]" style={{ background: NIGHT }}>
-        <div role="tablist" aria-label={t('customize.title')} className="grid grid-cols-3 gap-1 p-1 rounded-xl ring-1 ring-white/10" style={{ background: VELVET }}>
+      {/* A prévia e as abas, presas no alto enquanto a grade rola. */}
+      <div className="sticky top-0 z-30 -mx-5 sm:-mx-7 px-5 sm:px-7 pt-4 pb-3 mb-4" style={{ background: NIGHT, boxShadow: '0 2px 0 rgba(243,234,211,0.12)' }}>
+        {!loading && livePreview()}
+        <div role="tablist" aria-label={t('customize.title')} className="px-tabs mt-3">
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
             return (
-              <button
-                key={id}
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(id)}
-                className={`min-w-0 gap-1.5 h-11 px-1 sm:px-3 rounded-lg text-[13px] sm:text-sm font-medium transition ${FOCUS_RING} ${
-                  active ? 'bg-violet-600 text-white shadow' : 'hover:bg-white/[0.06]'
-                }`}
-                style={active ? { minWidth: 0 } : { color: MIST, minWidth: 0 }}
-              >
-                <Icon className="hidden sm:block w-4 h-4 shrink-0" aria-hidden />
-                <span className="truncate">{label}</span>
+              <button key={id} role="tab" aria-selected={active} onClick={() => setActiveTab(id)} className="px-btn">
+                <Icon className="hidden sm:block" aria-hidden />
+                <span>{label}</span>
               </button>
             );
           })}
@@ -632,7 +622,6 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
       ) : (
         <SheetFade id={activeTab}>
           <div role="tabpanel">
-            {livePreview()}
             {activeTab === 'frames' && renderFrameContent()}
             {activeTab === 'banners' && renderBannerContent()}
             {activeTab === 'textEffects' && renderTextEffectsContent()}

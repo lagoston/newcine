@@ -148,10 +148,8 @@ const MobileDock: React.FC<MobileDockProps> = ({ onMovieSelect, movieOpen = fals
                           // tiraria o filtro da vez, ?ocasiao= / ?mood=).
                           if (tab.here && path === tab.here) {
                             e.preventDefault();
-                            // O Acervo rola dentro da própria camada (.ac-scroll, AcervoLayer).
-                            const acervoScroll = document.querySelector<HTMLElement>('.ac-scroll');
-                            if (acervoScroll) acervoScroll.scrollTo({ top: 0, behavior: 'smooth' });
-                            else window.scrollTo({ top: 0, behavior: 'smooth' });
+                            // 30/11/2026: o Acervo rola com a janela (era uma camada com rolagem própria).
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
                           } else if (tab.active && path === tab.to) {
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                           }

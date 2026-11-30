@@ -5,6 +5,9 @@ import { ShelfItem, resolveMediaTypes } from '../lib/titleCards';
 import { toast } from 'sonner';
 import RatingBox from './RatingBox';
 import OracleSheet from './OracleSheet';
+// 30/11/2026: a gaveta no traço de pixel do cabeçalho do perfil (de onde ela abre)
+import '../styles/pixelUi.css';
+import '../styles/pixelSheet.css';
 import { useTranslation } from 'react-i18next';
 import { VELVET, PAPER, MIST, PIXEL } from '../lib/oracleTheme';
 
@@ -87,6 +90,7 @@ export default function UserListsModal({ isOpen, onClose, userId, username }: Us
 
   return (
     <OracleSheet
+      skin="pixel"
       open={isOpen}
       onClose={onClose}
       title={t('profile.listsShort')}

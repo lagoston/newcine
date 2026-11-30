@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Film, Crown, Palette, Settings, Tag, Camera, Trash2, Check, Pencil, User } from 'lucide-react';
+import { Film, Crown, Palette, Settings, Tag, Pencil, User } from 'lucide-react';
 import GlassLoader from '../components/GlassLoader';
 import { supabase, getProfile } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
@@ -10,9 +10,9 @@ import CustomizeModal from '../components/CustomizeModal';
 import AllMoviesModal from '../components/AllMoviesModal';
 import SettingsModal from '../components/SettingsModal';
 import TagPinsModal from '../components/TagPinsModal';
-import ProfileIdentityCard, { PROFILE_GHOST_BUTTON, PROFILE_PRIMARY_BUTTON } from '../components/ProfileIdentityCard';
+import EditProfileSheet from '../components/EditProfileSheet';
+import ProfileIdentityCard, { PROFILE_PRIMARY_BUTTON } from '../components/ProfileIdentityCard';
 import { ProfileTasteGrid, PROFILE_CARD, ProfileGlassAmbient } from '../components/ProfileTaste';
-import TasteHud from '../components/profile/TasteHud';
 import { summarizeRatings } from '../lib/profileStats';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -45,8 +45,6 @@ interface Profile {
 const AVATAR_MAX_DIMENSION = 500;
 const AVATAR_MAX_INPUT_BYTES = 15 * 1024 * 1024;
 const STORAGE_AVATARS_PATH_MARKER = '/storage/v1/object/public/avatars/';
-// Ações do cartão no celular: ícone sobre o nome, para três caberem lado a lado.
-const PROFILE_ACTION_STACK = 'max-sm:flex-col max-sm:h-auto max-sm:min-h-[4.25rem] max-sm:py-2.5 max-sm:px-1.5 max-sm:gap-1.5 max-sm:text-[13px] max-sm:leading-tight';
 
 const convertImageToWebP = (file: File): Promise<Blob> =>
   new Promise((resolve, reject) => {
@@ -123,7 +121,10 @@ export default function Profile() {
   const [newUsername, setNewUsername] = useState('');
   const [bio, setBio] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
+  // 30/11/2026: o Editar perfil é uma gaveta (components/EditProfileSheet);
+  // isEditing diz se ela está aberta.
   const [isEditing, setIsEditing] = useState(false);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [originalBio, setOriginalBio] = useState('');
   const [profileExists, setProfileExists] = useState(true);
   const [createdAt, setCreatedAt] = useState<string | null>(null);
@@ -290,6 +291,8 @@ export default function Profile() {
   };
 
   const handleUpdateProfile = async () => {
+    if (isSavingProfile) return;
+    setIsSavingProfile(true);
     try {
       if (!session?.user?.id) return;
 
@@ -333,6 +336,8 @@ export default function Profile() {
     } catch (error) {
       console.error('Error updating profile:', error);
       toast.error(t('profile.toast.updateError'));
+    } finally {
+      setIsSavingProfile(false);
     }
   };
 
@@ -565,156 +570,64 @@ export default function Profile() {
           isPremium={isPremium}
           realReviewCount={isDirector ? DIRECTOR_REVIEW_PASS : realReviewCount}
           activeTag={profile?.active_tag}
-          bio={bio}
+          // com o Editar perfil aberto, o cartão segue com a bio guardada (a
+          // que está sendo digitada só aparece depois de salvar)
+          bio={isEditing ? originalBio : bio}
           friendsCount={friendsCount}
           joinedAt={createdAt}
           onFriendsClick={() => setShowFriendsModal(true)}
           avatarBusy={isUploadingAvatar}
           seasonalDecoration={seasonalDecoration}
+          // 30/11/2026: os dois números (títulos avaliados e tempo assistindo)
+          // moram no canhoto do cartão; antes eram uma faixa à parte logo abaixo.
+          stats={{ ratedCount: ratedMoviesCount, watchMinutes: totalWatchTime }}
+          // Atalhos: a foto abre o Editar perfil; a tag (ou o convite, sem tag) abre as Tags.
+          onAvatarClick={handleStartEditing}
+          onTagClick={() => setShowTagPinsModal(true)}
           // 14/11/2026 (pedido do Bruno): o portal do Clube do Terror saiu do
           // banner. Agora é um objeto do estúdio de quem tem a tag (a caixa de
           // papelão, no bloco da Persona logo abaixo).
           topRight={
-            <button
-              onClick={() => setShowSettingsModal(true)}
-              aria-label={t('settings.title')}
-              title={t('settings.title')}
-              className={`grid place-items-center w-11 h-11 rounded-full ring-1 ring-white/15 bg-black/25 hover:bg-white/10 transition ${FOCUS_RING}`}
-              style={{ color: PAPER }}
-            >
-              <Settings className="w-5 h-5" aria-hidden />
+            <button onClick={() => setShowSettingsModal(true)} aria-label={t('settings.title')} title={t('settings.title')} className="px-btn px-btn--icon">
+              <Settings aria-hidden />
             </button>
           }
-          avatarBadge={
-            isEditing && !isUploadingAvatar ? (
-              <span aria-hidden className="absolute bottom-1 right-1 grid place-items-center w-9 h-9 rounded-full bg-violet-600 ring-4 ring-[#1C1433] text-white">
-                <Camera className="w-4 h-4" />
-              </span>
-            ) : undefined
-          }
-          editor={
-            isEditing ? (
-              <div className="space-y-4 text-left sm:pr-12">
-                <label className="block">
-                  <span className="block text-sm mb-1.5" style={{ color: MIST }}>
-                    {t('profile.usernameLabel')}
-                  </span>
-                  <span className="relative block">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: MIST }}>
-                      @
-                    </span>
-                    <input
-                      type="text"
-                      value={newUsername}
-                      onChange={(e) => setNewUsername(e.target.value)}
-                      maxLength={20}
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="w-full h-12 pl-9 pr-4 rounded-xl ring-1 ring-white/15 focus:ring-2 focus:ring-fuchsia-300/70 outline-none text-[15px]"
-                      style={{ background: 'rgba(18,13,34,0.75)', color: PAPER }}
-                    />
-                  </span>
-                  <span className="block mt-1 text-xs" style={{ color: MIST }}>
-                    {t('profile.usernameHint')}
-                  </span>
-                </label>
-                <label className="block">
-                  <span className="block text-sm mb-1.5" style={{ color: MIST }}>
-                    {t('profile.bioLabel')}
-                  </span>
-                  <textarea
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    maxLength={160}
-                    rows={3}
-                    placeholder={t('profile.bioPlaceholder')}
-                    className="w-full px-4 py-3 rounded-xl ring-1 ring-white/15 focus:ring-2 focus:ring-fuchsia-300/70 outline-none resize-none text-[15px] leading-relaxed placeholder:text-[#BDB4D6]/70"
-                    style={{ background: 'rgba(18,13,34,0.75)', color: PAPER }}
-                  />
-                  <span className="block mt-1 text-xs text-right tabular-nums" style={{ color: MIST }}>
-                    {bio.length}/160
-                  </span>
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  <label
-                    className={`inline-flex items-center gap-2 h-11 px-4 rounded-xl border border-white/15 hover:border-white/35 bg-black/20 hover:bg-white/10 text-sm font-medium cursor-pointer transition focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fuchsia-300 ${isUploadingAvatar ? 'opacity-50 pointer-events-none' : ''}`}
-                    style={{ color: PAPER }}
-                  >
-                    <input
-                      type="file"
-                      accept="image/gif,image/webp,image/png,image/jpeg,image/jpg"
-                      className="sr-only"
-                      onChange={handleAvatarChange}
-                      disabled={isUploadingAvatar}
-                    />
-                    <Camera className="w-[18px] h-[18px] text-violet-300" aria-hidden />
-                    {t('profile.changePhoto')}
-                  </label>
-                  {avatarUrl && (
-                    <button
-                      onClick={handleRemoveAvatar}
-                      disabled={isUploadingAvatar}
-                      className={`inline-flex items-center gap-2 h-11 px-4 rounded-xl border border-red-400/30 hover:bg-red-500/10 text-sm font-medium text-red-200 transition disabled:opacity-50 ${FOCUS_RING}`}
-                    >
-                      <Trash2 className="w-[18px] h-[18px]" aria-hidden />
-                      {t('profile.removePhoto')}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : undefined
-          }
           actions={
-            isEditing ? (
-              <>
-                <button onClick={handleUpdateProfile} className={PROFILE_PRIMARY_BUTTON}>
-                  <Check className="w-[18px] h-[18px]" aria-hidden />
-                  {t('profile.saveChanges')}
+            // No celular, três botões iguais lado a lado, com o ícone sobre o
+            // nome (os Sussurros foram para o sino do topo); a partir do sm,
+            // uma fileira só, com o convite do Premium na ponta direita.
+            <div className="w-full grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
+              <button onClick={() => setShowTagPinsModal(true)} className="px-btn px-btn--stack">
+                <Tag aria-hidden />
+                {t('profile.tagPins', { defaultValue: 'Tags' })}
+              </button>
+              <button onClick={() => setShowCustomizeModal(true)} className="px-btn px-btn--stack">
+                <Palette aria-hidden />
+                {t('profile.customize')}
+              </button>
+              <button onClick={handleStartEditing} className="px-btn px-btn--stack">
+                <Pencil aria-hidden />
+                {t('profile.editProfile')}
+              </button>
+              {!isPremium && (
+                <button onClick={() => navigate('/premium')} className="px-btn px-btn--gold col-span-3 sm:ml-auto">
+                  <Crown aria-hidden />
+                  {t('oracle.premium.upgrade')}
                 </button>
-                <button onClick={handleCancelEditing} className={PROFILE_GHOST_BUTTON} style={{ color: PAPER }}>
-                  {t('common.cancel')}
-                </button>
-              </>
-            ) : (
-              // No celular, três caixas iguais lado a lado, com o ícone sobre o
-              // nome (os Sussurros foram para o sino do topo); a partir do sm,
-              // uma fileira só de botões.
-              <div className="w-full grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:w-auto">
-                <button onClick={() => setShowTagPinsModal(true)} className={`${PROFILE_GHOST_BUTTON} ${PROFILE_ACTION_STACK}`} style={{ color: PAPER }}>
-                  <Tag className="w-[18px] h-[18px] text-violet-300" aria-hidden />
-                  {t('profile.tagPins', { defaultValue: 'Tags' })}
-                </button>
-                <button onClick={() => setShowCustomizeModal(true)} className={`${PROFILE_GHOST_BUTTON} ${PROFILE_ACTION_STACK}`} style={{ color: PAPER }}>
-                  <Palette className="w-[18px] h-[18px] text-violet-300" aria-hidden />
-                  {t('profile.customize')}
-                </button>
-                <button onClick={handleStartEditing} className={`${PROFILE_GHOST_BUTTON} ${PROFILE_ACTION_STACK}`} style={{ color: PAPER }}>
-                  <Pencil className="w-[18px] h-[18px] text-violet-300" aria-hidden />
-                  {t('profile.editProfile')}
-                </button>
-                {!isPremium && (
-                  <button
-                    onClick={() => navigate('/premium')}
-                    className={`col-span-3 inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-[#221B36] text-sm font-semibold shadow-lg shadow-amber-900/30 transition ${FOCUS_RING}`}
-                  >
-                    <Crown className="w-[18px] h-[18px]" aria-hidden />
-                    {t('oracle.premium.upgrade')}
-                  </button>
-                )}
-              </div>
-            )
+              )}
+            </div>
           }
         />
       </section>
 
-      {/* ---------- Números e retrato de gosto ----------
-          Um bloco só, logo abaixo do cartão: os dois números e, emendado
-          neles, o observatório (personalidade e humores, notas, pessoas,
-          décadas, joia, atlas). */}
+      {/* ---------- Retrato de gosto ----------
+          Logo abaixo do cartão: o observatório (personalidade e humores, notas,
+          pessoas, décadas, joia, atlas). Os dois números que abriam este bloco
+          (títulos avaliados e tempo assistindo) foram para o canhoto do cartão
+          em 30/11/2026. */}
       <section className="relative isolate mx-auto max-w-6xl px-5 sm:px-8 mt-4">
         <ProfileGlassAmbient accent={bannerTone?.accent} />
-        <TasteHud ratedCount={ratedMoviesCount} watchMinutes={totalWatchTime} />
-        <div className="mt-5">
+        <div className="mt-1">
           {ratedMoviesCount > 0 ? (
             <ProfileTasteGrid
               userId={session?.user?.id}
@@ -772,6 +685,23 @@ export default function Profile() {
       )}
 
       <SettingsModal isOpen={showSettingsModal} onClose={() => setShowSettingsModal(false)} />
+
+      <EditProfileSheet
+        open={isEditing}
+        onClose={handleCancelEditing}
+        username={newUsername}
+        onUsername={setNewUsername}
+        bio={bio}
+        onBio={setBio}
+        avatarUrl={avatarUrl || null}
+        avatarFrame={profile?.avatar_frame}
+        isPremium={isPremium}
+        uploading={isUploadingAvatar}
+        saving={isSavingProfile}
+        onAvatarChange={handleAvatarChange}
+        onRemoveAvatar={handleRemoveAvatar}
+        onSave={handleUpdateProfile}
+      />
 
       <AllMoviesModal
         isOpen={countryMoviesModal.isOpen}

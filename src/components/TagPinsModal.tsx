@@ -20,8 +20,10 @@ import {
 } from '../lib/tagProgress';
 import type { GameId } from '../lib/tags';
 import OracleSheet, { SheetFade } from './OracleSheet';
+import '../styles/pixelUi.css';
+import '../styles/pixelSheet.css';
 import { sharedHome } from '../lib/poker/client/usePokerHome';
-import { NIGHT, VELVET, PAPER, MIST, FOCUS_RING, tagCategoryStyle, withAlpha } from '../lib/oracleTheme';
+import { NIGHT, VELVET, PAPER, MIST, INK, FOCUS_RING, tagCategoryStyle, withAlpha } from '../lib/oracleTheme';
 
 interface TagPinsModalProps {
   isOpen: boolean;
@@ -301,8 +303,9 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
         disabled={!!savingName}
         aria-pressed={isActive}
         aria-label={isActive ? `${t('tagPins.removeFromProfile')}: ${name}` : `${t('customize.tags.use')}: ${name}`}
-        className={`shrink-0 gap-1.5 ${compact ? 'h-9 px-3' : 'h-10 px-4'} rounded-full text-sm font-semibold transition disabled:cursor-wait ${FOCUS_RING} ${
-          isActive ? style.pill : 'border border-white/15 hover:border-white/35 hover:bg-white/5'
+        // 30/11/2026 (traço de pixel, com o cabeçalho novo do perfil): canto vivo
+        className={`shrink-0 gap-1.5 ${compact ? 'h-9 px-3' : 'h-10 px-4'} rounded-[3px] text-sm font-semibold transition disabled:cursor-wait ${FOCUS_RING} ${
+          isActive ? style.pill : 'border-2 border-white/20 hover:border-white/45 hover:bg-white/5'
         }`}
         style={isActive ? undefined : { color: PAPER }}
       >
@@ -356,7 +359,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
           {row.isUnlocked ? (
             tagToggleButton(row.name, row.emoji, row.category, true)
           ) : (
-            <span className="grid place-items-center w-9 h-9 shrink-0 rounded-full bg-white/[0.06]" style={{ color: MIST }}>
+            <span className="grid place-items-center w-9 h-9 shrink-0 rounded-[3px] bg-white/[0.06]" style={{ color: MIST }}>
               <Lock className="w-4 h-4" aria-hidden />
               <span className="sr-only">{t('customize.locked')}</span>
             </span>
@@ -365,14 +368,14 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
         {row.goal !== null && (
           <div className="flex items-center gap-3">
             <span
-              className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden"
+              className="flex-1 h-2 bg-white/10 overflow-hidden"
               role="progressbar"
               aria-valuemin={0}
               aria-valuemax={row.goal}
               aria-valuenow={Math.min(row.progress || 0, row.goal)}
               aria-label={row.name}
             >
-              <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct}%`, background: row.isUnlocked ? accent : 'rgba(189,180,214,0.55)' }} />
+              <span className="block h-full transition-[width] duration-500" style={{ width: `${pct}%`, background: row.isUnlocked ? accent : 'rgba(189,180,214,0.55)' }} />
             </span>
             <span className="shrink-0 text-xs tabular-nums" style={{ color: row.isUnlocked ? PAPER : MIST }}>
               {Math.min(row.progress || 0, row.goal)}/{row.goal}
@@ -417,12 +420,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
                 {activeTag.name}
               </p>
             </div>
-            <button
-              onClick={() => handleUseTag(activeTag, activeTag.category)}
-              disabled={!!savingName}
-              className={`shrink-0 gap-1.5 h-10 px-4 rounded-full border border-white/15 hover:border-white/35 hover:bg-white/5 text-sm font-medium transition ${FOCUS_RING}`}
-              style={{ color: PAPER }}
-            >
+            <button onClick={() => handleUseTag(activeTag, activeTag.category)} disabled={!!savingName} className="px-btn px-btn--sm shrink-0">
               {savingName === activeTag.name ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <X className="w-4 h-4" aria-hidden />}
               {t('customize.tags.remove')}
             </button>
@@ -462,7 +460,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
                     aria-pressed={isActive}
                     aria-label={pin.name}
                     title={pin.name}
-                    className={`relative grid place-items-center w-12 h-12 rounded-full transition disabled:cursor-wait ${FOCUS_RING} ${style.pill} ${
+                    className={`relative grid place-items-center w-12 h-12 rounded-[4px] transition disabled:cursor-wait ${FOCUS_RING} ${style.pill} ${
                       isActive ? '' : 'opacity-90 hover:opacity-100'
                     }`}
                     style={isActive ? { boxShadow: `0 0 0 2px ${NIGHT}, 0 0 0 4px ${style.accent}` } : undefined}
@@ -476,7 +474,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
                     )}
                     {isActive && savingName !== pin.name && (
                       <span
-                        className="absolute -top-1 -right-1 grid place-items-center w-5 h-5 rounded-full"
+                        className="absolute -top-1 -right-1 grid place-items-center w-5 h-5 rounded-[2px]"
                         style={{ background: style.accent, color: NIGHT, boxShadow: `0 0 0 2px ${NIGHT}` }}
                         aria-hidden
                       >
@@ -550,6 +548,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
         </span>
       }
       size="lg"
+      skin="pixel"
       bodyClassName="px-5 sm:px-7 pb-6"
       contentKey={viewMode}
     >
@@ -558,7 +557,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
           caixa, e o contorno (ring) e o foco dos botões ficam um pouco fora
           deles — sem essa folga as categorias apareciam cortadas em cima e
           embaixo. */}
-      <div className="sticky top-0 z-10 -mx-5 sm:-mx-7 pt-2.5 pb-1.5 mb-4 border-b border-white/[0.07]" style={{ background: NIGHT }}>
+      <div className="sticky top-0 z-10 -mx-5 sm:-mx-7 pt-2.5 pb-1.5 mb-4" style={{ background: NIGHT, boxShadow: '0 2px 0 rgba(243,234,211,0.12)' }}>
         <div role="tablist" aria-label={t('profile.tagPins')} className="flex gap-2 overflow-x-auto px-5 sm:px-7 py-1.5 [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
           {categories.map(({ id, label, icon: Icon }) => {
             const active = viewMode === id;
@@ -571,15 +570,17 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
                 role="tab"
                 aria-selected={active}
                 onClick={() => setViewMode(id)}
-                className={`shrink-0 whitespace-nowrap gap-2 h-10 px-3.5 rounded-full text-sm font-medium transition ${FOCUS_RING} ${
-                  active ? 'bg-white/[0.12] ring-1 ring-white/25' : 'ring-1 ring-white/10 hover:ring-white/25'
-                }`}
-                style={{ color: active ? PAPER : MIST, background: active ? undefined : VELVET }}
+                // 30/11/2026: botões de pixel; a categoria aberta acende em papel
+                // (a pele e o aceso vêm de styles/pixelUi.css, pelo aria-selected)
+                className="px-btn px-btn--sm shrink-0"
               >
-                <Icon className="w-4 h-4" style={{ color: accent }} aria-hidden />
+                <Icon className="w-4 h-4" style={{ color: active ? INK : accent }} aria-hidden />
                 {label}
                 {!loading && count > 0 && (
-                  <span className="min-w-[1.25rem] h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums grid place-items-center" style={{ background: withAlpha(accent, 0.2), color: accent }}>
+                  <span
+                    className="min-w-[1.25rem] h-5 px-1.5 rounded-[2px] text-[11px] font-bold tabular-nums grid place-items-center"
+                    style={{ fontFamily: 'Inter, system-ui, sans-serif', background: active ? withAlpha(INK, 0.14) : withAlpha(accent, 0.2), color: active ? INK : accent }}
+                  >
                     {count}
                   </span>
                 )}
