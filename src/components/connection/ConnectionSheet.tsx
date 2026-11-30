@@ -21,7 +21,7 @@ import type { ConnectionSection } from './ConnectionStrip';
 import { ModuleTitle, useCountUp } from '../profile/observatoryKit';
 import { PROFILE_GHOST_BUTTON, PROFILE_PRIMARY_BUTTON } from '../ProfileIdentityCard';
 import { getFullTitle } from '../../lib/titleCards';
-import { posterUrl, type UserPersona } from '../../lib/persona';
+import { personaOrder, posterUrl, type UserPersona } from '../../lib/persona';
 import { MOODS, moodsOfCode, type MoodKey } from '../../lib/moods';
 import {
   connectionTone,
@@ -144,8 +144,13 @@ const ConnectionSheet: React.FC<ConnectionSheetProps> = ({
     return list.length ? list : MOODS.map((m) => m.key);
   }, [meCode, otherCode]);
 
-  const meSide: ConnectionSide | null = me ? { ...me, persona_code: meCode ?? me.persona_code ?? null } : null;
-  const otherSide: ConnectionSide = { ...other, persona_code: otherCode ?? other.persona_code ?? null };
+  // 30/11/2026: o que aparece são as letras na ordem de cada pessoa (da
+  // prateleira mais forte para a mais fraca); meCode / otherCode continuam
+  // sendo o código de sempre, para as contas.
+  const meShown = personaOrder(mePersona) ?? meCode;
+  const otherShown = personaOrder(otherPersona) ?? otherCode;
+  const meSide: ConnectionSide | null = me ? { ...me, persona_code: meShown ?? me.persona_code ?? null } : null;
+  const otherSide: ConnectionSide = { ...other, persona_code: otherShown ?? other.persona_code ?? null };
   const meName = t('connection.you');
   const otherName = `@${other.username}`;
 
@@ -360,8 +365,8 @@ const ConnectionSheet: React.FC<ConnectionSheetProps> = ({
               <Section id="personas" title={t('connection.persona.title')}>
                 {showPersonas && meCode && otherCode && (
                   <PersonaFaceOff
-                    me={{ user: meSide ?? {}, name: meName, code: meCode, entry: mePersona?.persona ?? null }}
-                    other={{ user: otherSide, name: otherName, code: otherCode, entry: otherPersona?.persona ?? null }}
+                    me={{ user: meSide ?? {}, name: meName, code: meShown ?? meCode, entry: mePersona?.persona ?? null }}
+                    other={{ user: otherSide, name: otherName, code: otherShown ?? otherCode, entry: otherPersona?.persona ?? null }}
                   />
                 )}
                 {showMoods && mePersona && otherPersona && (

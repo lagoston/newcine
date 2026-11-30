@@ -26,6 +26,8 @@ export interface InventoryItem {
   place: number | null;
   turned: boolean;
   storable: boolean;
+  // 30/11/2026: tem dois sentidos (o abajur, igual dos dois lados, não gira)
+  turnable: boolean;
   portrait: Portrait | null;
 }
 
@@ -73,10 +75,12 @@ const StudioInventory: React.FC<Props> = ({ items, picked, fixed, notice, saving
       {/* o objeto na mão: girar, guardar, soltar */}
       {pickedItem && (
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" onClick={onTurn} className={SMALL} style={{ background: GOLD, color: INK }}>
-            <RotateCw className="w-4 h-4" aria-hidden />
-            {t('studio.inventory.turn')}
-          </button>
+          {pickedItem.turnable && (
+            <button type="button" onClick={onTurn} className={SMALL} style={{ background: GOLD, color: INK }}>
+              <RotateCw className="w-4 h-4" aria-hidden />
+              {t('studio.inventory.turn')}
+            </button>
+          )}
           {pickedItem.place !== null && pickedItem.storable && (
             <button type="button" onClick={onStore} className={SMALL} style={{ color: PAPER, boxShadow: 'inset 0 0 0 1px rgba(243,234,211,0.3)' }}>
               <Archive className="w-4 h-4 text-violet-300" aria-hidden />

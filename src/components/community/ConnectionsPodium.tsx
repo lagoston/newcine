@@ -7,7 +7,7 @@ import UserAvatar from '../UserAvatar';
 import ConnectionChip, { TonePill } from '../connection/ConnectionChip';
 import { PersonaCode } from '../PersonaBits';
 import { RANK_MEDALS } from '../../lib/libraryLayouts';
-import { MOODS, MOOD_BY_KEY } from '../../lib/moods';
+import { orderFromMoodKeys } from '../../lib/persona';
 import { connectionTone, formatConnection, type ConnectionPerson } from '../../lib/connection';
 import { PAPER, MIST, PIXEL, FOCUS_RING, glassPanel, withAlpha } from '../../lib/oracleTheme';
 
@@ -33,18 +33,11 @@ const MAX_ROWS = 5;
 // O perfil da pessoa com a gaveta da Conexão aberta.
 export const connectionHref = (username: string) => `/profile/${encodeURIComponent(username)}?conexao=1`;
 
-// Código de 3 letras a partir dos 3 humores mais fortes (sempre na ordem dos
-// MOODS, como o código da personalidade).
-export const codeFromMoods = (keys: string[] | null | undefined): string | null => {
-  if (!keys || keys.length < 3) return null;
-  const moods = keys.map((key) => MOOD_BY_KEY[key]).filter(Boolean);
-  if (moods.length < 3) return null;
-  return moods
-    .slice(0, 3)
-    .sort((a, b) => MOODS.indexOf(a) - MOODS.indexOf(b))
-    .map((m) => m.letter)
-    .join('');
-};
+// Código de 3 letras a partir dos 3 humores mais fortes da pessoa.
+// 30/11/2026: as letras saem na ordem DELA, da prateleira mais forte para a
+// mais fraca (é a ordem em que `top_moods` chega do banco). Antes eram postas
+// na ordem fixa das prateleiras. Aqui o código é só para mostrar.
+export const codeFromMoods = (keys: string[] | null | undefined): string | null => orderFromMoodKeys(keys);
 
 export const hasConnection = (p: ConnectionPerson) => p.pct !== null && p.pct !== undefined && Boolean(p.confidence);
 

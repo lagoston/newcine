@@ -161,6 +161,9 @@ export const PLACES: Place[] = [
   { x: 7.75, y: 5.0 },
   { x: 0.65, y: 0.65, corner: true },
 ];
+// o chão da sala, em ladrilhos (o mesmo de draw.ts: NX × NY)
+const ROOM_X = 9;
+const ROOM_Y = 6;
 // o lugar do canto (o de costume do abajur)
 export const CORNER_PLACE = PLACES.length - 1;
 // no canto, o objeto fica no máximo a esta distância das paredes (é onde o abajur sempre esteve)
@@ -204,6 +207,13 @@ interface ItemDef {
   spot?: SpotKind;
   // a folga do retângulo de toque
   pad?: number;
+  // 30/11/2026: igual dos dois lados (o abajur). Girar não muda nada: o
+  // desenho não é espelhado e o Arrumar o estúdio não oferece o giro.
+  symmetric?: boolean;
+  // 30/11/2026: a luz que o objeto joga no CHÃO (cx, cy = o meio do chão que
+  // ele ocupa). É pintada antes de todos os objetos, por baixo deles: não
+  // entra no retrato do inventário, no toque nem no brilho.
+  floor?: (k: Kit, ctx: Ctx, cx: number, cy: number) => void;
 }
 
 // O portal do Clube do Terror (até 17/11/2026, a caixa) aparece para quem tem a Deadly Sleeping (qualquer edição).
@@ -436,9 +446,30 @@ const drawProjector: Draw = (k, ctx, x, y) => {
 };
 
 // ----- O abajur (nível 4). Mora no canto do fundo; desde 28/11/2026 muda de lugar como os outros.
+//
+// 30/11/2026, a luz. Pedido do Bruno: "O abajur do estúdio está com sua
+// iluminação meio bugada, ela estava correta enquanto o objeto ficava apenas
+// no canto da sala, mas desde que fizemos com que ele ficasse móvel a luz
+// ficou esquisita em outros lugares."
+// A luz era um retângulo dourado quase transparente em volta da haste. No
+// canto ele cai em cima das duas paredes e parece a parede iluminada; no meio
+// da sala não há parede atrás, e o mesmo retângulo ficava parecendo uma placa
+// de vidro em pé. Agora:
+//   • no canto, tudo como sempre foi (pixel a pixel);
+//   • fora do canto, a luz é a de um abajur no meio de uma sala: um halo
+//     redondo em volta da cúpula e uma poça de luz no chão em volta do pé
+//     (lampFloor), que não sobe pelas paredes e fica por baixo dos objetos.
+const LAMP_LIGHT = '244,196,84';
+const lampInCorner = (x: number, y: number): boolean => x <= CORNER_GAP + 0.001 && y <= CORNER_GAP + 0.001;
 const drawLamp: Draw = (k, ctx, x, y) => {
-  k.box(ctx, x, y, 0, 0.3, 0.3, 2, '#4A3B63');
+  const corner = lampInCorner(x, y);
   const lp = k.iso(x + 0.15, y + 0.15, 2);
+  // o halo em volta da cúpula (antes da haste e da cúpula, para ficar atrás delas)
+  if (!corner) {
+    disc(ctx, lp[0] + 0.5, lp[1] - 24, 8, 7, `rgba(${LAMP_LIGHT},0.1)`);
+    disc(ctx, lp[0] + 0.5, lp[1] - 24, 5, 4, `rgba(${LAMP_LIGHT},0.1)`);
+  }
+  k.box(ctx, x, y, 0, 0.3, 0.3, 2, '#4A3B63');
   k.px(ctx, lp[0], lp[1] - 20, '#6F5E8E', 1, 20);
   k.poly(
     ctx,
@@ -450,8 +481,40 @@ const drawLamp: Draw = (k, ctx, x, y) => {
     ],
     GOLD,
   );
-  ctx.fillStyle = 'rgba(244,196,84,0.10)';
-  ctx.fillRect(lp[0] - 9, lp[1] - 24, 19, 26);
+  if (corner) {
+    ctx.fillStyle = `rgba(${LAMP_LIGHT},0.10)`;
+    ctx.fillRect(lp[0] - 9, lp[1] - 24, 19, 26);
+  }
+};
+// A poça de luz no chão: duas elipses (a de dentro mais clara), pixel a pixel
+// e só onde há chão (encostado numa parede, a luz para no rodapé).
+const lampFloor = (k: Kit, ctx: Ctx, cx: number, cy: number) => {
+  if (lampInCorner(cx - 0.15, cy - 0.15)) return;
+  const origin = k.iso(0, 0);
+  const hw = k.iso(1, 0)[0] - origin[0];
+  const hh = k.iso(1, 0)[1] - origin[1];
+  const c = k.iso(cx, cy);
+  const onFloor = (px: number, py: number): boolean => {
+    const a = (px + 0.5 - origin[0]) / hw;
+    const b = (py + 0.5 - origin[1]) / hh;
+    const u = (a + b) / 2;
+    const v = (b - a) / 2;
+    return u >= 0 && v >= 0 && u <= ROOM_X && v <= ROOM_Y;
+  };
+  const pool = (rx: number, ry: number, alpha: number) => {
+    ctx.fillStyle = `rgba(${LAMP_LIGHT},${alpha})`;
+    for (let dy = -ry; dy <= ry; dy += 1) {
+      const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy * dy) / (ry * ry))));
+      for (let dx = -half; dx < half; dx += 1) {
+        const px = Math.round(c[0]) + dx;
+        const py = Math.round(c[1]) + dy;
+        if (onFloor(px, py)) ctx.fillRect(px, py, 1, 1);
+      }
+    }
+  };
+  pool(16, 8, 0.06);
+  pool(11, 5, 0.06);
+  pool(6, 3, 0.07);
 };
 
 // ---------------------------------------------------------------------------
@@ -630,7 +693,7 @@ const ITEMS: ItemDef[] = [
   // o toca-discos que a Cobra dá no pôquer (17/11/2026; cobraItems.ts)
   { id: 'turntable', ...TURNTABLE, home: 7, owned: (env) => hasCobraItem(env.world, COBRA_TURNTABLE), draw: drawTurntable, paint: paintTurntable, spot: 'turntable', pad: 2 },
   { id: 'projector', w: 0.9, d: 0.8, h: 24, fixed: { x: 4.15, y: 2.8 }, owned: (env) => levelOf(env) >= 1, draw: drawProjector },
-  { id: 'lamp', w: 0.3, d: 0.3, h: 29, home: CORNER_PLACE, owned: (env) => levelOf(env) >= 4, draw: drawLamp, pad: 5 },
+  { id: 'lamp', w: 0.3, d: 0.3, h: 29, home: CORNER_PLACE, owned: (env) => levelOf(env) >= 4, draw: drawLamp, pad: 5, symmetric: true, floor: lampFloor },
   // os móveis dos humores (17/11/2026): chegam com a tag do humor (50 títulos da prateleira)
   ...MOOD_ITEMS.map(
     (item): ItemDef => ({
@@ -652,6 +715,8 @@ export const MOVABLE: ItemId[] = ITEMS.filter((item) => item.home !== undefined)
 // os que podem ir para o inventário (a máquina do Jackpot e o guia ficam sempre na sala)
 export const KEEP_IN_ROOM: ItemId[] = ['slot', 'book'];
 export const canStore = (id: ItemId): boolean => !KEEP_IN_ROOM.includes(id);
+// os que têm dois sentidos (o abajur é igual dos dois lados: não gira)
+export const canTurn = (id: ItemId): boolean => !ITEMS.find((item) => item.id === id)?.symmetric;
 // os que chegam com o nível do estúdio (o guia fotografa a sala só com eles)
 export const LEVEL_ITEMS: ItemId[] = ['armchair', 'lamp', 'popcorn', 'plant', 'chair'];
 // o lugar de costume de cada um
@@ -851,7 +916,7 @@ const tapeMarks = (k: Kit, ctx: Ctx, place: Place, color: string) => {
 // é exatamente o espelho horizontal em volta de iso(cx, cy). O eixo vai
 // arredondado ao meio pixel para os pixels continuarem inteiros.
 const withTurn = (k: Kit, ctx: Ctx, solid: Solid, run: (x: number, y: number) => void) => {
-  if (!solid.turned) {
+  if (!solid.turned || solid.def.symmetric) {
     run(solid.x, solid.y);
     return;
   }
@@ -892,6 +957,8 @@ export function drawLounge(k: Kit, ctx: Ctx, layout: StudioLayout, arranging: Ar
     k.poly(ctx, [a, b, c, d], mine ? 'rgba(244,196,84,0.3)' : free ? (holding ? 'rgba(244,196,84,0.2)' : 'rgba(243,234,211,0.1)') : 'rgba(243,234,211,0.07)');
     tapeMarks(k, ctx, place, free || mine ? GOLD : 'rgba(243,234,211,0.6)');
   });
+  // a luz que os objetos jogam no chão (o abajur), por baixo de todos eles
+  layout.solids.forEach((solid) => solid.def.floor?.(k, ctx, solid.x + solid.fw / 2, solid.y + solid.fd / 2));
   layout.solids.forEach((solid) => drawSolid(k, ctx, solid, layout.env));
 }
 

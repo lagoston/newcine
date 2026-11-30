@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { tmdbImage } from './tmdbImage';
-import { moodsOfCode } from './moods';
+import { MOOD_BY_KEY, moodsOfCode } from './moods';
 
 // Personalidade cinematográfica (sistema novo): as 3 prateleiras que a
 // pessoa mais usa — cada filme avaliado soma a própria nota na prateleira
@@ -150,8 +150,30 @@ export async function fetchUserPersona(userId: string): Promise<UserPersona | nu
 // dos 10 pontos (a prateleira de fora só entra no trio quando abre uma nota
 // 10 inteira de vantagem), o trio do código pode não ser o top 3 de pontos por
 // algumas notas — é quando a Persona viva mostra o casulo.
-export const topMoodKeys = (persona: UserPersona | null): string[] => {
+export const topMoodKeys = (persona: Pick<UserPersona, 'code' | 'scores'> | null): string[] => {
   if (!persona?.code) return [];
   const inCode = new Set(moodsOfCode(persona.code).map((m) => m.key as string));
   return persona.scores.filter((s) => inCode.has(s.moodKey)).map((s) => s.moodKey);
+};
+
+// 30/11/2026: o código como a pessoa vê, com as letras na ordem DELA (da
+// prateleira mais forte para a mais fraca). Ex.: a Persona MAC de quem tem
+// Aventuras na frente aparece "AMC". É só a ordem de exibição: a Persona, a
+// chave e tudo o que é guardado continuam no código de sempre (persona.code).
+// Sem as pontuações (ou se faltar alguma letra nelas), vale o código de sempre.
+export const personaOrder = (persona: Pick<UserPersona, 'code' | 'scores'> | null | undefined): string | null => {
+  if (!persona?.code) return null;
+  const letters = topMoodKeys(persona)
+    .map((key) => MOOD_BY_KEY[key]?.letter)
+    .filter((letter): letter is string => Boolean(letter));
+  return letters.length === 3 ? letters.join('') : persona.code;
+};
+// O mesmo, a partir dos humores mais fortes de alguém (as chaves, da mais
+// forte para a mais fraca): os cartões da Comunidade só têm isso.
+export const orderFromMoodKeys = (keys: string[] | null | undefined): string | null => {
+  const letters = (keys ?? [])
+    .map((key) => MOOD_BY_KEY[key]?.letter)
+    .filter((letter): letter is string => Boolean(letter))
+    .slice(0, 3);
+  return letters.length === 3 ? letters.join('') : null;
 };

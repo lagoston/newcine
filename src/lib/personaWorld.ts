@@ -154,6 +154,11 @@ export type Neighbor = 'far' | 'near' | 'cocoon';
 export interface WorldState {
   hasTrio: boolean;
   code: string | null;
+  // 30/11/2026: o código como a pessoa vê, com as letras na ordem dela (da
+  // prateleira mais forte para a mais fraca). `code` continua sendo a chave.
+  order: string | null;
+  // a forma vizinha na ordem em que apareceria (as duas mais fortes e a que chega)
+  nextOrder: string | null;
   // letras do trio, da mais forte para a mais fraca
   trio: string[];
   // as 9 letras, da mais forte para a mais fraca
@@ -465,6 +470,8 @@ export function worldState(world: PersonaWorld): WorldState {
   return {
     hasTrio,
     code: hasTrio ? code : null,
+    order: hasTrio ? trio.join('') : null,
+    nextOrder: hasTrio && challenger ? [trio[0], trio[1], challenger].join('') : null,
     trio,
     rank,
     films,

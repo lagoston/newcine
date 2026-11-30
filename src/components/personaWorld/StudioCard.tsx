@@ -4,7 +4,7 @@ import { RotateCw } from 'lucide-react';
 import { PersonaCode } from '../PersonaBits';
 import DoorArrow from '../home/DoorArrow';
 import { MOOD_BY_KEY, MOOD_BY_LETTER, showCode, type Mood } from '../../lib/moods';
-import { personaText, topMoodKeys, PERSONA_THRESHOLD } from '../../lib/persona';
+import { personaOrder, personaText, topMoodKeys, PERSONA_THRESHOLD } from '../../lib/persona';
 import { levelText, worldState, type PersonaWorld } from '../../lib/personaWorld';
 import { FOCUS_RING, MIST, PAPER, PIXEL, withAlpha } from '../../lib/oracleTheme';
 import { PersonaScene } from './PersonaScene';
@@ -96,7 +96,9 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
   const persona = world?.persona ?? null;
   const st = useMemo(() => (world ? worldState(world) : null), [world]);
   const hasPersona = Boolean(persona?.code && persona.persona);
-  const moods: Mood[] = useMemo(() => (persona?.code ? persona.code.split('').map((letter) => MOOD_BY_LETTER[letter]).filter(Boolean) : []), [persona?.code]);
+  // 30/11/2026: as letras na ordem da pessoa (da prateleira mais forte para a mais fraca)
+  const order = useMemo(() => personaOrder(persona), [persona]);
+  const moods: Mood[] = useMemo(() => (order ? order.split('').map((letter) => MOOD_BY_LETTER[letter]).filter(Boolean) : []), [order]);
   const tints = moods.length === 3 ? moods.map((mood) => mood.color) : DEFAULT_TINTS;
   const text = hasPersona && persona?.persona ? personaText(persona.persona, i18n.language) : null;
   const threshold = persona?.threshold || PERSONA_THRESHOLD;
@@ -108,7 +110,7 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
 
   const name = isOwn ? t('home.persona.title') : t('personaWorld.titleOf', { name: ownerName ?? '' });
   const emptyHint = isOwn ? t('home.persona.hintEmpty', { count: threshold }) : t('profile.essenceEmptyOther', { username: (ownerName ?? '').replace(/^@/, '') });
-  const openAria = hasPersona && persona?.code && text ? `${name}: ${showCode(persona.code)}, ${text.title}` : isOwn ? t('home.persona.doorAriaEmpty') : name;
+  const openAria = hasPersona && persona?.code && text ? `${name}: ${showCode(order ?? persona.code)}, ${text.title}` : isOwn ? t('home.persona.doorAriaEmpty') : name;
 
   const cardStyle: React.CSSProperties = {
     background: [
@@ -139,7 +141,7 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
   const subtitle = (className: string) =>
     hasPersona && persona?.code && text ? (
       <span className={className} style={{ color: '#CFC6EC' }}>
-        <PersonaCode code={persona.code} className="mr-1.5 text-[15px] leading-none tracking-[0.08em]" />
+        <PersonaCode code={order ?? persona.code} className="mr-1.5 text-[15px] leading-none tracking-[0.08em]" />
         {text.title}
       </span>
     ) : (
@@ -159,7 +161,7 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
 
   const scene =
     world && st ? (
-      <PersonaScene world={world} state={st} scale={k} extras={doors.extras} hotspots={doors.hotspots} label={st.code ? t('personaWorld.sceneLabel', { code: showCode(st.code) }) : t('personaWorld.sceneLabelEmpty')} />
+      <PersonaScene world={world} state={st} scale={k} extras={doors.extras} hotspots={doors.hotspots} label={st.code ? t('personaWorld.sceneLabel', { code: showCode(st.order ?? st.code) }) : t('personaWorld.sceneLabelEmpty')} />
     ) : failed ? (
       <div className="grid place-items-center px-5 text-center" style={{ height: sceneHeight }}>
         <div>

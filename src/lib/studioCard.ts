@@ -115,7 +115,8 @@ const codeWidth = (ctx: Ctx, code: string, size: number): number => {
 export async function drawStudioCard(input: StudioCardInput): Promise<HTMLCanvasElement> {
   const { world } = input;
   const st = worldState(world);
-  const code = st.code ?? world.persona?.code ?? '';
+  // 30/11/2026: as letras na ordem da pessoa (da prateleira mais forte para a mais fraca)
+  const code = st.order ?? st.code ?? world.persona?.code ?? '';
   // parado, a luz da máquina não pisca: 'alert' e 'on' dão o mesmo desenho
   const extras: StudioExtras = { jackpot: input.extras.jackpot === 'off' ? 'off' : 'on', poker: input.extras.poker };
 

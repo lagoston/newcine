@@ -54,9 +54,10 @@ const PersonaExplained = React.forwardRef<HTMLElement, PersonaExplainedProps>(({
       <div className="flex items-start gap-4 min-w-0">
         {entry && st.code && text ? (
           <>
-            <PersonaCard persona={entry} code={st.code} foot={false} eager alt={text.character} className="w-[92px] sm:w-[112px] shrink-0" />
+            <PersonaCard persona={entry} code={st.order ?? st.code} foot={false} eager alt={text.character} className="w-[92px] sm:w-[112px] shrink-0" />
             <div className="min-w-0 flex-1">
-              <PersonaCode code={st.code} className="block text-[2.75rem] leading-[0.95] tracking-[0.04em]" />
+              {/* 30/11/2026: as letras na ordem da pessoa (da prateleira mais forte para a mais fraca) */}
+              <PersonaCode code={st.order ?? st.code} className="block text-[2.75rem] leading-[0.95] tracking-[0.04em]" />
               <p className="mt-1 text-lg font-semibold leading-snug" style={{ color: PAPER }}>
                 {text.title}
               </p>

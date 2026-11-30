@@ -3,7 +3,7 @@ import { Download, Share2, Loader2, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import OracleSheet from './OracleSheet';
-import { personaText, type UserPersona } from '../lib/persona';
+import { personaOrder, personaText, type UserPersona } from '../lib/persona';
 import { showCode } from '../lib/moods';
 import { levelText, worldState, type PersonaWorld } from '../lib/personaWorld';
 import { renderStudioStory } from '../lib/studioCard';
@@ -43,7 +43,8 @@ const PersonaShareModal: React.FC<Props> = ({ isOpen, onClose, persona, world, e
   const [generating, setGenerating] = useState(false);
   const [done, setDone] = useState(false);
 
-  const code = persona.code;
+  // 30/11/2026: as letras na ordem da pessoa (no nome do arquivo e do story)
+  const code = personaOrder(persona) ?? persona.code;
   const entry = persona.persona;
   const { jackpot, poker } = extras;
 

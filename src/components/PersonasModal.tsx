@@ -39,6 +39,9 @@ interface Props {
   onClose: () => void;
   viewerId: string;
   viewerPersonaCode?: string | null;
+  // 30/11/2026: as letras de quem está olhando, na ordem dele (a Persona dele
+  // aparece assim; as outras, na ordem do álbum)
+  viewerPersonaOrder?: string | null;
   onUserClick?: (username: string) => void;
   // abre direto na ficha desta personalidade (sem a grade)
   initialCode?: string | null;
@@ -146,9 +149,11 @@ const PersonaDetail: React.FC<{
   matching: MatchingUser[];
   matchingLoading: boolean;
   isViewerPersona: boolean;
+  // as letras de quem está olhando, na ordem dele (só quando esta é a Persona dele)
+  shownCode: string;
   totalUsersGlobal: number;
   onUserClick: (username: string) => void;
-}> = ({ persona, matching, matchingLoading, isViewerPersona, totalUsersGlobal, onUserClick }) => {
+}> = ({ persona, matching, matchingLoading, isViewerPersona, shownCode, totalUsersGlobal, onUserClick }) => {
   const { t, i18n } = useTranslation();
   const topRef = useRef<HTMLDivElement>(null);
   const text = personaText(persona, i18n.language);
@@ -165,7 +170,7 @@ const PersonaDetail: React.FC<{
         <PersonaCard persona={persona} alt={text.character} large eager foot={false} className="w-[148px] sm:w-[188px] shrink-0 self-start" />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <PersonaCode code={persona.code} className="text-5xl leading-none" />
+            <PersonaCode code={shownCode} className="text-5xl leading-none" />
             {isViewerPersona && (
               <span className="inline-flex items-center gap-1 h-7 px-2.5 rounded-full text-xs font-semibold bg-fuchsia-500/15 text-fuchsia-200 ring-1 ring-fuchsia-400/30">
                 <Crown className="w-3.5 h-3.5" aria-hidden />
@@ -281,7 +286,7 @@ const PersonaDetail: React.FC<{
   );
 };
 
-const PersonasModal: React.FC<Props> = ({ isOpen, onClose, viewerId, viewerPersonaCode = null, onUserClick, initialCode = null, zIndexClass }) => {
+const PersonasModal: React.FC<Props> = ({ isOpen, onClose, viewerId, viewerPersonaCode = null, viewerPersonaOrder = null, onUserClick, initialCode = null, zIndexClass }) => {
   const { t, i18n } = useTranslation();
 
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
@@ -373,7 +378,7 @@ const PersonasModal: React.FC<Props> = ({ isOpen, onClose, viewerId, viewerPerso
       title={selected && selectedText ? selectedText.title : t('oracle.personas.title')}
       subtitle={
         selected && selectedText
-          ? `${showCode(selected.code)} · ${selectedText.character}`
+          ? `${showCode(selected.code === viewerPersonaCode && viewerPersonaOrder ? viewerPersonaOrder : selected.code)} · ${selectedText.character}`
           : !loading
             ? t('oracle.personas.summary', { active: populated, count: totalUsers })
             : undefined
@@ -391,6 +396,7 @@ const PersonasModal: React.FC<Props> = ({ isOpen, onClose, viewerId, viewerPerso
             matching={matching}
             matchingLoading={matchingLoading}
             isViewerPersona={selected.code === viewerPersonaCode}
+            shownCode={selected.code === viewerPersonaCode && viewerPersonaOrder ? viewerPersonaOrder : selected.code}
             totalUsersGlobal={totalUsers}
             onUserClick={(uname) => {
               onClose();

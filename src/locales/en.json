@@ -841,7 +841,7 @@
     },
     "howItWorks": {
       "pointsText": "Every shelf film or series you rate adds your rating to its shelf: a 10 adds 10, a 3 adds 3. The more you watch — and like — a kind of story, the stronger that shelf gets.",
-      "personaText": "The three strongest shelves form the three-letter code, always in the shelves' order. There are 84 combinations, each with a movie character. It changes on its own, but not with every rating: an outside shelf only enters the code once it opens a 10-point lead over the weakest of the three.",
+      "personaText": "The three strongest shelves form the three-letter code, in your own order: the first letter is your strongest shelf. There are 84 Personas, each with a movie character, and the order of the letters does not change the Persona (MAC, ACM and CAM are the same one). It changes on its own, but not with every rating: an outside shelf only enters the code once it opens a 10-point lead over the weakest of the three.",
       "thresholdText": "It appears once {{count}} shelf titles are rated (films or series), across at least 3 different shelves."
     },
     "reveal": {
@@ -4563,10 +4563,11 @@
       "letters": {
         "title": "The three letters",
         "birth": "With 10 shelf titles, in at least 3 moods, the Persona is born. The code is the three strongest shelves.",
+        "order": "The letters come in each person's own order: the first is the strongest shelf. The order does not change the Persona: MAC, ACM and CAM are the same one.",
         "rule": "The shape only changes when an outside mood opens a 10-point lead over the weakest of the trio. Before that, a cocoon shows up in the studio as a warning.",
         "nowOwn": "Your code today",
         "nowOther": "{{name}}'s code today",
-        "all": "There are 84 combinations. The next pages show them all."
+        "all": "There are 84 Personas. The next pages show them all, with the letters in album order."
       },
       "personas": {
         "title": "The 84 personalities",

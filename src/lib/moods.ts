@@ -80,6 +80,22 @@ export const codeFromShown = (shown: string | null | undefined): string =>
     .map((glyph) => MOOD_BY_GLYPH[glyph]?.letter ?? glyph)
     .join('');
 
+// 30/11/2026: as letras na ordem de cada pessoa. Pedido do Bruno: "quero a
+// ideia de que as letras da personalidade correspondam exatamente ao usuário,
+// então vamos abraçar aquela ideia [...] das personalidades atuais abraçarem
+// as possíveis variações das letras - MAC ACM CAM, etc".
+// As 84 Personas continuam as mesmas e continuam GUARDADAS com as letras na
+// ordem fixa das prateleiras (M X P A C Z R F L): é o código que o banco grava
+// e o que serve de chave. O que mudou é o que a pessoa VÊ: as mesmas três
+// letras, da prateleira mais forte dela para a mais fraca (lib/persona.ts,
+// personaOrder). ACM, CAM, MCA… são todas a Persona MAC.
+// canonicalCode: de qualquer ordem para a ordem fixa (para achar a Persona).
+export const canonicalCode = (code: string | null | undefined): string =>
+  (code || '')
+    .split('')
+    .sort((a, b) => MOODS.findIndex((m) => m.letter === a) - MOODS.findIndex((m) => m.letter === b))
+    .join('');
+
 // Humores de um código de personalidade, na ordem das letras.
 export const moodsOfCode = (code: string | null | undefined): Mood[] =>
   (code || '')

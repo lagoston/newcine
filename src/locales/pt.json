@@ -844,7 +844,7 @@
     },
     "howItWorks": {
       "pointsText": "Cada filme ou série das prateleiras que você avalia soma a sua nota na prateleira dele: um 10 soma 10, um 3 soma 3. Quanto mais você vê — e gosta — de um tipo de história, mais forte a prateleira fica.",
-      "personaText": "As três prateleiras mais fortes formam o código de três letras, sempre na mesma ordem das prateleiras. São 84 combinações, cada uma com um personagem de cinema. Ela muda sozinha, mas não a cada nota: uma prateleira de fora só entra no código quando abre 10 pontos de vantagem sobre a mais fraca das três.",
+      "personaText": "As três prateleiras mais fortes formam o código de três letras, na sua ordem: a primeira letra é a sua prateleira mais forte. São 84 Personas, cada uma com um personagem de cinema, e a ordem das letras não muda a Persona (MAC, ACM e CAM são a mesma). Ela muda sozinha, mas não a cada nota: uma prateleira de fora só entra no código quando abre 10 pontos de vantagem sobre a mais fraca das três.",
       "thresholdText": "Ela aparece a partir de {{count}} títulos das prateleiras avaliados (filmes ou séries), em pelo menos 3 prateleiras diferentes."
     },
     "reveal": {
@@ -4562,10 +4562,11 @@
       "letters": {
         "title": "As três letras",
         "birth": "Com 10 títulos das prateleiras, em pelo menos 3 humores, a Persona nasce. O código são as três prateleiras mais fortes.",
+        "order": "As letras vêm na ordem de cada pessoa: a primeira é a prateleira mais forte. A ordem não muda a Persona: MAC, ACM e CAM são a mesma.",
         "rule": "A forma só muda quando um humor de fora abre 10 pontos de vantagem sobre o mais fraco do trio. Antes disso, um casulo aparece no estúdio e avisa.",
         "nowOwn": "O seu código hoje",
         "nowOther": "O código de {{name}} hoje",
-        "all": "São 84 combinações. As próximas páginas mostram todas."
+        "all": "São 84 Personas. As próximas páginas mostram todas, com as letras na ordem do álbum."
       },
       "personas": {
         "title": "As 84 personalidades",

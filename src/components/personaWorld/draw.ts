@@ -454,10 +454,12 @@ export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: 
     }
     // as linhas de varredura da projeção
     for (let sl = screen.v + 2; sl < screen.v + screen.h; sl += 3) wallRect(ctx, 'L', screen.u, sl, screen.w, 1, 'rgba(255,255,255,0.05)');
-    // néon com o código
+    // néon com o código, nas letras da pessoa: da prateleira mais forte para
+    // a mais fraca (30/11/2026; antes, sempre na ordem fixa das prateleiras)
+    const neon = st.order ?? st.code;
     for (let ci = 0; ci < 3; ci += 1) {
-      const glyph = FONT5[showLetter(st.code[ci])];
-      const cc = moodColor(st.code[ci]);
+      const glyph = FONT5[showLetter(neon[ci])];
+      const cc = moodColor(neon[ci]);
       const uL = 38 - ci * 8;
       if (!glyph) continue;
       wallRect(ctx, 'L', uL - 5, 45, 7, 7, `rgba(${rgb(cc).join(',')},0.16)`);

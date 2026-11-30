@@ -4,7 +4,7 @@ import { Sparkles } from 'lucide-react';
 import OracleSheet from './OracleSheet';
 import { PersonaCode, PersonaCard, MoodChip } from './PersonaBits';
 import { MOOD_BY_LETTER, withMoodAlpha } from '../lib/moods';
-import { personaText, topMoodKeys, type UserPersona } from '../lib/persona';
+import { personaOrder, personaText, topMoodKeys, type UserPersona } from '../lib/persona';
 import { VELVET, PAPER, MIST, PIXEL, FOCUS_RING } from '../lib/oracleTheme';
 
 interface PersonalityCompletionModalProps {
@@ -27,7 +27,9 @@ export default function PersonalityCompletionModal({ isOpen, onClose, persona, c
   if (!persona.code || !persona.persona) return null;
 
   const text = personaText(persona.persona, i18n.language);
-  const glow = MOOD_BY_LETTER[persona.code.charAt(0)];
+  // 30/11/2026: as letras na ordem da pessoa (a primeira é a prateleira mais forte dela)
+  const order = personaOrder(persona) ?? persona.code;
+  const glow = MOOD_BY_LETTER[order.charAt(0)];
 
   return (
     <OracleSheet
@@ -70,8 +72,8 @@ export default function PersonalityCompletionModal({ isOpen, onClose, persona, c
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ type: 'spring', stiffness: 180, damping: 18, delay: reduceMotion ? 0 : 0.45 }}
       >
-        <PersonaCard persona={persona.persona} code={persona.code} alt={text.character} foot={false} large eager className="mx-auto w-[150px]" />
-        <PersonaCode code={persona.code} className="mt-5 block text-6xl leading-none" />
+        <PersonaCard persona={persona.persona} code={order} alt={text.character} foot={false} large eager className="mx-auto w-[150px]" />
+        <PersonaCode code={order} className="mt-5 block text-6xl leading-none" />
         <p className="mt-3 text-xl font-semibold leading-snug" style={{ color: PAPER }}>
           {text.title}
         </p>

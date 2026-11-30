@@ -2,13 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReducedMotion } from 'framer-motion';
 import { Armchair } from 'lucide-react';
-import { MOOD_BY_LETTER, showCode } from '../../lib/moods';
+import { MOOD_BY_LETTER, showCode, showLetter } from '../../lib/moods';
 import { FURNITURE, levelText, worldState, type PersonaWorld as World, type StudioArrangement, type WorldState, type WorldTitle } from '../../lib/personaWorld';
 import type { ThemeReading } from '../../lib/personaThemes';
 import { FOCUS_RING, INK, MIST, PAPER, PIXEL, ratingTone } from '../../lib/oracleTheme';
 import { MothCloseUp, PersonaScene, type Hotspot, type SceneArrange } from './PersonaScene';
 import type { StudioDoors } from './useStudioDoors';
-import { canStore, hasPet, placeItem, storeItem, turnItem, type ArrangeState, type ItemId, type SpotKind } from './studio';
+import { canStore, canTurn, hasPet, placeItem, storeItem, turnItem, type ArrangeState, type ItemId, type SpotKind } from './studio';
 import { COBRA_RIFLE, hasCobraItem } from './cobraItems';
 import StudioInventory, { type InventoryItem } from './StudioInventory';
 import EvolutionBar, { type EvolutionBarProps } from './EvolutionBar';
@@ -168,7 +168,7 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
     const items = resolved.owned.map((id) => {
       const turned = (world.turn[id] ?? 0) % 2 === 1;
       const place = resolved.at[id];
-      return { id, place: place === undefined ? null : place + 1, turned, storable: canStore(id), portrait: studioPortrait(world, st, extras ?? { jackpot: 'on', poker: false }, id, turned) };
+      return { id, place: place === undefined ? null : place + 1, turned: turned && canTurn(id), storable: canStore(id), turnable: canTurn(id), portrait: studioPortrait(world, st, extras ?? { jackpot: 'on', poker: false }, id, turned) };
     });
     return [...items.filter((item) => item.place !== null), ...items.filter((item) => item.place === null)];
   }, [resolved, world, st, extras]);
@@ -221,7 +221,8 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
               style={{ ...PIXEL, flex: `${dist[l]} 1 0%`, background: MOOD_BY_LETTER[l].color, color: '#1A1230' }}
               title={`${moodName(l)} ${Math.round(dist[l] * 100)}%`}
             >
-              {dist[l] >= 0.09 ? l : ''}
+              {/* 30/11/2026: a letra que a pessoa vê (o Sensorial é S; por dentro ainda é P) */}
+              {dist[l] >= 0.09 ? showLetter(l) : ''}
             </span>
           ))}
         </span>
@@ -250,7 +251,7 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
           cabe em escala 2; com a margem, cairia para escala 1 e ficaria miúda. */}
       <div className="space-y-2.5">
         <div className="-mx-5 sm:mx-0 sm:rounded-2xl py-1.5" style={{ background: STAGE_BG }}>
-          <PersonaScene world={world} state={st} label={st.hasTrio ? t('personaWorld.sceneLabel', { code: showCode(st.code) }) : t('personaWorld.sceneLabelEmpty')} extras={extras} hotspots={hotspots} arrange={sceneArrange} />
+          <PersonaScene world={world} state={st} label={st.hasTrio ? t('personaWorld.sceneLabel', { code: showCode(st.order ?? st.code) }) : t('personaWorld.sceneLabelEmpty')} extras={extras} hotspots={hotspots} arrange={sceneArrange} />
         </div>
         {/* Arrumar o estúdio: o convite e, arrumando, o passo de agora e os botões */}
         {arrange &&
@@ -266,7 +267,7 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
                 setPicked((current) => (current === id ? null : id));
               }}
               onTurn={() => {
-                if (picked && arrangeState) commit(turnItem(arrangeState, picked));
+                if (picked && arrangeState && canTurn(picked)) commit(turnItem(arrangeState, picked));
               }}
               onStore={() => {
                 if (picked && arrangeState && commit(storeItem(arrangeState, picked))) setPicked(null);

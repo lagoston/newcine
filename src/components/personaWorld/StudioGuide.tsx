@@ -872,7 +872,8 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
         </p>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="rounded-[4px] px-1.5 py-[3px]" style={{ background: INK }}>
-            <PersonaCode code={st.code} className="text-[17px] leading-none tracking-[0.06em]" />
+            {/* 30/11/2026: as letras na ordem da pessoa (da prateleira mais forte para a mais fraca) */}
+            <PersonaCode code={st.order ?? st.code} className="text-[17px] leading-none tracking-[0.06em]" />
           </span>
           <span className="text-[14px] font-semibold">{titleOfCode(st.code)}</span>
         </p>
@@ -881,7 +882,7 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
             <p className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px]">
               <span style={{ color: INK_SOFT }}>{t('personaWorld.next.neighbor')}:</span>
               <span className="rounded-[4px] px-1.5 py-[3px]" style={{ background: INK }}>
-                <PersonaCode code={st.nextCode} className="text-[15px] leading-none tracking-[0.06em]" />
+                <PersonaCode code={st.nextOrder ?? st.nextCode} className="text-[15px] leading-none tracking-[0.06em]" />
               </span>
               <span className="font-semibold">{titleOfCode(st.nextCode)}</span>
               <span className="rounded-[4px] px-1.5 py-[2px] text-[12px]" style={{ ...PIXEL, background: INK, color: PAPER }}>
@@ -910,14 +911,16 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
         {slice.map((entry) => {
           const mine = entry.code === st.code;
           const text = personaText(entry, i18n.language);
-          const label = `${showCode(entry.code)}: ${text.title} (${text.character})${mine && isOwn ? ` · ${t('oracle.persona.yours')}` : ''}`;
+          // a Persona de quem é o estúdio aparece com as letras na ordem dele; as outras, na ordem do álbum
+          const shown = mine && st.order ? st.order : entry.code;
+          const label = `${showCode(shown)}: ${text.title} (${text.character})${mine && isOwn ? ` · ${t('oracle.persona.yours')}` : ''}`;
           const inside = (
             <>
               <span className="relative block transition-transform duration-200 group-hover:-translate-y-0.5">
                 <PersonaCard persona={entry} compact ring={mine ? HERE : undefined} alt="" className="shadow-[0_8px_16px_-10px_rgba(20,12,40,0.75)]" />
                 {/* o código por cima da foto (no pé dela fica o fio das três prateleiras) */}
                 <span aria-hidden className="absolute left-1 top-1 rounded-[4px] px-[5px] py-[3px]" style={{ background: 'rgba(18,13,34,0.86)' }}>
-                  <PersonaCode code={entry.code} className="block text-[13px] leading-none tracking-[0.06em]" />
+                  <PersonaCode code={shown} className="block text-[13px] leading-none tracking-[0.06em]" />
                 </span>
               </span>
               <span
@@ -1020,6 +1023,8 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
         <>
           {heading(g('letters.title'))}
           {body(g('letters.birth'), 'mt-2')}
+          {/* 30/11/2026: as letras na ordem de cada pessoa; a ordem não muda a Persona */}
+          {body(g('letters.order'), 'mt-2')}
           {body(g('letters.rule'), 'mt-2')}
           {neighbor()}
           {note(g('letters.all'), 'mt-3')}
@@ -1274,6 +1279,7 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
           onClose={() => setPersonaCode(null)}
           viewerId={viewerId}
           viewerPersonaCode={isOwn ? st.code : null}
+          viewerPersonaOrder={isOwn ? st.order : null}
           initialCode={personaCode}
           zIndexClass="z-[9998]"
           onUserClick={(username) => {
