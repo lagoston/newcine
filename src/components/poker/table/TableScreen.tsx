@@ -342,8 +342,6 @@ const TableScreen: React.FC<ScreenProps> = ({ rig, ctl, cardStyle, home, prize, 
       mode={mode}
       lang={lang}
       cardStyle={cardStyle}
-      deckId={home?.loadout?.deck}
-      tableId={home?.loadout?.table}
       settings={settings}
       reduced={reduced}
       speech={dir.speech}
@@ -600,7 +598,7 @@ const beginCasual = async (): Promise<ServerBegin | null> => {
 };
 
 const DeviceCasual: React.FC<{ home: PokerHome | null; cardStyle: string; onServer: (b: ServerBegin) => void }> = ({ home, cardStyle, onServer }) => {
-  const rig = useRig('free', home);
+  const rig = useRig('free', home, cardStyle);
   const onServerRef = useRef(onServer);
   onServerRef.current = onServer;
   const gate = useCallback(async () => {
@@ -616,7 +614,7 @@ const DeviceCasual: React.FC<{ home: PokerHome | null; cardStyle: string; onServ
 };
 
 const ReclaimCasual: React.FC<{ home: PokerHome | null; cardStyle: string; begin: ServerBegin; onGone: () => void }> = ({ home, cardStyle, begin, onGone }) => {
-  const rig = useRig('free', home);
+  const rig = useRig('free', home, cardStyle);
   const ctl = useReclaimMatch(rig, begin, onGone);
   return <TableScreen rig={rig} ctl={ctl} cardStyle={cardStyle} home={home} prize={ctl.prize} reclaim />;
 };
@@ -631,7 +629,7 @@ export const FreeTable: React.FC<{ home: PokerHome | null; cardStyle: string }> 
 /** Mesa com amigos (fase 3): `?sala=<id>`; a partida roda no servidor (useFriendsMatch). */
 export const FriendsTable: React.FC<{ home: PokerHome | null; cardStyle: string }> = ({ home, cardStyle }) => {
   const [params] = useSearchParams();
-  const rig = useRig('friends', home);
+  const rig = useRig('friends', home, cardStyle);
   const ctl = useFriendsMatch(rig, params.get('sala'));
   return <TableScreen rig={rig} ctl={ctl} cardStyle={cardStyle} home={home} prize={null} friends={ctl} />;
 };
@@ -644,7 +642,7 @@ export const BountyTable: React.FC<{
   prizeId: string | null;
   stake: TournamentStake | null;
 }> = ({ home, cardStyle, start, week, prizeId, stake }) => {
-  const rig = useRig('bounty', home);
+  const rig = useRig('bounty', home, cardStyle);
   const ctl = useBountyMatch(rig, home, { start, week, prizeId, stake });
   return (
     <>
@@ -671,7 +669,7 @@ const NOOP_CTL: MatchCtl = {
 };
 
 export const TrainingTable: React.FC<{ home: PokerHome | null; cardStyle: string }> = ({ home, cardStyle }) => {
-  const rig = useRig('tutorial', home);
+  const rig = useRig('tutorial', home, cardStyle);
   const training = useTraining(rig);
   return <TableScreen rig={rig} ctl={NOOP_CTL} cardStyle={cardStyle} home={home} prize={null} training={training} />;
 };

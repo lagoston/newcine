@@ -1,12 +1,15 @@
-// Limelight (art déco de letreiro), a letra do Pôster Poker (03/11/2026). Só os
-// títulos usam; carrega uma vez, quando a primeira tela do jogo abre.
-// 18/11/2026 (Reborn, pacote): a fonte mora em /fonts (regras em
-// src/styles/fonts.css), não mais no Google Fonts; aqui só se adianta o
-// download, para o letreiro não aparecer primeiro na letra reserva.
+// A letra dos títulos do Pôster Poker.
+//
+// 30/11/2026: passou a ser a letra de pixel do site (Pixelify Sans, a mesma dos
+// títulos do CineOracle), no lugar da Limelight art déco de 03/11. Pedido do
+// Bruno: "de uma revisada no design para mantermos o padrão habbo que você vem
+// implementando em diversos modais". A fonte já tem preload no index.html; aqui só
+// se adianta o peso mais gordo dos títulos, para o letreiro não aparecer primeiro
+// na letra reserva. (As regras @font-face moram em src/styles/fonts.css.)
 let requested = false;
 
 export function loadPosterPokerFont() {
   if (requested || typeof document === 'undefined') return;
   requested = true;
-  document.fonts?.load("400 1em 'Limelight'").catch(() => undefined);
+  document.fonts?.load("600 1em 'Pixelify Sans'").catch(() => undefined);
 }

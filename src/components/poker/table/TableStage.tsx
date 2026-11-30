@@ -48,8 +48,6 @@ export interface TableStageProps {
   mode: MatchMode;
   lang: Lang;
   cardStyle: string;
-  deckId?: string | null;
-  tableId?: string | null;
   settings: PokerSettingsLocal;
   reduced: boolean;
   speech: SpeechItem | null;
@@ -127,7 +125,9 @@ const TableStage = forwardRef<ActionBarHandle, TableStageProps>(function TableSt
   const { table, lang, settings, reduced } = p;
   const n = (x: number) => fmt(x, lang);
   const me = seatOf(table, 'human');
-  const looks = pokerCosmetics({ deckId: p.deckId, tableId: p.tableId, mode: p.mode });
+  // 30/11/2026: o verso e o pano vêm do conjunto de cartas dos oráculos em uso
+  // (Clássico, Verão ou Bloody Mary); antes eram itens equipados um a um.
+  const looks = pokerCosmetics({ cardStyle: p.cardStyle, mode: p.mode });
   const velvet = looks.table.kind === 'velvet';
   const hl = (k: string) => (p.highlight === k ? { outline: '3px solid #FFE8A3', outlineOffset: 4, borderRadius: 12 } : undefined);
   const best = table.winningHand?.best5 ?? null;
@@ -194,7 +194,7 @@ const TableStage = forwardRef<ActionBarHandle, TableStageProps>(function TableSt
 
   return (
     <div
-      className={`pk-room ${reduced ? 'pk-reduced' : ''} ${settings.bigCards ? 'pk-big-cards' : ''} ${p.cast ? 'pk-casting' : ''}`}
+      className={`pk-room pk-set-${looks.set} ${reduced ? 'pk-reduced' : ''} ${settings.bigCards ? 'pk-big-cards' : ''} ${p.cast ? 'pk-casting' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={t('poker.table.aria')}
@@ -242,6 +242,8 @@ const TableStage = forwardRef<ActionBarHandle, TableStageProps>(function TableSt
         {/* A mesa: couro, friso e o pano (feltro, veludo ou o equipado). */}
         <div className="pk-rail" aria-hidden onClick={p.onSkipAnim}>
           <div className="pk-felt" style={looks.table.felt}>
+            {/* o que o conjunto deixa em cima do pano: sangue (Bloody Mary), estrela-do-mar (Verão) */}
+            {looks.table.decor && <div className="pk-felt-decor" style={looks.table.decor} />}
             <div className={`pk-lamp ${table.seats.some((s) => s.status === 'allIn') ? 'is-hot' : ''}`} />
           </div>
         </div>

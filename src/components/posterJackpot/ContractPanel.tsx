@@ -12,8 +12,7 @@ import WaxSeal from './WaxSeal';
 import { JACKPOT_TOAST_STYLE } from './jackpotToast';
 import { PAPER, MIST, FOCUS_RING } from '../../lib/oracleTheme';
 import { cardArt } from '../../lib/poker/client/cosmetics';
-import { useAuth } from '../../lib/auth';
-import { supabase } from '../../lib/supabase';
+import { useMyProfile } from '../../lib/data';
 import {
   EFFECT_META,
   RARITY_META,
@@ -68,34 +67,11 @@ const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve,
 // Efeitos que entram num contrato, na ordem da roleta (holo, negativo, ultra).
 const FX: Exclude<PosterEffect, 'none' | 'gold'>[] = ['holo', 'negative', 'ultra_red'];
 
-// O estilo de carta da pessoa (profiles.card_style), lido uma vez por visita:
-// a aba abre e fecha muitas vezes e a carta da Cobra não precisa piscar.
-let cardStyleCache: { userId: string; style: string } | null = null;
-const useCardStyle = (userId: string | null | undefined): string => {
-  const [style, setStyle] = useState(() => (cardStyleCache && cardStyleCache.userId === userId ? cardStyleCache.style : 'default'));
-  useEffect(() => {
-    if (!userId) return;
-    if (cardStyleCache?.userId === userId) {
-      setStyle(cardStyleCache.style);
-      return;
-    }
-    let alive = true;
-    supabase
-      .from('profiles')
-      .select('card_style')
-      .eq('id', userId)
-      .maybeSingle()
-      .then(({ data }) => {
-        const value = (data as { card_style?: string | null } | null)?.card_style || 'default';
-        cardStyleCache = { userId, style: value };
-        if (alive) setStyle(value);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [userId]);
-  return style;
-};
+// O conjunto de cartas da pessoa (profiles.card_style). 30/11/2026: vem da
+// leitura única do próprio perfil (lib/data), a mesma da home; antes esta aba
+// guardava o valor por conta própria, e a troca de conjunto feita na Coleção
+// do pôquer só aparecia aqui depois de recarregar.
+const useCardStyle = (): string => useMyProfile().data?.card_style || 'default';
 
 // A divisão entre os efeitos entregues, em % inteiros que somam 100 (maiores
 // restos): 2 holográficos e 1 negativo = 67% e 33%.
@@ -524,8 +500,7 @@ const ContractPanel: React.FC<{
   const { t, i18n } = useTranslation();
   const isPt = i18n.language.startsWith('pt');
   const reduceMotion = !!useReducedMotion();
-  const { session } = useAuth();
-  const cardStyle = useCardStyle(session?.user?.id);
+  const cardStyle = useCardStyle();
   // O degrau que a pessoa escolheu (null = ainda não escolheu: vale o
   // degrau inicial, calculado logo abaixo).
   const [chosenTier, setChosenTier] = useState<ContractRarity | null>(null);

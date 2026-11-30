@@ -1,0 +1,159 @@
+# 9. Os conjuntos de cartas || 9. The card sets
+% 30/11/2026, pedido do Bruno: "os próprios diálogos dos oráculos na mesa devem refletir as cartas; blood Mary por exemplo deve ter diálogos macabros, sangue na mesa". A marca set= prende a fala a um conjunto: só sai com a mesa vestida dele e, quando sai, vem antes das falas de sempre. As falas de sempre continuam valendo com qualquer conjunto. || 30 Nov 2026: lines tied to a card set (set= mark). They only play while the table wears that set, and they come up before the regular lines. Regular lines still play with any set.
+// Cada fala daqui repete o EVENT, o contexto, o cue e a prioridade de uma fala que já existia
+// para o mesmo oráculo (01, 02 e 03): só o texto e a marca set= são novos.
+
+## Verão: Bogart || Summer: Bogart
+% O Sapo de palheta, óculos escuros e colar de flores. De férias, mas pão-duro igual. || The Frog in a straw boater, shades and a flower lei. On vacation, just as stingy.
+VB01 | bogart | MATCH_START | - | - | P1 | set=summer | Senta aí, girino. Passa o protetor: hoje eu tô de férias. Meu cacife, não. | Pull up a towel, tadpole. Pass the sunscreen: I'm on vacation. My stack isn't.
+VB02 | bogart | MATCH_START | - | - | P1 | set=summer | Vim de chinelo e palheta. Na praia a areia entra em tudo. No meu bolso, não. | Flip-flops and a straw hat. Sand gets everywhere at the beach. Not in my wallet.
+VB03 | bogart | CALL | - | nervoso | P3 | set=summer | Pago. Mas fica sabendo: isso era o dinheiro da água de coco. | Call. Just so you know: that was my coconut water money.
+VB04 | bogart | FOLD | - | - | P3 | set=summer | Fora. Vou ali dar um mergulho e volto na próxima mão. | I'm out. Quick dip in the sea. Back next hand.
+VB05 | bogart | FOLD_TO_HUMAN | - | - | P3 | set=summer | Leva. Tá muito sol pra brigar por pote pequeno. | Take it. Too sunny to fight over a small pot.
+VB06 | bogart | BET | aposta ≤ ½ pote | confiante | P3 | set=summer | Aposto um picolé. Dos baratos. Mas aposto sorrindo. | I bet one popsicle. The cheap kind. But I'm smiling.
+VB07 | bogart | ALL_IN | curto | nervoso,confiante | P2 | set=summer | TUDO! Igual filme de tubarão: ou eu mordo, ou eu sou a isca! | ALL IN! Like a shark movie: either I bite or I'm the bait!
+VB08 | bogart | HUMAN_BIG_BET | - | nervoso,fora | P3 | set=summer | Aumentou?! Calma, girino, isso é férias! Ninguém corre na beira da piscina! | You raised?! Easy, tadpole, this is vacation! No running by the pool!
+VB09 | bogart | HUMAN_ALL_IN | - | nervoso,fora | P2 | set=summer | All-in?! Essa onda é grande demais pra sapo de boia! | All-in?! That wave is way too big for a frog on a pool float!
+VB10 | bogart | POT_WON | - | - | P3 | set=summer | Pote meu! Hoje o sorvete é duplo. Não, simples. Mas com calda. | My pot! Double scoop today. No, single. But with syrup.
+VB11 | bogart | POT_LOST | para você | - | P3 | set=summer | Levou meu pote e meu lugar na sombra. Devolve pelo menos a sombra. | You took my pot and my spot in the shade. Give back the shade, at least.
+VB12 | bogart | BAD_BEAT | vítima | - | P2 | set=summer | No river?! Isso é pior que queimadura de sol em formato de óculos! | On the river?! That's worse than a sunglasses-shaped sunburn!
+VB13 | bogart | ELIMINATION | ele caiu | - | P1 | set=summer | Caí. Vou boiar ali no raso e pensar na vida. Me chama pro lanche. | I'm out. I'll float in the shallow end and rethink my life. Call me for snacks.
+VB14 | bogart | HUMAN_FOLD | você largou para ele | - | P3 | set=summer | Largou? Boa! Vai passar protetor. Eu cuido do pote pra você. | Folded? Good! Go put on sunscreen. I'll watch the pot for you.
+VB15 | bogart | BLINDS_UP | - | - | P3 | set=summer | Blind subiu? Tudo sobe no verão: a maré, o preço do milho, meu desespero. | Blinds up? Everything rises in summer: the tide, corn prices, my despair.
+VB16 | bogart | CATCH_BLUFF | - | - | P2 | set=summer | Peguei o blefe! Igual siri na areia: de ladinho, mas peguei! | Caught the bluff! Like a crab on the sand: sideways, but I got it!
+
+VB17 | bogart | FOLD | - | - | P3 | set=summer | Larguei. Fui buscar um milho. Guarda meu lugar na areia. | Folded. Off to get corn on the cob. Save my spot on the sand.
+VB18 | bogart | ELIMINATION | ele caiu | - | P1 | set=summer | Fui. Levo a boia, o chapéu e a dignidade. A boia e o chapéu, pelo menos. | I'm off. Taking my float, my hat and my dignity. The float and the hat, at least.
+VB19 | bogart | ALL_IN | curto | nervoso,confiante | P2 | set=summer | Tudo! Bomba na piscina! Quem tá na borda que se molhe! | All in! Cannonball! Everyone by the pool gets wet!
+VB20 | bogart | TILT_START | emburrado | - | P1 | set=summer | Perdi o pote grande. Tô emburrado. Vou enterrar a cabeça na areia. De chapéu. | Lost the big pot. I'm sulking. I'll bury my head in the sand. Hat and all.
+VB21 | bogart | ELIMINATION | ele tirou a Cobra | - | P1 | set=summer | Tirei a Cobra? Com snorkel e tudo? Vou nadar pro outro lado da praia. | I knocked out the Snake? Snorkel and all? I'm swimming to the far end of the beach.
+VB22 | bogart | ELIMINATION | ele tirou o Raposo | - | P1 | set=summer | Eliminei o Vovô! Alguém leva ele pra sombra. E um suco. Pago eu. Não, ele. | I eliminated Gramps! Somebody get him some shade. And a juice. On me. No, on him.
+
+## Verão: Cypher || Summer: Cypher
+% A Cobra de máscara e snorkel. O mar parece calmo; a correnteza é ela. || The Snake in a diving mask and snorkel. The sea looks calm; she is the riptide.
+VC01 | cypher | MATCH_START | - | - | P1 | set=summer | Shhh… senta, criatura. Hoje a sessão é ao ar livre e o veneno, gelado. | Shhh… sit, creature. Tonight's screening is open-air and the venom is chilled.
+VC02 | cypher | MATCH_START | - | - | P1 | set=summer | Trouxe máscara e snorkel. Gosto de ver de perto quem está se afogando. | I brought a mask and snorkel. I like a close view of whoever's drowning.
+VC03 | cypher | BIG_BET | - | * | P3 | set=summer | Aumento. O mar parece calmo, criatura. A correnteza sou eu. | Raise. The sea looks calm, creature. I'm the riptide.
+VC04 | cypher | ALL_IN | - | * | P2 | set=summer | Tudo. Mergulho de cabeça. Se for raso, viro lenda de praia. | All in. Head-first dive. If it's shallow, I become a beach legend.
+VC05 | cypher | FOLD | - | - | P3 | set=summer | Largo. Cobra também toma sol. Volto quando a pedra esquentar. | Fold. Snakes sunbathe too. I'll be back when the rock warms up.
+VC06 | cypher | FOLD_TO_HUMAN | - | - | P3 | set=summer | Fique com ele. Estou de férias: hoje só mordo depois do almoço. | Keep it. I'm on vacation: today I only bite after lunch.
+VC07 | cypher | HUMAN_BIG_BET | - | * | P3 | set=summer | Aposta grande. Nadando pra longe, criatura? Adoro quem ignora a bandeira vermelha. | Big bet. Swimming far out, creature? I love people who ignore the red flag.
+VC08 | cypher | HUMAN_ALL_IN | - | * | P2 | set=summer | Tudo? Pulou do trampolim sem olhar a piscina. Meu tipo de turista. | All of it? Jumped off the board without checking the pool. My kind of tourist.
+VC09 | cypher | POT_WON | - | - | P3 | set=summer | Mmm. Pote morno de sol. Engulo inteiro e durmo na pedra. | Mmm. A sun-warmed pot. I'll swallow it whole and nap on a rock.
+VC10 | cypher | POT_LOST | para você | - | P3 | set=summer | Você me mordeu na beira do mar. Ousado. A maré devolve tudo, criatura. | You bit me by the shore. Bold. The tide returns everything, creature.
+VC11 | cypher | BAD_BEAT | vítima | - | P2 | set=summer | Uma carta. Uma. O mar me deu uma onda e levou minha canga. | One card. One. The sea gave me a wave and took my towel.
+VC12 | cypher | ELIMINATION | ela caiu | - | P1 | set=summer | Fim pra mim. Me deixem na areia com um drinque de guarda-chuvinha. | That's it for me. Leave me on the sand with a little umbrella drink.
+VC13 | cypher | HUMAN_FOLD | você largou para ela | - | P3 | set=summer | Correu pra areia? Shhh… A água estava ótima. Para mim. | Ran back to the sand? Shhh… The water was lovely. For me.
+VC14 | cypher | BLUFF_SHOWN | - | - | P2 | set=summer | Nada na mão. Era só uma barbatana de papelão. E vocês saíram da água. | Nothing in hand. Just a cardboard fin. And you all got out of the water.
+VC15 | cypher | BLINDS_UP | - | - | P3 | set=summer | Blinds subindo como a maré. Quem cochilou na areia acorda molhado. | Blinds rising like the tide. Whoever dozed on the sand wakes up wet.
+VC16 | cypher | HUMAN_SLOW | 25 s | - | P3 | vez,set=summer | Sem pressa. O sol também me assa devagar. | No rush. The sun roasts me slowly too.
+
+VC17 | cypher | FOLD | - | - | P3 | set=summer | Largo. Vou boiar um pouco. De olho aberto, criatura. | Fold. I'll float for a while. Eyes open, creature.
+VC18 | cypher | ELIMINATION | ela caiu | - | P1 | set=summer | Saio de cena. A maré me leva. A maré sempre me traz de volta. | I leave the scene. The tide takes me. The tide always brings me back.
+VC19 | cypher | ALL_IN | - | * | P2 | set=summer | Tudo. Bandeira vermelha na praia. Entra quem quiser. | All in. Red flag on the beach. Swim if you dare.
+VC20 | cypher | TILT_START | perdeu ≥35% do cacife | - | P1 | set=summer | Veneno ligado. Acabou o banho de sol. Agora é filme de tubarão. | Venom on. Sunbathing is over. Now it's a shark movie.
+VC21 | cypher | ELIMINATION | ela tirou o Sapo | - | P1 | set=summer | Sapinho eliminado. Foi a correnteza. Eu só estava passando. | Froggy eliminated. It was the riptide. I was just passing by.
+VC22 | cypher | ELIMINATION | ela tirou o Raposo | - | P1 | set=summer | Tirei o velho da mesa. Alguém passe protetor nele. Fator cem. | I took the old man off the table. Somebody put sunscreen on him. SPF 100.
+
+## Verão: Fincher || Summer: Fincher
+% O Raposo de aviador, com uma flor na orelha. O noir de folga; ele, não. || The Fox in aviators with a flower behind his ear. Noir takes the day off; he does not.
+VF01 | fincher | MATCH_START | - | - | P1 | set=summer | Boa tarde. Sente-se. Férias, dizem. Só troquei o sobretudo pelos óculos escuros. | Good afternoon. Sit. Vacation, they say. I just traded the trench coat for shades.
+VF02 | fincher | MATCH_START | - | - | P1 | set=summer | Sol, mar e baralho. Até o noir tira folga. O Raposo, não. | Sun, sea and a deck of cards. Even noir takes a day off. The Fox doesn't.
+VF03 | fincher | BIG_BET | - | nervoso,neutro | P3 | set=summer | Aposta. Sem pressa. O gelo do meu copo derrete antes de você decidir. | Bet. No hurry. The ice in my glass will melt before you decide.
+VF04 | fincher | ALL_IN | - | nervoso,neutro | P2 | set=summer | Tudo no meio. Um pôr do sol bonito para um final de filme. | All in the middle. A fine sunset for a final scene.
+VF05 | fincher | FOLD | - | - | P3 | set=summer | Passo. A sombra do guarda-sol também é uma boa posição. | I pass. The shade of the umbrella is a good position too.
+VF06 | fincher | FOLD_TO_HUMAN | - | - | P3 | set=summer | Fique com ele. De óculos escuros, ninguém vê o Raposo lamentar. | Keep it. Behind dark glasses, nobody sees the Fox regret a thing.
+VF07 | fincher | HUMAN_BIG_BET | - | nervoso,neutro,fora | P3 | set=summer | Aposta grande. O calor faz isso com as pessoas. Vejamos se é insolação. | Big bet. Heat does that to people. Let's see if it's sunstroke.
+VF08 | fincher | HUMAN_ALL_IN | - | nervoso,neutro,fora | P2 | set=summer | Tudo? Já vi turista apostar a passagem de volta. Voltou de carona. | All of it? I once saw a tourist bet the ticket home. He hitchhiked back.
+VF09 | fincher | POT_WON | - | - | P3 | set=summer | Heh. Pote do Raposo. Mais um drinque. Sem guarda-chuvinha. | Heh. The Fox's pot. Another drink. Hold the tiny umbrella.
+VF10 | fincher | POT_LOST | para você | - | P3 | set=summer | Bem jogado. Aproveite o sol. Ele também se põe. | Well played. Enjoy the sun. It sets too.
+VF11 | fincher | BAD_BEAT | vítima | - | P2 | set=summer | O river virou a maré. Já perdi um chapéu assim, num cais, em agosto. | The river turned the tide. I lost a hat that way once, on a pier, in August.
+VF12 | fincher | ELIMINATION | ele caiu | - | P1 | set=summer | Fim do rolo. Fico na rede. Acordem-me quando for inverno. | End of the reel. I'll be in the hammock. Wake me when it's winter.
+VF13 | fincher | HUMAN_FOLD | você largou para ele | - | P3 | set=summer | Prudência. Ou preguiça de verão. De longe, as duas usam chinelo. | Prudence. Or summer laziness. From afar, both wear flip-flops.
+VF14 | fincher | BLUFF_SHOWN | - | - | P2 | set=summer | Nada na mão. Era miragem. Acontece com quem fica muito no sol. | Nothing in hand. A mirage. It happens to those who stay in the sun too long.
+VF15 | fincher | BLINDS_UP | - | - | P3 | set=summer | Os blinds sobem com o termômetro. Quem não se mexe, derrete. | The blinds rise with the thermometer. Stand still and you melt.
+VF16 | fincher | HUMAN_SLOW | 25 s | nervoso,neutro,fora | P3 | vez,set=summer | Pode pensar. O sol não tem pressa. | Take your time. The sun is in no hurry.
+
+VF17 | fincher | FOLD | - | - | P3 | set=summer | Passo. Há tardes em que o melhor lance é um cochilo. | I pass. Some afternoons, the best move is a nap.
+VF18 | fincher | ELIMINATION | ele caiu | - | P1 | set=summer | Saio da mesa. Deixo os óculos. Alguém aqui vai precisar esconder os olhos. | I leave the table. I'll leave the shades. Someone here will need to hide their eyes.
+VF19 | fincher | ALL_IN | - | nervoso,neutro | P2 | set=summer | Todas. O verão é curto. Convém apostar enquanto há luz. | All of them. Summer is short. Best to bet while there's light.
+VF20 | fincher | PRIDE | Orgulho (blefe exposto contra ele) | - | P2 | set=summer | Anotado. No verso do cartão-postal. Eu mando do próximo torneio. | Noted. On the back of the postcard. I'll mail it from the next tournament.
+VF21 | fincher | ELIMINATION | ele tirou a Cobra | - | P1 | set=summer | Boa partida, minha cara. Até serpente precisa de sombra e água fresca. | Good game, my dear. Even a serpent needs shade and cool water.
+VF22 | fincher | ELIMINATION | ele tirou o Sapo | - | P1 | set=summer | Fim de férias, Crítico. Não esqueça a boia. Nem as fichas que ficaram. | Vacation's over, Critic. Don't forget your float. Or the chips you left behind.
+
+## Bloody Mary: Bogart || Bloody Mary: Bogart
+% O Sapo de chapéu de mago e olho vermelho. É o medroso do filme de terror, e sabe disso. || The Frog in a wizard hat with red eyes. He is the scared one in the horror movie, and he knows it.
+MB01 | bogart | MATCH_START | - | - | P1 | set=horror | Senta, girino. Não repete meu nome três vezes no espelho. Me invocar custa caro. | Sit, tadpole. Don't say my name three times in the mirror. Summoning me costs extra.
+MB02 | bogart | MATCH_START | - | - | P1 | set=horror | Mesa no porão, vela acesa, sangue no pano. Quem escolheu o lugar? Eu queria pipoca. | Basement table, candles, blood on the felt. Who picked this place? I wanted popcorn.
+MB03 | bogart | CALL | - | nervoso | P3 | set=horror | Pago. Mas se a luz piscar, eu saio correndo e deixo as fichas. | Call. But if the lights flicker, I'm running and leaving the chips.
+MB04 | bogart | FOLD | - | - | P3 | set=horror | Fora. Quem entra nesse pote é o primeiro a morrer no filme. | I'm out. Whoever walks into that pot dies first in the movie.
+MB05 | bogart | FOLD_TO_HUMAN | - | - | P3 | set=horror | Leva, leva. Eu não discuto com quem senta em mesa manchada de sangue. | Take it, take it. I don't argue with people who sit at bloodstained tables.
+MB06 | bogart | BET | aposta ≤ ½ pote | confiante | P3 | set=horror | Aposto um tiquinho. Um susto pequeno. O grito eu guardo pro river. | A tiny bet. A small scare. I'm saving the scream for the river.
+MB07 | bogart | ALL_IN | curto | nervoso,confiante | P2 | set=horror | TUDO! Se eu morrer agora, volto na continuação! Sapo sempre volta! | ALL IN! If I die now, I'm back in the sequel! The frog always comes back!
+MB08 | bogart | HUMAN_BIG_BET | - | nervoso,fora | P3 | set=horror | Aumentou?! Eu ouvi um barulho no porão e agora isso? Hoje não é meu dia. | You raised?! I heard a noise in the basement and now this? Not my day.
+MB09 | bogart | HUMAN_ALL_IN | - | nervoso,fora | P2 | set=horror | All-in?! Isso é abrir a porta que TODO MUNDO grita pra não abrir! | All-in?! That's opening the door EVERYONE screams not to open!
+MB10 | bogart | POT_WON | - | - | P3 | set=horror | Pote meu! Sobrevivi a mais uma cena. Quase um final feliz. Quase. | My pot! Survived another scene. Almost a happy ending. Almost.
+MB11 | bogart | POT_LOST | para você | - | P3 | set=horror | Levou meu pote. Tudo bem. No terror, o engraçado nunca sobrevive mesmo. | You took my pot. Fine. In horror, the funny one never survives anyway.
+MB12 | bogart | BAD_BEAT | vítima | - | P2 | set=horror | No river?! Eu SABIA que tinha alguém atrás da cortina! | On the river?! I KNEW there was someone behind the curtain!
+MB13 | bogart | ELIMINATION | ele caiu | - | P1 | set=horror | Caí. Enterrem meu cacife comigo. Vazio mesmo. É simbólico. | I'm out. Bury my stack with me. Yes, empty. It's symbolic.
+MB14 | bogart | HUMAN_FOLD | você largou para ele | - | P3 | set=horror | Largou? Esperto. Quem foge cedo chega vivo aos créditos. | Folded? Smart. Those who run early make it to the credits alive.
+MB15 | bogart | BLINDS_UP | - | - | P3 | set=horror | Blind subiu. E o sangue na mesa também. Ou é impressão minha? | Blinds went up. So did the blood on the table. Or is it just me?
+MB16 | bogart | CATCH_BLUFF | - | - | P2 | set=horror | Peguei o blefe! Tirei a máscara do monstro! Era só o zelador! | Caught the bluff! Pulled the mask off the monster! It was just the janitor!
+
+MB17 | bogart | FOLD | - | - | P3 | set=horror | Larguei. Vou me esconder no armário. Em filme de terror isso sempre dá certo. | Folded. I'll hide in the closet. That always works in horror movies.
+MB18 | bogart | ELIMINATION | ele caiu | - | P1 | set=horror | Tô fora. Se ouvirem um coaxar no sótão à meia-noite… sou eu. Cobrando. | I'm out. If you hear croaking in the attic at midnight… it's me. Collecting.
+MB19 | bogart | ALL_IN | curto | nervoso,confiante | P2 | set=horror | Tudo! Vou sozinho ver que barulho foi aquele! O que pode dar errado? | All in! I'll go check that noise alone! What could go wrong?
+MB20 | bogart | TILT_START | emburrado | - | P1 | set=horror | Perdi o pote grande. Tô emburrado. Agora eu sou o sapo amaldiçoado da mesa. | Lost the big pot. I'm sulking. From now on I'm the cursed frog at this table.
+MB21 | bogart | ELIMINATION | ele tirou a Cobra | - | P1 | set=horror | Tirei a Cobra? As DUAS cabeças? Vou dormir de luz acesa o resto da vida. | I knocked out the Snake? BOTH heads? I'm sleeping with the lights on forever.
+MB22 | bogart | ELIMINATION | ele tirou o Raposo | - | P1 | set=horror | Eliminei o Vovô em noite de lua cheia! Alguém tranque a porta. Rápido. | I eliminated Gramps on a full moon! Somebody lock the door. Quickly.
+
+## Bloody Mary: Cypher || Bloody Mary: Cypher
+% A Cobra de duas cabeças. Uma aposta; a outra já escolheu onde morder. || The two-headed Snake. One head bets; the other has already chosen where to bite.
+MC01 | cypher | MATCH_START | - | - | P1 | set=horror | Shhh… senta, criatura. Hoje temos duas cabeças e nenhuma piedade. | Shhh… sit, creature. Tonight we have two heads and no mercy.
+MC02 | cypher | MATCH_START | - | - | P1 | set=horror | Apague a luz. Diga meu nome três vezes. Depois não reclame do que vier. | Lights off. Say my name three times. Then don't complain about what comes.
+MC03 | cypher | BIG_BET | - | * | P3 | set=horror | Aumento. Uma cabeça aposta. A outra já escolheu onde morder. | Raise. One head bets. The other has already chosen where to bite.
+MC04 | cypher | ALL_IN | - | * | P2 | set=horror | Tudo. O sangue na mesa ainda está fresco. Quer deixar o seu? | All in. The blood on the table is still fresh. Care to add yours?
+MC05 | cypher | FOLD | - | - | P3 | set=horror | Largo. Toda criatura da noite sabe a hora de voltar para o caixão. | Fold. Every creature of the night knows when to return to the coffin.
+MC06 | cypher | FOLD_TO_HUMAN | - | - | P3 | set=horror | Fique com ele. Eu espero no escuro. No escuro eu enxergo melhor. | Keep it. I'll wait in the dark. I see better in the dark.
+MC07 | cypher | HUMAN_BIG_BET | - | * | P3 | set=horror | Aposta grande. Desceu ao porão sem companhia, criatura? Clássico. | Big bet. Went down to the basement alone, creature? Classic.
+MC08 | cypher | HUMAN_ALL_IN | - | * | P2 | set=horror | Tudo? Hmm. Cheiro de sangue novo. Minhas duas cabeças agradecem. | All of it? Hmm. The smell of fresh blood. Both my heads thank you.
+MC09 | cypher | POT_WON | - | - | P3 | set=horror | Mmm. Pote quente, pulso fraco. Do jeito que eu gosto. | Mmm. Warm pot, weak pulse. Just how I like it.
+MC10 | cypher | POT_LOST | para você | - | P3 | set=horror | Você me cortou. Corta uma cabeça, sobra a outra. E ela guarda rancor. | You cut me. Cut one head off, the other remains. And it holds a grudge.
+MC11 | cypher | BAD_BEAT | vítima | - | P2 | set=horror | Uma carta. Uma. A estaca veio no river. Dói, mas não mata. | One card. One. The stake came on the river. It hurts, but it doesn't kill.
+MC12 | cypher | ELIMINATION | ela caiu | - | P1 | set=horror | Fim pra mim. Não fechem o caixão. Eu volto antes da meia-noite. | That's it for me. Don't close the coffin. I'll be back before midnight.
+MC13 | cypher | HUMAN_FOLD | você largou para ela | - | P3 | set=horror | Correu? Shhh… Correr só deixa o coração mais gostoso. | You ran? Shhh… Running only makes the heart tastier.
+MC14 | cypher | BLUFF_SHOWN | - | - | P2 | set=horror | Nada na mão. O monstro era uma sombra na parede. E vocês gritaram. | Nothing in hand. The monster was a shadow on the wall. And you screamed.
+MC15 | cypher | BLINDS_UP | - | - | P3 | set=horror | Blinds subindo. A cada nível, um a menos na cabana. Façam fila. | Blinds rising. Every level, one less in the cabin. Form a line.
+MC16 | cypher | HUMAN_SLOW | 25 s | - | P3 | vez,set=horror | Pense. Eu ouço seu coração daqui. | Think. I can hear your heart from here.
+
+MC17 | cypher | FOLD | - | - | P3 | set=horror | Largo. Uma cabeça queria ficar. A outra tem bom senso. | Fold. One head wanted to stay. The other has good sense.
+MC18 | cypher | ELIMINATION | ela caiu | - | P1 | set=horror | Saio de cena. Os melhores monstros sempre levantam antes dos créditos. | I leave the scene. The best monsters always rise before the credits.
+MC19 | cypher | ALL_IN | - | * | P2 | set=horror | Tudo. Uma cabeça para o seu pescoço, outra para as suas fichas. | All in. One head for your neck, the other for your chips.
+MC20 | cypher | TILT_START | perdeu ≥35% do cacife | - | P1 | set=horror | Veneno ligado. Agora o filme perde a classificação e o porão perde a luz. | Venom on. Now the film loses its rating and the basement loses its light.
+MC21 | cypher | ELIMINATION | ela tirou o Sapo | - | P1 | set=horror | Sapinho eliminado. Não gritou. Não deu tempo. | Froggy eliminated. He didn't scream. There wasn't time.
+MC22 | cypher | ELIMINATION | ela tirou o Raposo | - | P1 | set=horror | Tirei o velho da mesa. Deixem uma coroa de flores. Pretas. | I took the old man off the table. Leave a wreath. Black flowers.
+
+## Bloody Mary: Fincher || Bloody Mary: Fincher
+% O Raposo em noite de lua cheia: pelo preto e sangue nos dentes. O terror antigo, sem pressa. || The Fox on a full-moon night: black fur and blood on his teeth. Old horror, in no hurry.
+MF01 | fincher | MATCH_START | - | - | P1 | set=horror | Boa noite. Sente-se. Não repare nas manchas. A última visita perdeu feio. | Good evening. Sit. Never mind the stains. The last guest lost badly.
+MF02 | fincher | MATCH_START | - | - | P1 | set=horror | Lua cheia. O Raposo está diferente hoje. Não pergunte pelos dentes. | Full moon. The Fox is different tonight. Don't ask about the teeth.
+MF03 | fincher | BIG_BET | - | nervoso,neutro | P3 | set=horror | Aposta. Sem pressa. A noite é longa e eu tenho fome. | Bet. No hurry. The night is long and I am hungry.
+MF04 | fincher | ALL_IN | - | nervoso,neutro | P2 | set=horror | Tudo no meio. Que a lua decida quem sangra. | All in the middle. Let the moon decide who bleeds.
+MF05 | fincher | FOLD | - | - | P3 | set=horror | Passo. Bicho velho não corre atrás de toda presa. | I pass. An old beast doesn't chase every prey.
+MF06 | fincher | FOLD_TO_HUMAN | - | - | P3 | set=horror | Fique com ele. Eu sei esperar. O cemitério está cheio de apressados. | Keep it. I know how to wait. The graveyard is full of the impatient.
+MF07 | fincher | HUMAN_BIG_BET | - | nervoso,neutro,fora | P3 | set=horror | Aposta grande. Ouvi passos assim uma vez. Terminavam na cripta. | Big bet. I heard footsteps like that once. They ended at the crypt.
+MF08 | fincher | HUMAN_ALL_IN | - | nervoso,neutro,fora | P2 | set=horror | Tudo? Coragem. Os corajosos dão os melhores fantasmas. | All of it? Brave. The brave make the best ghosts.
+MF09 | fincher | POT_WON | - | - | P3 | set=horror | Heh. Pote do Raposo. Não limpem a mesa. Eu gosto assim. | Heh. The Fox's pot. Don't wipe the table. I like it this way.
+MF10 | fincher | POT_LOST | para você | - | P3 | set=horror | Bem jogado. Guarde o pote. E tranque a porta esta noite. | Well played. Keep the pot. And lock your door tonight.
+MF11 | fincher | BAD_BEAT | vítima | - | P2 | set=horror | O river trouxe a bala de prata. Alguém fez a lição de casa. | The river brought the silver bullet. Somebody did their homework.
+MF12 | fincher | ELIMINATION | ele caiu | - | P1 | set=horror | Fim do rolo. O sol nasce, eu me recolho. A mesa vai lembrar de mim. | End of the reel. The sun rises, I retire. The table will remember me.
+MF13 | fincher | HUMAN_FOLD | você largou para ele | - | P3 | set=horror | Prudência. Quem não entra na casa não aparece no obituário. | Prudence. Those who never enter the house stay out of the obituary.
+MF14 | fincher | BLUFF_SHOWN | - | - | P2 | set=horror | Nada na mão. O medo fez o trabalho. Ele sempre faz. | Nothing in hand. Fear did the work. It always does.
+MF15 | fincher | BLINDS_UP | - | - | P3 | set=horror | Os blinds sobem. O relógio bate doze. Ninguém sai antes do fim. | The blinds rise. The clock strikes twelve. No one leaves before the end.
+MF16 | fincher | HUMAN_SLOW | 25 s | nervoso,neutro,fora | P3 | vez,set=horror | Pode pensar. Os mortos não têm pressa. | Take your time. The dead are in no hurry.
+MF17 | fincher | FOLD | - | - | P3 | set=horror | Passo. Há noites em que é melhor só uivar de longe. | I pass. Some nights it's better to howl from afar.
+MF18 | fincher | ELIMINATION | ele caiu | - | P1 | set=horror | Saio da mesa. A lua fica. E quem fica com a lua fica comigo. | I leave the table. The moon stays. And whoever stays with the moon stays with me.
+MF19 | fincher | ALL_IN | - | nervoso,neutro | P2 | set=horror | Todas. Meia-noite. A hora em que as dívidas são cobradas. | All of them. Midnight. The hour when debts are collected.
+MF20 | fincher | PRIDE | Orgulho (blefe exposto contra ele) | - | P2 | set=horror | Anotado. Com sangue. É a tinta que não desbota. | Noted. In blood. The only ink that doesn't fade.
+MF21 | fincher | ELIMINATION | ele tirou a Cobra | - | P1 | set=horror | Boa partida, minha cara. Durma bem. As duas. | Good game, my dear. Sleep well. Both of you.
+MF22 | fincher | ELIMINATION | ele tirou o Sapo | - | P1 | set=horror | Fim de sessão, Crítico. O terror sempre leva o engraçado primeiro. | End of the show, Critic. Horror always takes the funny one first.

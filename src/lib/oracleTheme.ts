@@ -189,15 +189,14 @@ export interface OracleCard {
   id: OracleId;
   name: string;
   img: string;     // carta pixel art (creme)
-  altImg: string;  // carta estilo Yu-Gi-Oh
   avatar: string;  // retrato redondo do bicho (sapo, raposa, cobra)
   color: string;   // cor do bicho, usada como informação (nome, brilho)
 }
 
 export const ORACLES: OracleCard[] = [
-  { id: 'bogart', name: 'Bogart', img: '/assets/BOGART.webp', altImg: '/assets/BOGART2.webp', avatar: '/avatar-sapo.webp', color: '#7BC25A' },
-  { id: 'fincher', name: 'Fincher', img: '/assets/FINCHER.webp', altImg: '/assets/FINCHER2.webp', avatar: '/avatar-raposa.webp', color: '#EE7A3E' },
-  { id: 'cypher', name: 'Cypher', img: '/assets/CYPHER.webp', altImg: '/assets/CYPHER2.webp', avatar: '/avatar-cobra.webp', color: '#E2C84A' },
+  { id: 'bogart', name: 'Bogart', img: '/assets/BOGART.webp', avatar: '/avatar-sapo.webp', color: '#7BC25A' },
+  { id: 'fincher', name: 'Fincher', img: '/assets/FINCHER.webp', avatar: '/avatar-raposa.webp', color: '#EE7A3E' },
+  { id: 'cypher', name: 'Cypher', img: '/assets/CYPHER.webp', avatar: '/avatar-cobra.webp', color: '#E2C84A' },
 ];
 
 export const ORACLE_BY_ID: Record<OracleId, OracleCard> = {
@@ -206,12 +205,29 @@ export const ORACLE_BY_ID: Record<OracleId, OracleCard> = {
   cypher: ORACLES[2],
 };
 
-// Estilo de carta escolhido no Personalizar perfil (profiles.card_style):
-// troca o sufixo do arquivo — BOGART.webp, BOGART2.webp (Yu-Gi-Oh!),
-// BOGART3.webp (Horror).
+// O conjunto de cartas dos oráculos (profiles.card_style): troca o sufixo do
+// arquivo — BOGART.webp (Clássico), BOGART4.webp (Verão), BOGART3.webp
+// (Bloody Mary).
+//
+// 30/11/2026, pedido do Bruno: "a versão Yugh-Oh, que deve ser convertida em uma
+// versão 'verão', ou descontraída, onde você lapidará as novas cartas com as
+// características de design equivalentes as originais e a blood Mary". O
+// conjunto Verão ficou no lugar do Yu-Gi-Oh!: no banco o valor continua
+// 'yugioh' (é o que a coluna aceita e o que o aplicativo antigo grava), mas a
+// arte é outra, em arquivo novo (…4.webp, desenhado por
+// scripts/cosmetics/cartas-verao.py); os …2.webp saíram do site. A escolha
+// passou do Personalizar do perfil para a Coleção do Pôster Poker
+// (components/poker/game/CardSets.tsx) e, na mesa, o conjunto muda também o
+// pano, o verso do baralho e as falas (lib/poker/client/cardSets.ts).
 export type OracleCardStyle = 'default' | 'yugioh' | 'horror';
-const CARD_STYLE_SUFFIX: Record<OracleCardStyle, string> = { default: '', yugioh: '2', horror: '3' };
+const CARD_STYLE_SUFFIX: Record<OracleCardStyle, string> = { default: '', yugioh: '4', horror: '3' };
 export const oracleCardImage = (id: OracleId, style: string | null | undefined): string => {
   const suffix = CARD_STYLE_SUFFIX[(style as OracleCardStyle) ?? 'default'] ?? '';
   return `/assets/${id.toUpperCase()}${suffix}.webp`;
+};
+// A mesma carta em miniatura (240 px de largura, ~15 KB): para as vitrines
+// que mostram várias de uma vez (a Coleção do pôquer, a página Premium).
+export const oracleCardThumb = (id: OracleId, style: string | null | undefined): string => {
+  const suffix = CARD_STYLE_SUFFIX[(style as OracleCardStyle) ?? 'default'] ?? '';
+  return `/assets/cartas-mini/${id.toUpperCase()}${suffix}.webp`;
 };

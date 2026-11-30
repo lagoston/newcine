@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Image as ImageIcon, Layout, Crown, Lock, Unlock, Check, User, Film, Type, Palette } from 'lucide-react';
+import { Image as ImageIcon, Layout, Crown, Lock, Unlock, Check, User, Type, Palette } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useDirector } from '../contexts/DirectorContext';
 import { DIRECTOR_REVIEW_PASS } from '../lib/director';
@@ -16,7 +16,6 @@ import { useTranslation } from 'react-i18next';
 import OracleSheet, { SheetFade } from './OracleSheet';
 import { NIGHT, VELVET, PAPER, MIST, PIXEL, FOCUS_RING } from '../lib/oracleTheme';
 import { fetchMyCosmeticUnlocks } from './poker/jackpot/entryApi';
-import PokerCosmeticsSection from './poker/cosmetics/PokerCosmeticsSection';
 
 interface CustomizeModalProps {
   isOpen: boolean;
@@ -24,53 +23,13 @@ interface CustomizeModalProps {
   onSave?: () => void;
 }
 
-type TabType = 'frames' | 'banners' | 'cards' | 'textEffects';
-
-// Estilos das cartas dos oráculos (o que aparece nas recomendações).
-type CardStyle = 'default' | 'yugioh' | 'horror';
-
-interface OracleCardStyle {
-  id: CardStyle;
-  name: string;
-  isPremium: boolean;
-  requiredTag?: string;
-  images: { bogart: string; fincher: string; cypher: string };
-}
-
-const ORACLE_CARDS: Record<CardStyle, OracleCardStyle> = {
-  default: {
-    id: 'default',
-    name: 'Default',
-    isPremium: false,
-    images: {
-      bogart: '/assets/BOGART.webp',
-      fincher: '/assets/FINCHER.webp',
-      cypher: '/assets/CYPHER.webp',
-    },
-  },
-  yugioh: {
-    id: 'yugioh',
-    name: 'Yu-Gi-Oh!',
-    isPremium: true,
-    requiredTag: 'Trailblazer',
-    images: {
-      bogart: '/assets/BOGART2.webp',
-      fincher: '/assets/FINCHER2.webp',
-      cypher: '/assets/CYPHER2.webp',
-    },
-  },
-  horror: {
-    id: 'horror',
-    name: 'Horror',
-    isPremium: true,
-    requiredTag: 'Bloody Mary',
-    images: {
-      bogart: '/assets/BOGART3.webp',
-      fincher: '/assets/FINCHER3.webp',
-      cypher: '/assets/CYPHER3.webp',
-    },
-  },
-};
+// 30/11/2026: a aba "Cards" saiu. Pedido do Bruno: "As cartas dos oráculos
+// 'trailbalzer' e 'blood Mary' [...] devem vir para o poker também, saindo do
+// customize no profile", e "Vamos remover do perfil do usuário em customizações
+// o versos de cartas e mesas de poker". A escolha do conjunto de cartas mora
+// agora na Coleção do Pôster Poker (components/poker/game/CardSets.tsx); a
+// regra de quem pode usar é a mesma, no banco (set_user_cosmetic).
+type TabType = 'frames' | 'banners' | 'textEffects';
 
 // Resultado do RPC set_user_cosmetic (o servidor valida se o item foi
 // realmente desbloqueado antes de gravar).
@@ -102,10 +61,10 @@ interface UnlockTagInfo {
 }
 
 // Busca info de desbloqueio de uma tag de forma unificada — frames e
-// banners referenciam THEME_TAGS pelo id, cards referenciam
-// PROGRESSION_TAGS pelo próprio nome (ex.: 'Bloody Mary'); essa função
-// resolve os dois casos numa única chamada, pra todas as 4 categorias
-// mostrarem exatamente o mesmo formato (emoji + nome + progresso).
+// banners referenciam THEME_TAGS pelo id; os efeitos de texto,
+// PROGRESSION_TAGS pelo próprio nome; essa função resolve os dois casos
+// numa única chamada, pra todas as categorias mostrarem exatamente o
+// mesmo formato (emoji + nome + progresso).
 const getUnlockTagInfo = (requiredTagName: string | null | undefined): UnlockTagInfo | null => {
   if (!requiredTagName) return null;
   const themeTag = THEME_TAGS.find((tag) => tag.id === requiredTagName || tag.name === requiredTagName);
@@ -127,14 +86,12 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   const { isDirector } = useDirector();
   const [activeTab, setActiveTab] = useState<TabType>('frames');
   const [loading, setLoading] = useState(true);
-  // Progresso das tags que desbloqueiam itens (a carta Horror exige a tag
-  // Bloody Mary, a Yu-Gi-Oh! exige Trailblazer, a moldura Matrix exige
-  // Red-Pill Adept…). O resto do
-  // sistema de tags mora no modal "Tags", aberto direto do Perfil.
+  // Progresso das tags que desbloqueiam itens (a moldura Matrix exige
+  // Red-Pill Adept…). O resto do sistema de tags mora no modal "Tags",
+  // aberto direto do Perfil.
   const [themeTagProgress, setThemeTagProgress] = useState<Record<string, number>>({});
   const [selectedFrame, setSelectedFrame] = useState<FrameId>('default');
   const [selectedBanner, setSelectedBanner] = useState<BannerId>('default');
-  const [selectedCard, setSelectedCard] = useState<CardStyle>('default');
   const [selectedTextEffect, setSelectedTextEffect] = useState<TextEffectId>('default');
   const [realReviewCount, setRealReviewCount] = useState(0);
   const reviewCount = isDirector ? DIRECTOR_REVIEW_PASS : realReviewCount;
@@ -198,14 +155,13 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('avatar_frame, banner, card_style, text_effect, avatar_url, username')
+        .select('avatar_frame, banner, text_effect, avatar_url, username')
         .eq('id', session?.user?.id)
         .single();
 
       if (error) throw error;
       if (data?.avatar_frame) setSelectedFrame(data.avatar_frame as FrameId);
       if (data?.banner) setSelectedBanner(data.banner as BannerId);
-      if (data?.card_style) setSelectedCard(data.card_style as CardStyle);
       if (data?.text_effect) setSelectedTextEffect(data.text_effect as TextEffectId);
       setUserAvatarUrl(data?.avatar_url || null);
       setUsername(data?.username || '');
@@ -236,7 +192,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   // frontend era a única barreira, contornável via console.
   // set_user_cosmetic valida no servidor se o usuário realmente desbloqueou
   // esse item antes de escrever.
-  const applyCosmetic = async (category: 'frame' | 'banner' | 'card' | 'text_effect', cosmeticId: string, onApplied: () => void, successMessage: string) => {
+  const applyCosmetic = async (category: 'frame' | 'banner' | 'text_effect', cosmeticId: string, onApplied: () => void, successMessage: string) => {
     if (!session?.user?.id || savingKey) return;
     const key = `${category}:${cosmeticId}`;
     setSavingKey(key);
@@ -268,14 +224,12 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
     applyCosmetic('frame', frameId, () => setSelectedFrame(frameId), t('customize.frameUpdated'));
   const handleBannerSelect = (bannerId: BannerId) =>
     applyCosmetic('banner', bannerId, () => setSelectedBanner(bannerId), t('customize.bannerUpdated'));
-  const handleCardSelect = (cardStyle: CardStyle) =>
-    applyCosmetic('card', cardStyle, () => setSelectedCard(cardStyle), t('customize.cardUpdated'));
   const handleTextEffectSelect = (effectId: TextEffectId) =>
     applyCosmetic('text_effect', effectId, () => setSelectedTextEffect(effectId), t('customize.textEffectUpdated'));
 
   // Progresso das tags que liberam itens: temáticas pelo id (molduras e
-  // banners, ex.: 'red-pill-adept') e básicas pelo nome (carta Horror =
-  // 'Bloody Mary'). Mesmo cálculo do modal de Tags (lib/tagProgress.ts).
+  // banners, ex.: 'red-pill-adept') e básicas pelo nome. Mesmo cálculo do
+  // modal de Tags (lib/tagProgress.ts).
   const fetchThemeTagProgress = async () => {
     if (!session?.user?.id) return;
     try {
@@ -511,55 +465,6 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
     );
   };
 
-  // ---- Cartas dos oráculos ----
-  const renderCardContent = () => (
-    <>
-      <p className="mb-4 text-sm" style={{ color: MIST }}>
-        {t('customize.cards.oracleCards')}
-      </p>
-      <ul className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {unlockedFirst(Object.values(ORACLE_CARDS), (card) => lockState(card).isLocked).map((card) => {
-          const state = lockState(card);
-          const selected = selectedCard === card.id;
-          const busy = savingKey === `card:${card.id}`;
-          const isLockedNow = state.isLocked;
-          return (
-            <li key={card.id}>
-              <button
-                onClick={() => !state.isLocked && !selected && handleCardSelect(card.id)}
-                aria-disabled={state.isLocked || undefined}
-                aria-pressed={selected}
-                aria-busy={busy || undefined}
-                aria-label={ariaLabelFor(card.name, selected, state.isLocked, state.isPremiumLocked)}
-                className={`${tileClass(selected, state.isLocked)} flex-col items-stretch justify-start gap-3 p-3 pb-3.5 h-full`}
-                style={tileStyle(selected, state.isLocked)}
-              >
-                <span className={`grid grid-cols-3 gap-2 ${state.isLocked ? 'opacity-50 saturate-50' : ''} ${busy ? 'animate-pulse' : ''}`}>
-                  {(['bogart', 'fincher', 'cypher'] as const).map((oracle) => (
-                    <span key={oracle} className="block aspect-[2/3] rounded-lg overflow-hidden shadow-lg" style={{ background: NIGHT }}>
-                      <img src={card.images[oracle]} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                    </span>
-                  ))}
-                </span>
-                <span className="px-1 text-[13px] font-medium truncate" style={{ color: PAPER }}>
-                  {card.name}
-                </span>
-                {!state.isPremiumLocked && state.unlockInfo && (
-                  <span className="px-1">{unlockStrip(state.unlockInfo, state.progress, state.required, state.tagMet)}</span>
-                )}
-                {selected && !isLockedNow && selectedBadge}
-                {state.isLocked && <span className="absolute top-4 right-4 z-20">{state.isPremiumLocked ? premiumChip : lockChip}</span>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {/* O Grande Blefe (03/11/2026): verso do baralho e feltro da mesa.
-          Só aparece com o pôquer aberto para a conta. */}
-      <PokerCosmeticsSection open={isOpen} />
-    </>
-  );
-
   // ---- Efeitos de texto ----
   // Diferente de frames/banners/cards, aqui cada efeito exige Premium E a
   // sua própria tag de resenha (Typewriter/Scribbler, Technicolor/
@@ -664,7 +569,6 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   const tabs: { id: TabType; label: string; icon: typeof ImageIcon }[] = [
     { id: 'frames', label: t('customize.tabs.avatars'), icon: ImageIcon },
     { id: 'banners', label: t('customize.tabs.banners'), icon: Layout },
-    { id: 'cards', label: t('customize.tabs.cards'), icon: Film },
     { id: 'textEffects', label: t('customize.tabs.textEffects'), icon: Type },
   ];
 
@@ -697,7 +601,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
 
       {/* Abas — grudadas no topo enquanto a grade rola */}
       <div className="sticky top-0 z-30 -mx-5 sm:-mx-7 px-5 sm:px-7 pt-4 pb-3 mb-4 border-b border-white/[0.07]" style={{ background: NIGHT }}>
-        <div role="tablist" aria-label={t('customize.title')} className="grid grid-cols-4 gap-1 p-1 rounded-xl ring-1 ring-white/10" style={{ background: VELVET }}>
+        <div role="tablist" aria-label={t('customize.title')} className="grid grid-cols-3 gap-1 p-1 rounded-xl ring-1 ring-white/10" style={{ background: VELVET }}>
           {tabs.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;
             return (
@@ -728,10 +632,9 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
       ) : (
         <SheetFade id={activeTab}>
           <div role="tabpanel">
-            {activeTab !== 'cards' && livePreview()}
+            {livePreview()}
             {activeTab === 'frames' && renderFrameContent()}
             {activeTab === 'banners' && renderBannerContent()}
-            {activeTab === 'cards' && renderCardContent()}
             {activeTab === 'textEffects' && renderTextEffectsContent()}
           </div>
         </SheetFade>

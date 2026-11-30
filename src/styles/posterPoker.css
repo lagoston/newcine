@@ -2462,3 +2462,438 @@ main.pe-score h1.pe-cinzel {
     transition: none;
   }
 }
+
+/* ======================================================================
+   A Coleção em três prateleiras (30/11/2026)
+   Pedido do Bruno: "os itens do poker serão os 9 pôsteres de torneio que já
+   estão lá, os itens de estúdio [...] e o único outro tipo de item serão as
+   'cartas' dos oráculos". Cada prateleira tem o título em pixel com a
+   contagem, uma linha de explicação e a grade.
+   ====================================================================== */
+
+.pp-sec {
+  margin-top: 28px;
+}
+.pp-sec-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  font-family: var(--pp-pixel);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--pp-gold-hi);
+  text-shadow: 2px 2px 0 #3c1404;
+  border-bottom: 2px solid rgba(232, 181, 74, 0.55);
+}
+.pp-sec-count {
+  font-size: 13px;
+  text-shadow: none;
+  color: #e9d9c4;
+}
+.pp-sec-note {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #e9d9c4;
+}
+
+/* As cartas dos oráculos: um quadro por conjunto, com os três oráculos em
+   cima do pano dele e o verso do baralho ao lado. */
+.pp-sets {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.pp-set {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 8px 8px 10px;
+  text-align: left;
+  color: var(--pp-ivory);
+  background: #2a060f;
+  box-shadow: inset 0 0 0 2px rgba(232, 181, 74, 0.4);
+  clip-path: var(--pp-steps);
+}
+.pp-set.is-on {
+  background: #3a0914;
+  box-shadow: inset 0 0 0 2px var(--pp-gold-hi), inset 0 0 0 4px #b57a1c;
+}
+.pp-set:active {
+  transform: translateY(2px);
+}
+.pp-set-stage {
+  position: relative;
+  display: block;
+  height: 132px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.5);
+}
+.pp-set.is-locked .pp-set-stage {
+  filter: saturate(0.75) brightness(0.8);
+}
+.pp-set-decor {
+  position: absolute;
+  inset: 0;
+}
+.pp-set-cards {
+  position: absolute;
+  inset: 12px 64px 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.pp-set-cards img {
+  height: 100%;
+  width: auto;
+  aspect-ratio: 240 / 358;
+  box-shadow: 0 0 0 2px #2a0f14, 4px 4px 0 2px rgba(0, 0, 0, 0.4);
+}
+.pp-set-cards img:nth-child(1) {
+  transform: rotate(-4deg) translateY(3px);
+}
+.pp-set-cards img:nth-child(3) {
+  transform: rotate(4deg) translateY(3px);
+}
+.pp-set-back {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  width: 38px;
+  border-radius: 2px;
+  transform: translateY(-50%) rotate(7deg);
+}
+.pp-set-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 0 2px;
+}
+.pp-set-name {
+  font-family: var(--pp-pixel);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.pp-set-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pp-ink);
+  background: var(--pp-ivory);
+  box-shadow: inset 0 0 0 2px var(--pp-ink), inset 0 -4px 0 #d8c8a4;
+}
+.pp-set-state.is-on {
+  color: #3a1c00;
+  background: #f2c75a;
+  box-shadow: inset 0 0 0 2px #5a3200, inset 0 -4px 0 #c98f22;
+}
+.pp-set.is-locked .pp-set-state {
+  color: #e9d9c4;
+  background: #24060d;
+  box-shadow: inset 0 0 0 2px rgba(232, 181, 74, 0.45);
+}
+.pp-set-need {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  padding: 0 2px;
+  font-size: 12.5px;
+  color: #e9d9c4;
+}
+.pp-set-need span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pp-set-need .is-met {
+  color: #9be7b0;
+}
+
+/* Os itens do estúdio: no escuro, com a interrogação, até a pessoa ganhar. */
+.pp-relics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.pp-relic {
+  display: block;
+  width: 100%;
+  text-align: center;
+}
+.pp-relic-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 108px;
+  overflow: hidden;
+  background: #2a0c14;
+  box-shadow: inset 0 0 0 2px rgba(232, 181, 74, 0.3);
+  clip-path: var(--pp-steps);
+}
+.pp-relic.is-owned .pp-relic-art,
+.pp-relic-art.is-owned {
+  background: linear-gradient(180deg, #5a1626 0 62%, #3a0a14 62% 100%);
+  box-shadow: inset 0 0 0 2px var(--pp-gold-hi), inset 0 0 0 4px #b57a1c;
+}
+.pp-relic-art.is-big {
+  width: min(100%, 260px);
+  height: 150px;
+}
+.pp-relic-q {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--pp-pixel);
+  font-size: 40px;
+  font-weight: 700;
+  color: rgba(255, 231, 161, 0.85);
+  text-shadow: 3px 3px 0 #000;
+}
+.pp-relic-art.is-big .pp-relic-q {
+  font-size: 56px;
+}
+.pp-relic-name {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--pp-pixel);
+  font-size: 16px;
+  font-weight: 600;
+  color: #ecdccf;
+}
+
+/* ======================================================================
+   O traço de pixel no Pôster Poker (30/11/2026)
+   Pedido do Bruno: "de uma revisada no design para mantermos o padrão habbo
+   que você vem implementando em diversos modais".
+   O jogo nasceu (03/11) como um palco art déco: letra de letreiro
+   (Limelight), ouro em degradê, ingressos de canto redondo, luz borrada. A
+   estrutura fica; o traço passa a ser o do resto do CineOracle em pixel (a
+   sala de Natal, o salão dos mentores, o estúdio):
+   - a letra dos títulos é a de pixel do site (Pixelify Sans);
+   - o ouro, a cortina e a luz são em faixas duras, sem degradê liso nem
+     borrão; as sombras são deslocadas e cheias, não esfumadas;
+   - ingressos, quadros e botões têm canto em degrau (clip-path) e fio de
+     2 px, com a face clara em cima e a escura embaixo (o relevo de botão
+     de pixel);
+   - o chão do palco é o piso de losangos das salas de pixel.
+   Vale para o título, o torneio, a Coleção, as folhas e o ingresso da mesa.
+   A tela "Com amigos" e a mesa em si mantêm o desenho (só a letra muda).
+   ====================================================================== */
+
+:root {
+  --pp-pixel: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* o canto em degrau de 4 px (um "pixel" de tela grande) */
+  --pp-steps: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    4px 4px
+  );
+}
+
+.pp-font,
+.pp-stage .pk-sheet h2.pk-display,
+.pp-layer .pk-sheet h2.pk-display,
+main.pe-score h1.pe-cinzel {
+  font-family: var(--pp-pixel);
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+
+/* O ouro em quatro faixas e a sombra cheia, deslocada. */
+.pp-gold-letters {
+  background: linear-gradient(180deg, #fff6d6 0 30%, #ffd866 30% 58%, #e3a52f 58% 82%, #a86a14 82% 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(2px 2px 0 #3c1404);
+}
+.pp-logo .pp-gold-letters {
+  filter: drop-shadow(3px 3px 0 #3c1404) drop-shadow(0 0 0 #3c1404);
+}
+.pp-logo {
+  line-height: 0.98;
+}
+.pp-logo .is-top {
+  font-size: clamp(28px, 9vw, 40px);
+}
+.pp-logo .is-bottom {
+  font-size: clamp(44px, 15vw, 66px);
+  font-weight: 700;
+}
+
+/* O palco: o vinho em faixas e, no pé, o piso de losangos. */
+.pp-stage {
+  background: linear-gradient(180deg, #4a0c1a 0, #4a0c1a 120px, #3a0914 120px, #3a0914 300px, #2a060f 300px, #2a060f 560px, #1e050b 560px);
+}
+.pp-stage::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 132px;
+  pointer-events: none;
+  z-index: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16' shape-rendering='crispEdges'%3E%3Crect width='32' height='16' fill='%2314040a'/%3E%3Cpath d='M16 0h2v1h2v1h2v1h2v1h2v1h2v1h2v1h2v2h-2v1h-2v1h-2v1h-2v1h-2v1h-2v1h-2v1h-2v-1h-2v-1h-2v-1h-2v-1h-2v-1H4v-1H2V9H0V7h2V6h2V5h2V4h2V3h2V2h2V1h2z' fill='%233a0914'/%3E%3Cpath d='M16 2h2v1h2v1h2v1h2v1h2v1h2v2h-2v1h-2v1h-2v1h-2v1h-2v1h-4v-1h-2v-1h-2v-1H8v-1H6V9H4V7h2V6h2V5h2V4h2V3h2z' fill='%2324060d'/%3E%3C/svg%3E");
+  background-size: 64px 32px;
+  background-position: center bottom;
+  image-rendering: pixelated;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 46%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 46%);
+  opacity: 0.9;
+}
+/* A cortina: pregas de faixa dura e a barra em degraus. */
+.pp-curtain {
+  background: repeating-linear-gradient(90deg, #5b0f1e 0 6px, #7a1a2c 6px 10px, #5b0f1e 10px 14px, #3b0812 14px 20px);
+  box-shadow: none;
+}
+.pp-curtain.is-left,
+.pp-curtain.is-right {
+  border-bottom-right-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 72px), 80% calc(100% - 72px), 80% calc(100% - 48px), 60% calc(100% - 48px), 60% calc(100% - 24px), 40% calc(100% - 24px), 40% 100%, 0 100%);
+}
+/* O canhão de luz: duas faixas, sem borrão. */
+.pp-spotlight {
+  filter: none;
+  background: conic-gradient(from 0deg at 50% 0%, transparent 0 158deg, rgba(214, 228, 255, 0.05) 158deg 168deg, rgba(255, 240, 210, 0.09) 168deg 192deg, rgba(214, 228, 255, 0.05) 192deg 202deg, transparent 202deg);
+}
+
+/* Botões de topo e o contador de fichas. */
+.pp-icon-btn {
+  border-radius: 0;
+  clip-path: var(--pp-steps);
+}
+.pp-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.pp-chips {
+  border-radius: 0;
+  background: #1c050b;
+  box-shadow: inset 0 0 0 2px #e8b54a;
+  clip-path: var(--pp-steps);
+}
+
+/* O pôster da semana: moldura de dois fios e sombra cheia. */
+.pp-hero-poster .pj-art {
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--pp-gold-hi), 0 0 0 4px #3c1404, 8px 8px 0 4px rgba(0, 0, 0, 0.4);
+}
+.pp-hero-poster::after {
+  border-radius: 0;
+  height: 12px;
+  bottom: -30px;
+  background: rgba(0, 0, 0, 0.35);
+  clip-path: polygon(8% 0, 92% 0, 92% 33%, 100% 33%, 100% 66%, 92% 66%, 92% 100%, 8% 100%, 8% 66%, 0 66%, 0 33%, 8% 33%);
+}
+
+/* Ingressos: plaquinhas de canto em degrau, com o relevo de botão de pixel. */
+.pp-ticket {
+  -webkit-mask: none;
+  mask: none;
+  clip-path: var(--pp-steps);
+  background: var(--pp-ivory);
+  box-shadow: inset 0 0 0 2px var(--pp-ink), inset 0 6px 0 #fffaf0, inset 0 -6px 0 #d8c8a4;
+  transition: transform 0.1s steps(2);
+}
+.pp-ticket::before,
+.pp-ticket::after {
+  top: 10px;
+  bottom: 10px;
+  border-left: 2px dotted rgba(42, 15, 20, 0.4);
+}
+.pp-ticket:active {
+  transform: translateY(2px);
+}
+.pp-ticket.is-gold {
+  background: #f2c75a;
+  box-shadow: inset 0 0 0 2px #5a3200, inset 0 6px 0 #ffe9a6, inset 0 -6px 0 #c98f22;
+}
+.pp-ticket.is-gold::before,
+.pp-ticket.is-gold::after {
+  border-color: rgba(90, 50, 0, 0.45);
+}
+.pp-ticket.is-velvet {
+  background: #5a1626;
+  box-shadow: inset 0 0 0 2px #e8b54a, inset 0 6px 0 #7a1a2c, inset 0 -6px 0 #3a0a14;
+}
+
+/* Os dois modos, a ficha do torneio e os quadros de aviso. */
+.pp-mode {
+  border-radius: 0;
+  clip-path: var(--pp-steps);
+}
+.pp-mode.is-tourney {
+  background: #5a1626;
+  box-shadow: inset 0 0 0 2px #e8b54a, inset 0 6px 0 #7a1a2c, inset 0 -6px 0 #3a0a14;
+}
+.pp-mode.is-casual {
+  background: #12513a;
+  box-shadow: inset 0 0 0 2px #e8b54a, inset 0 6px 0 #1b6b4a, inset 0 -6px 0 #0a3326;
+}
+.pp-playbill {
+  border-radius: 0;
+  background: #24060d;
+  box-shadow: inset 0 0 0 2px #e8b54a, inset 0 0 0 6px #1c050b, inset 0 0 0 8px rgba(232, 181, 74, 0.35);
+  clip-path: var(--pp-steps);
+}
+.pp-entry button,
+.pp-warn,
+.pp-state {
+  border-radius: 0;
+  clip-path: var(--pp-steps);
+}
+
+/* A prateleira dos pôsteres: quadros retos, fio de 2 px. */
+.pp-slot-art {
+  border-radius: 2px;
+}
+.pp-slot-art.is-owned {
+  box-shadow: 0 0 0 2px var(--pp-gold-hi), 0 0 0 4px #3c1404, 6px 6px 0 4px rgba(0, 0, 0, 0.35);
+}
+.pp-slot-art.is-locked {
+  box-shadow: inset 0 0 0 2px rgba(232, 181, 74, 0.3);
+}
+.pp-slot-art.is-locked.is-now {
+  box-shadow: inset 0 0 0 2px #e8b54a, 0 0 0 2px #3c1404;
+}
+.pp-slot-art.is-locked.is-now img {
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+}
+.pp-slot-title {
+  font-family: var(--pp-pixel);
+  font-size: 13.5px;
+}
+
+/* As folhas do jogo: topo reto, fio de ouro de 2 px. */
+.pp-stage .pk-sheet,
+.pp-layer .pk-sheet {
+  border-radius: 0;
+  background: #2a060f;
+  box-shadow: 0 -2px 0 #e8b54a, 0 -6px 0 #3c1404, 0 -20px 50px -10px #000;
+}

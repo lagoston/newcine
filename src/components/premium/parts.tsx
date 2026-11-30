@@ -1,11 +1,11 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { PAPER, MIST, PIXEL, ORACLES, withAlpha } from '../../lib/oracleTheme';
+import { PAPER, MIST, PIXEL, ORACLES, oracleCardThumb, withAlpha } from '../../lib/oracleTheme';
 import './premium.css';
 
 // Peças comuns da página Premium (04/11/2026): o marcador "Rolo N" de cada
 // capítulo, o cabeçalho do capítulo, os textos e o leque de cartas
-// Yu-Gi-Oh! que sai de trás do ingresso.
+// Verão que sai de trás do ingresso.
 
 // Ouro do Premium (o mesmo de --prm-gold em premium.css), para estilos inline.
 export const PREMIUM_GOLD = '#F4C454';
@@ -63,8 +63,9 @@ export const OracleFaces: React.FC<{ size?: number; className?: string }> = ({ s
   </span>
 );
 
-// As cartas dos três oráculos no estilo Yu-Gi-Oh! (uma das cartas Premium),
-// em leque, saindo de trás do ingresso. Abrem uma vez ao carregar; quem
+// As cartas dos três oráculos no conjunto Verão (um dos conjuntos Premium;
+// até 30/11/2026 era o estilo Yu-Gi-Oh!), em leque, saindo de trás do ingresso.
+// Vão em miniatura (240 px, ~15 KB cada): aqui aparecem com pouco mais de 100 px. Abrem uma vez ao carregar; quem
 // prefere menos movimento já as vê abertas.
 const FAN = [
   { id: 'bogart', x: -66, y: 10, rotate: -13, z: 1 },
@@ -86,10 +87,10 @@ export const TicketFan: React.FC = () => {
         return (
           <motion.img
             key={card.id}
-            src={oracle.altImg}
+            src={oracleCardThumb(oracle.id, 'yugioh')}
             alt=""
-            width={774}
-            height={1141}
+            width={240}
+            height={358}
             decoding="async"
             draggable={false}
             className="absolute left-1/2 top-0 w-[100px] sm:w-[116px] -ml-[50px] sm:-ml-[58px] rounded-[7px]"

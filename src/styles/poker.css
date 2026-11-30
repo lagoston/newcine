@@ -2115,3 +2115,81 @@
 .pk-seg.pk-seg-full button {
   padding: 0 6px;
 }
+
+/* ======================================================================
+   Os conjuntos de cartas na mesa (30/11/2026)
+   Pedido do Bruno: "O que esses dois sets extras de cartas que temos devem
+   fazer - alterar a mesa, o verso das cartas, os próprios oráculos como já
+   faziam [...] blood Mary por exemplo deve ter diálogos macabros, sangue na
+   mesa, etc."
+   O pano e o verso vêm de components/poker/cosmetics/looks.ts (estilo direto
+   no elemento). Aqui fica o que é da sala: a parede, a borda da mesa, o fio
+   em volta do pano e a luz. .pk-set-classic não muda nada.
+   ====================================================================== */
+
+/* O que o conjunto deixa em cima do pano (sangue, estrela-do-mar): parado. */
+.pk-felt-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Verão: fim de tarde na praia. A parede é o céu que escurece, a borda da
+   mesa é o deque de madeira clara. */
+.pk-set-summer.pk-room {
+  /* as cores da sala (barra de ações, folhas e vidros usam estas variáveis) */
+  --pk-night-1: #123a63;
+  --pk-night-2: #0b2a4a;
+  --pk-night-3: #081c36;
+  --pk-plum: #0d2c4e;
+  --pk-glass: #0a2744;
+  background:
+    radial-gradient(70% 34% at 50% 0%, rgba(255, 170, 84, 0.34), transparent 72%),
+    radial-gradient(80% 40% at 50% 100%, rgba(24, 175, 194, 0.22), transparent 75%),
+    linear-gradient(180deg, #123a63 0%, #0b2a4a 52%, #081c36 100%);
+}
+.pk-set-summer .pk-rail {
+  background: linear-gradient(180deg, #d9ae6e, #b98a4a 30%, #7a5626);
+  box-shadow: 0 -10px 40px -10px rgba(0, 0, 0, 0.8), inset 0 2px 0 rgba(255, 244, 214, 0.45);
+}
+.pk-set-summer .pk-felt {
+  box-shadow: 0 0 0 1.5px #fff4d6, inset 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.pk-set-summer .pk-felt::after {
+  /* o fio do feltro não combina com água: sai */
+  display: none;
+}
+.pk-set-summer .pk-lamp {
+  background: radial-gradient(50% 60% at 50% 30%, rgba(255, 226, 150, 0.26), transparent 70%);
+}
+.pk-set-summer .pk-pot {
+  background: rgba(4, 30, 40, 0.74);
+}
+
+/* Bloody Mary: o porão. A parede quase preta com um resto de vermelho, a
+   borda de couro preto e o fio de sangue em volta do pano. */
+.pk-set-horror.pk-room {
+  --pk-night-1: #1c080c;
+  --pk-night-2: #100406;
+  --pk-night-3: #070203;
+  --pk-plum: #1a070b;
+  --pk-glass: #170609;
+  background:
+    radial-gradient(70% 38% at 50% 0%, rgba(170, 18, 30, 0.3), transparent 72%),
+    radial-gradient(80% 40% at 50% 100%, rgba(90, 8, 16, 0.34), transparent 75%),
+    linear-gradient(180deg, #17060a 0%, #0c0306 52%, #050102 100%);
+}
+.pk-set-horror .pk-rail {
+  background: linear-gradient(180deg, #2a0d11, #150608 30%, #070203);
+  box-shadow: 0 -10px 40px -10px rgba(0, 0, 0, 0.9), inset 0 2px 0 rgba(224, 52, 60, 0.3);
+}
+.pk-set-horror .pk-felt {
+  box-shadow: 0 0 0 1.5px #b3121a, inset 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+.pk-set-horror .pk-lamp {
+  /* a luminária vira uma lâmpada fraca e fria */
+  background: radial-gradient(50% 60% at 50% 30%, rgba(255, 190, 190, 0.13), transparent 70%);
+}
+.pk-set-horror .pk-beam {
+  opacity: 0.45;
+}

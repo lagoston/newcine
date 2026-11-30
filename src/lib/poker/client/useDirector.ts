@@ -52,6 +52,8 @@ export interface TableContext {
   friends?: { selfId: string; people: string[]; oracles?: RivalId[]; stake: Rarity | null; effects?: PosterEffectId[] };
   /** Casual de devolução (fase 3): o oráculo que carrega o pôster perdido. Nada é anunciado. */
   reclaim?: { holderId?: RivalId };
+  /** 30/11/2026: o conjunto de cartas dos oráculos em uso (falas de Verão e de Bloody Mary). */
+  set?: 'summer' | 'horror';
 }
 
 export type DirectorMoment =

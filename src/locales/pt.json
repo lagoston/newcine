@@ -1200,10 +1200,10 @@
         },
         "cards": {
           "title": "Cartas dos oráculos",
-          "body": "Um visual novo para as cartas no site todo. Yu-Gi-Oh! vem com 50 títulos de Aventuras; Horror, com 50 de Sombrio e Assustador.",
-          "default": "Padrão",
-          "yugioh": "Yu-Gi-Oh!",
-          "horror": "Horror"
+          "body": "Dois conjuntos novos para as cartas dos oráculos, escolhidos na Coleção do Pôster Poker: mudam também a mesa, o baralho e as falas. Verão vem com 50 títulos de Aventuras; Bloody Mary, com 50 de Sombrio e Assustador.",
+          "default": "Clássico",
+          "yugioh": "Verão",
+          "horror": "Bloody Mary"
         },
         "effects": {
           "title": "Efeitos no nome",
@@ -1540,7 +1540,6 @@
       "avatars": "Avatares",
       "banners": "Banners",
       "tags": "Tags",
-      "cards": "Cards",
       "textEffects": "Texto"
     },
     "categories": {
@@ -1571,15 +1570,11 @@
         "poker": "Pôster Poker"
       }
     },
-    "cards": {
-      "oracleCards": "Cards de Recomendação do Oráculo"
-    },
     "save": "Salvar",
     "tagRemoved": "Tag removida",
     "tagUpdated": "Tag atualizada com sucesso",
     "frameUpdated": "Moldura atualizada com sucesso",
     "bannerUpdated": "Banner atualizado com sucesso",
-    "cardUpdated": "Estilo de card atualizado com sucesso",
     "updateError": "Falha ao atualizar",
     "subtitle": "Cada escolha é salva na hora",
     "done": "Pronto",
@@ -3168,16 +3163,6 @@
       "seal": "Pôster Poker",
       "sealHint": "Ganho no Pôster Poker. Não entra em trocas."
     },
-    "cosmetics": {
-      "hint": "O verso das cartas e o pano da mesa. Os outros saem como prêmio da mesa.",
-      "deck": "Verso do baralho",
-      "table": "Mesa",
-      "tableHint": "Vale no Casual. A mesa do torneio é sempre de veludo.",
-      "locked": "Prêmio da mesa",
-      "deckUpdated": "Baralho trocado.",
-      "tableUpdated": "Mesa trocada.",
-      "equipError": "Não deu para equipar agora."
-    },
     "marks": {
       "firstWin": {
         "name": "All-in",
@@ -3430,11 +3415,7 @@
     },
     "items": {
       "deck-classico": "Clássico CineOracle",
-      "deck-noir": "Baralho Noir",
       "table-feltro-verde": "Feltro verde",
-      "table-meia-noite": "Feltro Meia-Noite",
-      "deck-breaking-bad": "Baralho Breaking Bad",
-      "table-breaking-bad": "Mesa Breaking Bad",
       "studio-rifle": "Rifle de parede",
       "studio-turntable": "Toca-discos"
     },
@@ -3860,7 +3841,7 @@
       "yours": "É seu!",
       "yoursNote": "Com o brilho dourado. Já está na sua coleção.",
       "cobraGot": "E o item secreto da Cobra: {{item}}",
-      "cobraHad": "A Cobra trazia: {{item}}",
+      "cobraHad": "A Cobra fechou a caixa. O que havia dentro, só vencendo.",
       "stakeLost": "{{title}} ficou na mesa, com a Cobra.",
       "yourPoster": "O seu pôster",
       "nextWeek": "Na quinta entra um pôster {{rarity}}.",
@@ -3868,20 +3849,27 @@
     },
     "collection": {
       "count": "{{have}} de {{total}}",
-      "intro": "Os 9 pôsteres do Pôster Poker. A cada quinta, um deles vale no torneio.",
+      "intro": "Tudo o que o Pôster Poker dá: pôsteres, cartas e itens do estúdio.",
       "ownedAria": "{{title}}, nº {{n}}. É seu.",
       "lockedAria": "Pôster que você ainda não tem.",
       "thisWeek": "Nesta semana",
       "returns": "Volta em {{date}}",
       "unknown": "Pôster secreto",
-      "cobraTitle": "Itens da Cobra",
-      "cobraSoon": "Em breve: versos de baralho, mesas e outras peças que a Cobra traz para alguns torneios.",
       "ownedNote": "É seu, com o brilho dourado. Não entra em trocas.",
       "thisWeekNote": "Vale no torneio desta semana.",
       "returnsNote": "Volta ao torneio na quinta, {{date}}.",
       "goTourney": "Ir para o torneio",
       "lockedNowAria": "{{title}}. Você ainda não tem; vale no torneio desta semana.",
-      "lockedNote": "Ainda não é seu. Ele volta ao torneio numa das próximas semanas."
+      "lockedNote": "Ainda não é seu. Ele volta ao torneio numa das próximas semanas.",
+      "postersTitle": "Pôsteres do torneio",
+      "postersNote": "A cada quinta, um deles vale no torneio.",
+      "studioTitle": "Itens do estúdio",
+      "studioNote": "A Cobra traz um destes em alguns torneios. Só quem vence descobre.",
+      "studioUnknown": "???",
+      "studioLockedAria": "Item secreto do estúdio. Você ainda não tem.",
+      "studioOwnedAria": "{{name}}. É seu.",
+      "studioOwnedNote": "É seu. Está no seu estúdio: toque nele por lá.",
+      "studioLockedNote": "Ninguém sabe o que é até ganhar. A Cobra guarda numa caixa e leva para alguns torneios."
     },
     "effects": {
       "early_flop": {
@@ -4131,6 +4119,35 @@
         "again": "Jogar com amigos de novo",
         "backTitle": "De volta",
         "back": "{{title}} voltou para a sua coleção."
+      }
+    },
+    "sets": {
+      "title": "Cartas dos oráculos",
+      "note": "Cada conjunto muda os oráculos, a mesa, o verso do baralho e as falas.",
+      "inUse": "Em uso",
+      "use": "Usar",
+      "locked": "Trancado",
+      "applied": "{{name}}: em uso.",
+      "failed": "Não deu para trocar agora. Tente de novo.",
+      "howTitle": "Como liberar",
+      "tagNeed": "Avalie {{need}} títulos da prateleira {{shelf}} para ganhar a tag {{emoji}} {{tag}}. Você tem {{have}}.",
+      "tagDone": "Tag {{emoji}} {{tag}}: você já tem.",
+      "premiumNeed": "Este conjunto é do Premium.",
+      "premiumDone": "Premium: você já tem.",
+      "premiumCta": "Ver o Premium",
+      "classic": {
+        "name": "Clássico",
+        "blurb": "As cartas de sempre, o feltro verde e o baralho azul."
+      },
+      "summer": {
+        "name": "Verão",
+        "shelf": "Aventuras",
+        "blurb": "Os oráculos de férias: a mesa vira mar, o baralho ganha um sol e a conversa é de praia."
+      },
+      "horror": {
+        "name": "Bloody Mary",
+        "shelf": "Sombrio e Assustador",
+        "blurb": "Lua cheia no porão: sangue na mesa, caveira no baralho e falas macabras."
       }
     }
   },
@@ -4542,7 +4559,7 @@
         "missing": "Ainda não está no estúdio",
         "more": "Também se tocam: a tela e a mariposa (abrem a Persona), os quadros da parede (os 4 últimos pôsteres ganhos no Jackpot; abrem a coleção) e a estante das latas (leva à Biblioteca; é a única que não brilha).",
         "other": "No estúdio de outra pessoa, a máquina, a mesa, os quadros e a estante das latas são só para olhar.",
-        "cobra": "A Cobra também esconde móveis na caixinha dela, no Pôster Poker: o rifle de parede (que fica na parede da direita) e o toca-discos."
+        "cobra": "A Cobra também esconde móveis na caixinha dela, no Pôster Poker. Quais? Só quem ganha descobre."
       },
       "shelves": {
         "title": "As prateleiras",
@@ -4598,7 +4615,7 @@
         "what": "{{mood}} · tag {{tag}}",
         "touchOwn": "Toque num móvel do estúdio para ver o que você tem daquele humor: quantos títulos, a sua média e o seu favorito.",
         "touchOther": "Toque num móvel do estúdio de {{name}} para ver o que essa pessoa tem daquele humor: quantos títulos, a média e o favorito.",
-        "others": "Sombrio e Assustador e Aventuras não dão móvel: as tags delas liberam as cartas Horror e Yu-Gi-Oh! dos oráculos."
+        "others": "Sombrio e Assustador e Aventuras não dão móvel: as tags delas liberam as cartas Bloody Mary e Verão dos oráculos, no Pôster Poker."
       }
     },
     "spots": {

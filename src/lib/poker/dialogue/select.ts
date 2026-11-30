@@ -32,6 +32,12 @@ const LOW_TAGS = new Set(['livre', 'valendo', 'pequeno']);
  * Pôster Poker (03/11/2026): o tique de Le Chiffre até 2 e o comentário da carta aberta até 1.
  */
 export const CAPS: Record<string, number> = { rateMove: 2, beautifulError: 1, hat: 1, lesson: 1, tellMark: 2, effectReveal: 1 };
+/**
+ * 30/11/2026: quanto a fala do conjunto de cartas em uso (Verão, Bloody Mary) pesa a mais no
+ * baralho. O baralho é comprado sem reposição, então o peso só decide a ORDEM: a fala do
+ * conjunto quase sempre abre, e as de sempre vêm depois, até o baralho acabar.
+ */
+export const SET_WEIGHT = 4;
 
 const NAME_TAG: Record<string, string> = { bogart: 'Sapo', cypher: 'Cobra', fincher: 'Raposo' };
 
@@ -222,6 +228,8 @@ export function eligibleLines(env: SelectEnv, sig: Signal, s: RivalId, needShort
   const out: Picked[] = [];
   for (const line of pool) {
     if (line.speaker !== s || line.on !== sig.trigger) continue;
+    // fala de um conjunto de cartas só com a mesa vestida dele
+    if (line.set && line.set !== ctx.set) continue;
     if (!roles.has(line.role)) continue;
     if (line.variant && !line.variant.every((v) => tags.has(v))) continue;
     if (sig.needVariant && !line.variant?.includes(sig.needVariant)) continue;
@@ -266,7 +274,11 @@ export function drawFromDeck(env: SelectEnv, cands: Picked[], trigger: Trigger):
     const last = env.lastDrawn.get(key);
     unused = pool.length > 1 ? pool.filter((c) => c.line.id !== last) : pool;
   }
-  const pick = weightedPick(unused, (c) => (c.line.weight ?? 1) * (TIERED.has(trigger) ? 1 : 1 + 0.5 * specificity(c.line.variant)), env.rng);
+  const pick = weightedPick(
+    unused,
+    (c) => (c.line.weight ?? 1) * (c.line.set ? SET_WEIGHT : 1) * (TIERED.has(trigger) ? 1 : 1 + 0.5 * specificity(c.line.variant)),
+    env.rng,
+  );
   if (!pick) return null;
   used.add(pick.line.id);
   env.lastDrawn.set(key, pick.line.id);

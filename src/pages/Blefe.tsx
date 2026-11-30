@@ -24,7 +24,7 @@ import CollectionScreen from '../components/poker/game/CollectionScreen';
 //   /poster-poker/torneio          o torneio da semana e a escolha da entrada
 //   /poster-poker/torneio/mesa     a mesa do torneio (?start=1&week=…&prize=…&stake=… começa; sem nada, retoma)
 //   /poster-poker/casual           a mesa casual (retoma a do aparelho)
-//   /poster-poker/colecao          os 9 pôsteres e a vitrine da Cobra
+//   /poster-poker/colecao          os 9 pôsteres, as cartas dos oráculos e os itens do estúdio
 //   /poster-poker/placar           placar
 //   /poster-poker/treino           as 3 mãos de treino (Como jogar)
 //   /poster-poker/amigos           Com amigos (fase 3): convites, criar sala, código, a sala
@@ -32,7 +32,10 @@ import CollectionScreen from '../components/poker/game/CollectionScreen';
 // O /blefe/* antigo redireciona. Só abre quando o servidor diz que o pôquer está
 // liberado para a conta (get_poker_home(): enabled e open); senão, "Em breve".
 
-function useCardStyle(): string {
+// O conjunto de cartas dos oráculos em uso (profiles.card_style). 30/11/2026: a
+// Coleção do pôquer troca o conjunto, então a página guarda o valor e devolve
+// também o jeito de mudá-lo (a mesa seguinte já abre vestida do conjunto novo).
+function useCardStyle(): [string, (style: string) => void] {
   const { session } = useAuth();
   const [params] = useSearchParams();
   const [style, setStyle] = useState('default');
@@ -49,7 +52,7 @@ function useCardStyle(): string {
       alive = false;
     };
   }, [uid, forced]);
-  return forced ?? style;
+  return [forced ?? style, setStyle];
 }
 
 // O /blefe antigo: cada tela vai para a nova (com a busca junto, para o resume).
@@ -96,7 +99,7 @@ const TourneyRoute: React.FC<{ home: ReturnType<typeof usePokerHome>['home']; ca
 const PosterPoker: React.FC = () => {
   const { t } = useTranslation();
   const { home, loading, offline, refresh } = usePokerHome();
-  const cardStyle = useCardStyle();
+  const [cardStyle, setCardStyle] = useCardStyle();
   const location = useLocation();
   // Cada tela relê o lobby (tentativas, fichas e o torneio mudam na mesa).
   const firstPath = useRef(true);
@@ -132,7 +135,7 @@ const PosterPoker: React.FC = () => {
         <Route path="torneio" element={offline ? <ComingSoon /> : <TournamentScreen key={location.key} home={home} />} />
         <Route path="torneio/mesa" element={offline ? <ComingSoon /> : <TourneyRoute home={home} cardStyle={cardStyle} />} />
         <Route path="casual" element={<FreeTable key={location.key} home={home} cardStyle={cardStyle} />} />
-        <Route path="colecao" element={<CollectionScreen home={home} />} />
+        <Route path="colecao" element={<CollectionScreen home={home} cardStyle={cardStyle} onCardStyle={setCardStyle} />} />
         <Route path="placar" element={<Scoreboard />} />
         <Route path="treino" element={<TrainingTable key={location.key} home={home} cardStyle={cardStyle} />} />
         <Route path="amigos" element={offline ? <ComingSoon /> : <FriendsScreen key={location.key} home={home} />} />

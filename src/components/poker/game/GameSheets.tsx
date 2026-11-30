@@ -1,49 +1,26 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import toast from 'react-hot-toast';
-import { Loader2 } from 'lucide-react';
 import type { PokerHome } from '../../../lib/poker/client/apiTypes';
-import { pokerApi } from '../../../lib/poker/client/api';
 import { setPokerSettings, SPEEDS, usePokerSettings, type PokerSettingsLocal } from '../../../lib/poker/client/settings';
-import { invalidatePokerHome } from '../../../lib/poker/client/usePokerHome';
 import { BLEFE_ROUTES } from '../jackpot/pokerMeta';
-import { CardBack, FeltSwatch } from '../cosmetics/CosmeticPreviews';
-import { DECK_IDS, TABLE_IDS } from '../cosmetics/looks';
 import HandRanking from '../cards/HandRanking';
 import { Sheet } from '../table/Overlays';
 import Layer from './PpLayer';
 import '../../../styles/poker.css';
 
 // As folhas da tela título do Pôster Poker (03/11/2026): Configurações (velocidade,
-// falas, sons, vibração e, para quem tem, o baralho e a mesa) e Como jogar (as 3
-// mãos de treino que já existiam e o ranking das mãos).
+// falas, sons, vibração) e Como jogar (as 3 mãos de treino que já existiam e o
+// ranking das mãos).
+// 30/11/2026: a escolha do baralho e da mesa saiu daqui. Pedido do Bruno: "Esses
+// versos de cartas e mesa de poker, exclua os atuais"; quem muda a mesa e o verso
+// agora é o conjunto de cartas dos oráculos, escolhido na Coleção.
 
 // As folhas ficam no body, por cima da barra do celular (PpLayer, 03/11/2026, fase 3).
 
-export const SettingsSheet: React.FC<{ home: PokerHome; reduced: boolean; onClose: () => void }> = ({ home, reduced, onClose }) => {
+export const SettingsSheet: React.FC<{ home?: PokerHome; reduced: boolean; onClose: () => void }> = ({ reduced, onClose }) => {
   const { t } = useTranslation();
   const settings = usePokerSettings();
-  const [loadout, setLoadout] = useState(home.loadout ?? { deck: 'deck-classico', table: 'table-feltro-verde', quips: 'quips-padrao' });
-  const [equipping, setEquipping] = useState<string | null>(null);
-  const owned = new Set(['deck-classico', 'table-feltro-verde', ...(home.owned_items ?? [])]);
-  // A ordem das listas mora em cosmetics/looks.ts (11/11/2026: + Breaking Bad).
-  const decks = DECK_IDS.filter((id) => owned.has(id));
-  const tables = TABLE_IDS.filter((id) => owned.has(id));
-
-  const equip = async (slot: 'deck' | 'table', id: string) => {
-    setEquipping(id);
-    try {
-      await pokerApi.equip(slot, id);
-      setLoadout((l) => ({ ...l, [slot]: id }));
-      invalidatePokerHome();
-    } catch {
-      toast.error(t('poker.credits.equipFailed'));
-    } finally {
-      setEquipping(null);
-    }
-  };
-
   const sw = (key: keyof PokerSettingsLocal, label: string, hint?: string) => (
     <div className="pk-row">
       <span className="min-w-0">
@@ -93,31 +70,6 @@ export const SettingsSheet: React.FC<{ home: PokerHome; reduced: boolean; onClos
         {sw('bigCards', t('poker.settings.bigCards'))}
         {sw('leftHanded', t('poker.settings.leftHanded'))}
 
-        {/* Baralho e mesa: só quando a pessoa tem mais de um (o Noir e o Meia-Noite estão guardados). */}
-        {(decks.length > 1 || tables.length > 1) && (
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {[...(decks.length > 1 ? decks.map((id) => ['deck', id] as const) : []), ...(tables.length > 1 ? tables.map((id) => ['table', id] as const) : [])].map(([slot, id]) => {
-              const on = (slot === 'deck' ? loadout.deck : loadout.table) === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  disabled={on || !!equipping}
-                  onClick={() => equip(slot, id)}
-                  className="rounded-[14px] p-3 grid gap-2 justify-items-center text-[13.5px] font-bold"
-                  style={{ background: 'rgba(255,255,255,0.05)', boxShadow: on ? 'inset 0 0 0 2px #F4C454' : 'inset 0 0 0 1px rgba(243,234,211,0.2)' }}
-                  aria-pressed={on}
-                >
-                  {slot === 'deck' ? <CardBack deckId={id} className="w-[46%]" /> : <FeltSwatch tableId={id} className="w-full aspect-[4/3] rounded-[10px]" />}
-                  <span>{t(`poker.items.${id}`)}</span>
-                  <span className="text-[12px] font-normal" style={{ color: '#c9c2e0' }}>
-                    {equipping === id ? <Loader2 className="w-4 h-4 animate-spin" /> : on ? t('poker.lobby.inUse') : t('poker.credits.equip')}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
         <p className="mt-4 text-[12.5px]" style={{ color: '#B9B1D3' }}>{t('poker.game.settingsNote')}</p>
       </Sheet>
     </Layer>

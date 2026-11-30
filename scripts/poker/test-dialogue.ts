@@ -215,6 +215,8 @@ interface CtxOpts {
   tournament?: TableContext['tournament'];
   // mesa com amigos e casual de devolução (pacote H3)
   friends?: TableContext['friends']; reclaim?: TableContext['reclaim'];
+  // o conjunto de cartas dos oráculos em uso (30/11/2026)
+  set?: TableContext['set'];
 }
 
 function makeCtx(o: CtxOpts = {}, view: TableView = EMPTY_VIEW): TableContext {
@@ -223,7 +225,7 @@ function makeCtx(o: CtxOpts = {}, view: TableView = EMPTY_VIEW): TableContext {
     matchInSession: o.matchInSession ?? 1, returning: o.returning ?? false, localHour: o.localHour ?? 21,
     story: o.story ?? VETERAN, speed: o.speed ?? 'normal', talk: o.talk ?? 'all', view,
     reducedMotion: false, prize: o.prize, nemesis: o.nemesis, customer: o.customer, tournament: o.tournament,
-    friends: o.friends, reclaim: o.reclaim,
+    friends: o.friends, reclaim: o.reclaim, set: o.set,
   };
 }
 
@@ -1270,7 +1272,7 @@ const TRIGGER_STATS = new Map<string, number>();
 
 interface FuzzResult { matches: number; hands: number; balloons: number; p1: number; silent: number; balloons35: number[]; items: number }
 
-function fuzz(n: number, opts: { matchInSession: number; label: string }): FuzzResult {
+function fuzz(n: number, opts: { matchInSession: number; label: string; set?: TableContext['set']; onItem?: (item: SpeechItem) => void }): FuzzResult {
   const res: FuzzResult = { matches: 0, hands: 0, balloons: 0, p1: 0, silent: 0, balloons35: [], items: 0 };
   let player: Player = newPlayer();
   for (let k = 0; k < n; k++) {
@@ -1288,7 +1290,7 @@ function fuzz(n: number, opts: { matchInSession: number; label: string }): FuzzR
     const ctxBase: CtxOpts = {
       mode, lang, prize, lifetimeMatches: player.lifetime, matchInSession: opts.matchInSession,
       title: (['figurante', 'protagonista', 'lenda'] as TitleId[])[k % 3], story: { ...player.story },
-      localHour: k % 9 === 0 ? 2 : 21, returning: k % 13 === 0,
+      localHour: k % 9 === 0 ? 2 : 21, returning: k % 13 === 0, set: opts.set,
     };
     const { dir, stage } = newDirector({ ...ctxBase, seed: `d-${opts.label}-${k}` }, player);
     const rng = createRng(`h-${opts.label}-${k}`);
@@ -1323,6 +1325,7 @@ function fuzz(n: number, opts: { matchInSession: number; label: string }): FuzzR
     res.p1 += st.byPriority[1];
     res.silent += st.silentHands;
     res.items += stage.out.length;
+    if (opts.onItem) for (const o of stage.out) opts.onItem(o.item);
     for (const o of stage.out) {
       if (o.item.scene === 'quip' || o.item.scene === 'card') continue;
       const key = `P${o.item.priority} ${o.item.debug?.trigger ?? '?'}`;
@@ -1360,6 +1363,44 @@ if (!quick) {
   const dropAll = 1 - half.balloons / Math.max(1, base.balloons);
   console.log(`  meia-carga: ${(base.balloons / base.matches).toFixed(1)} → ${(half.balloons / half.matches).toFixed(1)} balões por partida (−${(dropAll * 100).toFixed(0)}% no total, −${(drop * 100).toFixed(0)}% fora os P1)`);
   check(dropAll >= 0.35 || drop >= 0.35, `meia-carga cai ${(dropAll * 100).toFixed(0)}% (meta ≥ 35%)`);
+}
+
+// ---------------------------------------------------------------------------
+// 4c. Conjuntos de cartas dos oráculos (30/11/2026)
+// ---------------------------------------------------------------------------
+// Pedido do Bruno: "os próprios diálogos dos oráculos na mesa devem refletir as cartas; blood
+// Mary por exemplo deve ter diálogos macabros". As falas com `set` só saem com a mesa vestida
+// daquele conjunto; sem conjunto (cartas clássicas), nenhuma sai.
+
+section('4c. Conjuntos de cartas');
+{
+  const setOf = new Map<string, NonNullable<Line['set']>>();
+  for (const l of LINES) if (l.set) setOf.set(l.id, l.set);
+  const bySet = (name: string): number => [...setOf.values()].filter((v) => v === name).length;
+  check(bySet('summer') > 0 && bySet('summer') === bySet('horror'), `Verão e Bloody Mary com o mesmo número de falas (${bySet('summer')} e ${bySet('horror')})`);
+  // nenhum gatilho depende de uma fala de conjunto: sempre há uma fala de sempre do mesmo falante
+  for (const l of LINES) {
+    if (l.set) check(LINES.some((o) => !o.set && o.speaker === l.speaker && o.on === l.on), `${l.id}: há fala de sempre para o mesmo falante e gatilho`);
+  }
+  const nSets = quick ? 30 : 150;
+  const run = (set: TableContext['set']): { summer: number; horror: number; all: number } => {
+    const seen = { summer: 0, horror: 0, all: 0 };
+    fuzz(nSets, { matchInSession: 1, label: `set-${set ?? 'classico'}`, set, onItem: (item) => {
+      seen.all++;
+      const from = setOf.get(item.lineId);
+      if (from) seen[from]++;
+    } });
+    return seen;
+  };
+  const classic = run(undefined);
+  check(classic.summer === 0 && classic.horror === 0, `cartas clássicas: nenhuma fala de conjunto em ${classic.all} balões`);
+  const summer = run('summer');
+  check(summer.horror === 0, 'Verão: nenhuma fala da Bloody Mary');
+  check(summer.summer / Math.max(1, summer.all) >= 0.1, `Verão: ${summer.summer} de ${summer.all} balões são do conjunto (meta ≥ 10%)`);
+  const horror = run('horror');
+  check(horror.summer === 0, 'Bloody Mary: nenhuma fala do Verão');
+  check(horror.horror / Math.max(1, horror.all) >= 0.1, `Bloody Mary: ${horror.horror} de ${horror.all} balões são do conjunto (meta ≥ 10%)`);
+  console.log(`  ${nSets} partidas por conjunto: clássico 0, Verão ${summer.summer}/${summer.all}, Bloody Mary ${horror.horror}/${horror.all} balões do conjunto`);
 }
 
 // ---------------------------------------------------------------------------

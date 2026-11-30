@@ -181,7 +181,6 @@ const OracleSeat: React.FC<OracleSeatProps> = ({
   const halfOpen = open.length === 1 && seat.hasCards;
   const tag = person ? (folded ? 'zzz' : null) : emote ?? (folded ? 'zzz' : act.emote ?? (seat.tilt === 'veneno' ? 'vein' : null));
   const badgeText = reduced && act.badge && seat.cue ? t(`poker.tells.${seat.id}.${seat.cue}`, { defaultValue: '' }) : '';
-  const yugi = style === 'yugioh';
 
   const pill = (() => {
     if (out) return null;
@@ -196,9 +195,9 @@ const OracleSeat: React.FC<OracleSeatProps> = ({
       return (
         <span className="pk-pill is-allin">
           <span className="pk-display" style={{ fontSize: 11, fontWeight: 900, color: '#FFE8A3' }}>
-            {yugi ? 'ALL-IN · ATK' : 'ALL-IN'}
+            ALL-IN
           </span>
-          <span className="pk-num">{fmt(yugi ? seat.last.to : seat.bet || seat.last.to, lang)}</span>
+          <span className="pk-num">{fmt(seat.bet || seat.last.to, lang)}</span>
         </span>
       );
     if (seat.bet > 0)

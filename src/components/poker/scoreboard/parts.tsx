@@ -141,7 +141,7 @@ export const RivalRows: React.FC<{ vs: Stats['vs']; cardStyle: string }> = ({ vs
                 alt=""
                 loading="lazy"
                 className="w-[52px] h-[65px] shrink-0 rounded-lg object-cover"
-                style={{ objectPosition: cardStyle === 'yugioh' ? '50% 28%' : '50% 62%', boxShadow: `0 0 0 1.5px ${oracle.color}` }}
+                style={{ objectPosition: '50% 62%', boxShadow: `0 0 0 1.5px ${oracle.color}` }}
               />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

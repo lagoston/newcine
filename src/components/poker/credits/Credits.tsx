@@ -283,7 +283,9 @@ const Credits: React.FC<{
             </p>
           </motion.div>
         )}
-        {cobraSeen && <p className="pp-cobra-line text-center my-2">{t('poker.tourney.cobraHad', { item: itemName(cobraSeen) })}</p>}
+        {/* 30/11/2026: quem perde não fica sabendo o que a Cobra trazia. Pedido do Bruno: os itens
+            do estúdio "só serão descobertos quando o usuário conquista-los em jogo". */}
+        {cobraSeen && <p className="pp-cobra-line text-center my-2">{t('poker.tourney.cobraHad')}</p>}
 
         {/* Casual de devolução: o pôster voltou (sem anúncio antes; só aqui). */}
         {data.recovered && (

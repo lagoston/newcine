@@ -1,22 +1,29 @@
 import type React from 'react';
+import { cardSetOf, type CardSetId } from '../../../lib/poker/client/cardSets';
 
-// Os cosméticos do Grande Blefe (03/11/2026): o verso do baralho e o feltro
-// da mesa. Cada id do catálogo (poker_items, migração 20261103064000) tem um
-// visual aqui; id desconhecido cai no padrão, para um item novo no banco
-// nunca deixar a mesa sem cara.
+// A cara da mesa do Pôster Poker: o verso do baralho e o pano.
 //
-// Uso na mesa (pacote D1):
-//   const { deck, table } = pokerCosmetics({ deckId: loadout.deck, tableId: loadout.table, mode });
-//   <div style={table.felt}>…  <span style={deck.back} className="rounded-[3px]" />
+// 30/11/2026, pedido do Bruno: "Vamos remover do perfil do usuário em
+// customizações o versos de cartas e mesas de poker [...] Esses versos de cartas
+// e mesa de poker, exclua os atuais, vou pensar em algo mais pra frente
+// referente a eles. As cartas dos oráculos 'trailbalzer' e 'blood Mary' [...]
+// essas sim serão as verdadeiras que alteram a mesa e o baralho."
+//
+// Antes (03/11 e 11/11) o verso e o pano eram itens à parte do catálogo
+// (poker_items: Noir, Meia-Noite, Breaking Bad), equipados um a um. Saíram.
+// Agora a mesa veste o CONJUNTO de cartas dos oráculos que a pessoa usa
+// (lib/poker/client/cardSets.ts): Clássico (o baralho azul e o feltro verde de
+// sempre), Verão e Bloody Mary. Os dois novos são desenhados em pixel (SVG de
+// retângulos, bordas duras), no traço das próprias cartas.
+//
+// Uso na mesa:
+//   const { deck, table, set } = pokerCosmetics({ cardStyle, mode });
+//   <div style={table.felt}>… <span style={table.decor} /> … <span style={deck.back} />
 // Tudo é CSS puro (gradientes e SVG em data URI): serve para a carta virada
 // de 18×26 px e para a de 120×180 px, sem baixar imagem nenhuma.
 
 export const DEFAULT_DECK_ID = 'deck-classico';
 export const DEFAULT_TABLE_ID = 'table-feltro-verde';
-// 11/11/2026: o conjunto Breaking Bad (baralho e mesa, itens separados do
-// catálogo da Cobra, que saem em 20% dos torneios).
-export const DECK_IDS = ['deck-classico', 'deck-noir', 'deck-breaking-bad'] as const;
-export const TABLE_IDS = ['table-feltro-verde', 'table-meia-noite', 'table-breaking-bad'] as const;
 
 // 'friends' (03/11/2026, fase 3): a mesa com amigos usa o feltro equipado, como a casual.
 export type PokerMode = 'free' | 'bounty' | 'tutorial' | 'friends';
@@ -41,6 +48,9 @@ export interface TableLook {
   // Texto secundário sobre o pano (≥ 4,5:1 contra o tom do meio).
   textSoft: string;
   base: string;
+  // O que fica por cima do pano, parado (sangue, estrela-do-mar…): uma camada
+  // só, sem toque. Sem isso, pano liso.
+  decor?: React.CSSProperties;
 }
 
 const svgUri = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\s{2,}/g, ' ').trim())}")`;
@@ -91,104 +101,73 @@ const CLASSIC_SVG = `
   <g fill='#FFE8A3'><circle cx='57.5' cy='76' r='.95'/><circle cx='60' cy='70.5' r='.6'/><circle cx='55.2' cy='80' r='.55'/></g>
 </svg>`;
 
-// Noir: preto e prata, risca de giz e um leque de cinema dos anos 30.
-const NOIR_SVG = `
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='xMidYMid slice'>
-  <defs>
-    <radialGradient id='b' cx='50%' cy='45%' r='70%'>
-      <stop offset='0' stop-color='#24242C'/><stop offset='.7' stop-color='#121217'/><stop offset='1' stop-color='#08080B'/>
-    </radialGradient>
-    <clipPath id='c'><rect x='9' y='9' width='82' height='122' rx='3'/></clipPath>
-  </defs>
-  <rect width='100' height='140' fill='url(#b)'/>
-  <g clip-path='url(#c)' stroke='#C9CED6' stroke-opacity='.13' stroke-width='.5'>
-    ${Array.from({ length: 21 }, (_, i) => `<line x1='${10 + i * 4}' y1='0' x2='${10 + i * 4}' y2='140'/>`).join('')}
-  </g>
-  <path d='M50 20 L82 70 L50 120 L18 70Z' fill='#0D0D11' stroke='#DCE0E7' stroke-width='1.2'/>
-  <path d='M50 28.5 L75.5 70 L50 111.5 L24.5 70Z' fill='none' stroke='#DCE0E7' stroke-opacity='.45' stroke-width='.55'/>
-  <g fill='none' stroke='#DCE0E7' stroke-width='.8' stroke-linecap='round'>
-    <path d='M41 80 A9 9 0 0 1 59 80'/><path d='M36 80 A14 14 0 0 1 64 80'/><path d='M45.5 80 A4.5 4.5 0 0 1 54.5 80'/>
-    <line x1='50' y1='80' x2='50' y2='66'/><line x1='50' y1='80' x2='40.1' y2='70.1'/><line x1='50' y1='80' x2='59.9' y2='70.1'/>
-    <line x1='36' y1='80' x2='64' y2='80'/>
-  </g>
-  <path d='M50 50 l3 5 l-3 5 l-3 -5z' fill='#DCE0E7'/>
-  <rect x='5' y='5' width='90' height='130' rx='5' fill='none' stroke='#DCE0E7' stroke-width='1.3'/>
-  <rect x='8.5' y='8.5' width='83' height='123' rx='3' fill='none' stroke='#DCE0E7' stroke-opacity='.4' stroke-width='.6'/>
-  <g fill='none' stroke='#DCE0E7' stroke-width='.7'>
-    <path d='M12 22 L12 12 L22 12'/><path d='M88 22 L88 12 L78 12'/><path d='M12 118 L12 128 L22 128'/><path d='M88 118 L88 128 L78 128'/>
-  </g>
-</svg>`;
-
-// Breaking Bad (11/11/2026): o laboratório. Fundo de cristal azul estilhaçado,
-// moldura amarela de material perigoso com as faixas listradas nos cantos e,
-// no meio, a molécula em giz (o professor de química). Nada de logotipo nem
-// de personagem: só o mundo da série.
-const BB_SHARDS = (() => {
-  // estilhaços em leque a partir de dois pontos de impacto (semente fixa)
-  let seed = 7;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
-  };
+// ---------------------------------------------------------------------------
+// Desenho em pixel: cada retângulo é um ou mais "pixels" de uma grade pequena.
+// ---------------------------------------------------------------------------
+const px = (x: number, y: number, w: number, h: number, fill: string) => `<rect x='${x}' y='${y}' width='${w}' height='${h}' fill='${fill}'/>`;
+const pixelSvg = (w: number, h: number, body: string, aspect = 'xMidYMid slice') =>
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 ${w} ${h}' preserveAspectRatio='${aspect}' shape-rendering='crispEdges'>${body}</svg>`;
+// Um disco em degraus (linhas de pixels centradas).
+const disc = (cx: number, cy: number, widths: number[], fill: string) =>
+  widths.map((w, i) => px(cx - w / 2, cy - widths.length / 2 + i, w, 1, fill)).join('');
+// Letras viram pixels: cada linha é uma fileira; o ponto é vazio.
+const sprite = (x0: number, y0: number, rows: string[], palette: Record<string, string>) => {
   const out: string[] = [];
-  [
-    [30, 40],
-    [72, 104],
-  ].forEach(([cx, cy]) => {
-    let a = rnd() * Math.PI * 2;
-    for (let i = 0; i < 9; i += 1) {
-      const step = 0.5 + rnd() * 0.6;
-      const r1 = 40 + rnd() * 50;
-      const r2 = 40 + rnd() * 50;
-      const x1 = (cx + Math.cos(a) * r1).toFixed(1);
-      const y1 = (cy + Math.sin(a) * r1).toFixed(1);
-      const x2 = (cx + Math.cos(a + step) * r2).toFixed(1);
-      const y2 = (cy + Math.sin(a + step) * r2).toFixed(1);
-      const tone = ['#BAE6FD', '#7DD3FC', '#E0F2FE', '#38BDF8'][i % 4];
-      const op = (0.06 + rnd() * 0.16).toFixed(2);
-      out.push(`<path d='M${cx} ${cy} L${x1} ${y1} L${x2} ${y2}Z' fill='${tone}' fill-opacity='${op}' stroke='#E0F2FE' stroke-opacity='.18' stroke-width='.4'/>`);
-      a += step;
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      let end = x + 1;
+      while (end < row.length && row[end] === row[x]) end += 1;
+      const fill = palette[row[x]];
+      if (fill) out.push(px(x0 + x, y0 + y, end - x, 1, fill));
+      x = end;
     }
   });
   return out.join('');
+};
+
+// Verão: o mar turquesa com as ondinhas, a moldura de toalha de praia e o sol no meio.
+const SUMMER_BACK = (() => {
+  const waves: string[] = [];
+  [4, 7, 20, 23].forEach((y) => {
+    for (let x = 2; x < 18; x += 1) waves.push(px(x, y + (x % 4 < 2 ? 0 : 1), 1, 1, '#8DE6EC'));
+  });
+  return pixelSvg(
+    20,
+    28,
+    px(0, 0, 20, 28, '#FFF4D6') +
+      px(1, 1, 18, 26, '#FF7A59') +
+      px(2, 2, 16, 24, '#18AFC2') +
+      px(2, 14, 16, 12, '#1297AD') +
+      waves.join('') +
+      // os raios e o sol
+      px(9, 8, 2, 1, '#FFB23E') + px(9, 19, 2, 1, '#FFB23E') + px(4, 13, 1, 2, '#FFB23E') + px(15, 13, 1, 2, '#FFB23E') +
+      px(5, 9, 1, 1, '#FFB23E') + px(14, 9, 1, 1, '#FFB23E') + px(5, 18, 1, 1, '#FFB23E') + px(14, 18, 1, 1, '#FFB23E') +
+      disc(10, 14, [4, 6, 8, 8, 8, 8, 6, 4], '#F59A1E') +
+      disc(10, 14, [2, 4, 6, 6, 4, 2], '#FFD84A') +
+      px(8, 12, 2, 1, '#FFF3B0'),
+  );
 })();
 
-// faixas pretas e amarelas num triângulo de canto
-const hazardCorner = (tx: number, ty: number, rot: number) => `
-  <g transform='translate(${tx} ${ty}) rotate(${rot})'>
-    <clipPath id='hz${rot}'><path d='M0 0 H15 L0 15Z'/></clipPath>
-    <g clip-path='url(#hz${rot})'>
-      <path d='M0 0 H15 L0 15Z' fill='#F2C318'/>
-      ${[0, 6, 12].map((o) => `<path d='M${o} 0 h3 L${o - 15} 18 h-3Z' fill='#16130B'/>`).join('')}
-    </g>
-  </g>`;
-
-const BREAKING_BAD_SVG = `
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140' preserveAspectRatio='xMidYMid slice'>
-  <defs>
-    <radialGradient id='b' cx='50%' cy='46%' r='70%'>
-      <stop offset='0' stop-color='#1D7699'/><stop offset='.55' stop-color='#0F4560'/><stop offset='1' stop-color='#072131'/>
-    </radialGradient>
-    <clipPath id='c'><rect x='9' y='9' width='82' height='122' rx='3'/></clipPath>
-  </defs>
-  <rect width='100' height='140' fill='url(#b)'/>
-  <g clip-path='url(#c)'>${BB_SHARDS}</g>
-  <rect x='5' y='5' width='90' height='130' rx='5' fill='none' stroke='#F2C318' stroke-width='1.8'/>
-  <rect x='8.5' y='8.5' width='83' height='123' rx='3' fill='none' stroke='#F2C318' stroke-opacity='.45' stroke-width='.6'/>
-  ${hazardCorner(9, 9, 0)}${hazardCorner(91, 9, 90)}${hazardCorner(91, 131, 180)}${hazardCorner(9, 131, 270)}
-  <circle cx='50' cy='70' r='21' fill='#0A2A3A' stroke='#F2C318' stroke-width='1.4'/>
-  <circle cx='50' cy='70' r='17.5' fill='none' stroke='#F2C318' stroke-opacity='.4' stroke-width='.5' stroke-dasharray='1.2 1.6'/>
-  <g fill='none' stroke='#EAF6FB' stroke-opacity='.92' stroke-width='1.1' stroke-linecap='round' stroke-linejoin='round'>
-    <path d='M50 60.5 L58.2 65.2 L58.2 74.8 L50 79.5 L41.8 74.8 L41.8 65.2Z'/>
-    <path d='M52.4 63.2 L56 65.3 M56 73.2 L52.4 75.3 M43.8 73.2 L43.8 66.8'/>
-    <path d='M58.2 65.2 L63.6 62 L66.8 64.4 M63.6 62 L63.6 57.2'/>
-    <path d='M41.8 74.8 L36.6 77.8'/>
-  </g>
-  <g fill='#BAE6FD'>
-    <path d='M50 22 l3 4 l-3 5 l-3 -5z' fill-opacity='.9'/>
-    <path d='M50 109 l3 4 l-3 5 l-3 -5z' fill-opacity='.9'/>
-  </g>
-</svg>`;
+// Bloody Mary: o preto do porão, o sangue escorrendo de cima e a caveira no meio.
+const HORROR_BACK = pixelSvg(
+  20,
+  28,
+  px(0, 0, 20, 28, '#0E0406') +
+    px(1, 1, 18, 26, '#7A0E12') +
+    px(2, 2, 16, 24, '#1A0709') +
+    // o sangue que escorre da moldura
+    px(2, 2, 16, 2, '#B3121A') +
+    px(3, 4, 2, 4, '#B3121A') + px(3, 8, 1, 2, '#B3121A') +
+    px(7, 4, 1, 2, '#B3121A') +
+    px(9, 4, 2, 5, '#B3121A') + px(10, 9, 1, 1, '#B3121A') +
+    px(13, 4, 1, 3, '#B3121A') +
+    px(15, 4, 2, 3, '#B3121A') + px(16, 7, 1, 2, '#B3121A') +
+    px(4, 3, 3, 1, '#E0343C') + px(11, 3, 2, 1, '#E0343C') +
+    sprite(6, 12, ['..WWWW..', '.WWWWWW.', 'WWWWWWWW', 'WKKWWKKW', 'WKKWWKKW', 'WWWKKWWW', '.WWWWWW.', '.WKWKWK.'], { W: '#EFE6D8', K: '#1A0709' }) +
+    // a poça embaixo
+    px(6, 23, 8, 1, '#7A0E12') + px(5, 24, 10, 2, '#B3121A') + px(7, 24, 3, 1, '#E0343C'),
+);
 
 const DECKS: Record<string, DeckLook> = {
   'deck-classico': {
@@ -197,17 +176,17 @@ const DECKS: Record<string, DeckLook> = {
     edge: '#F4C454',
     base: '#141B5C',
   },
-  'deck-noir': {
-    id: 'deck-noir',
-    back: { backgroundColor: '#121217', backgroundImage: svgUri(NOIR_SVG), backgroundSize: 'cover', backgroundPosition: 'center' },
-    edge: '#DCE0E7',
-    base: '#121217',
+  'deck-verao': {
+    id: 'deck-verao',
+    back: { backgroundColor: '#18AFC2', backgroundImage: svgUri(SUMMER_BACK), backgroundSize: 'cover', backgroundPosition: 'center', imageRendering: 'pixelated' },
+    edge: '#FFF4D6',
+    base: '#18AFC2',
   },
-  'deck-breaking-bad': {
-    id: 'deck-breaking-bad',
-    back: { backgroundColor: '#0F4560', backgroundImage: svgUri(BREAKING_BAD_SVG), backgroundSize: 'cover', backgroundPosition: 'center' },
-    edge: '#F2C318',
-    base: '#0F4560',
+  'deck-bloody-mary': {
+    id: 'deck-bloody-mary',
+    back: { backgroundColor: '#1A0709', backgroundImage: svgUri(HORROR_BACK), backgroundSize: 'cover', backgroundPosition: 'center', imageRendering: 'pixelated' },
+    edge: '#B3121A',
+    base: '#1A0709',
   },
 };
 
@@ -224,33 +203,72 @@ const RIM: React.CSSProperties = {
   boxShadow: 'inset 0 0 0 1.5px #F4C454, inset 0 0 0 7px #2A1A12, inset 0 0 0 8px rgba(244,196,84,0.45), inset 0 14px 30px -12px rgba(0,0,0,0.55)',
 };
 
-// Estrelas raras do feltro Meia-Noite (bem apagadas: as cartas mandam).
-const MIDNIGHT_STARS = [
-  'radial-gradient(1px 1px at 18% 24%, rgba(255,232,163,0.55) 50%, transparent 51%)',
-  'radial-gradient(1px 1px at 72% 18%, rgba(255,255,255,0.45) 50%, transparent 51%)',
-  'radial-gradient(1.2px 1.2px at 84% 66%, rgba(255,232,163,0.5) 50%, transparent 51%)',
-  'radial-gradient(1px 1px at 30% 78%, rgba(255,255,255,0.4) 50%, transparent 51%)',
-  'radial-gradient(1px 1px at 52% 44%, rgba(255,255,255,0.25) 50%, transparent 51%)',
-].join(', ');
+// Verão (30/11/2026): a mesa é o mar raso, visto de cima. A luz desce em
+// degraus (sem degradê liso, como nas cartas), as ondinhas se repetem num
+// ladrilho de pixels e a borda é de madeira clara de deque.
+const SUMMER_WAVES = svgUri(
+  pixelSvg(
+    24,
+    12,
+    // duas ondinhas curtas por ladrilho, desencontradas
+    sprite(2, 2, ['..ww....', 'ww..ww..'], { w: '#46BCCB' }) + sprite(14, 8, ['..ww....', 'ww..ww..'], { w: '#46BCCB' }),
+    'none',
+  ),
+);
+const STARFISH = svgUri(
+  pixelSvg(
+    9,
+    9,
+    sprite(0, 0, ['....k....', '...kOk...', 'kkkkOkkkk', 'kOOOoOOOk', '.kOOoOOk.', '..kOoOk..', '.kOOkOOk.', '.kOk.kOk.', '.kk...kk.'], { O: '#FF7A45', o: '#FFB07A', k: '#96401C' }),
+    'xMidYMid meet',
+  ),
+);
+const SHELL = svgUri(
+  pixelSvg(
+    9,
+    8,
+    sprite(0, 0, ['..kkkkk..', '.kWwWwWk.', 'kWwWwWwWk', 'kWwWwWwWk', 'kWwWwWwWk', '.kWwWwWk.', '..kPPPk..', '...kkk...'], { W: '#FFF1DC', w: '#F4C9A8', P: '#F29E86', k: '#8A5A3C' }),
+    'xMidYMid meet',
+  ),
+);
 
-// Breaking Bad (11/11/2026): a mesa no meio do deserto do Novo México, ao
-// entardecer. Pano cor de areia queimada, o rastro de pneus atravessando, uns
-// cristais azuis espalhados brilhando e a borda de borracha amarela de
-// material perigoso (no lugar do couro com friso de ouro).
-const BB_CRYSTALS = [
-  'radial-gradient(1.6px 1.6px at 14% 30%, rgba(125,211,252,0.75) 50%, transparent 51%)',
-  'radial-gradient(1.2px 1.2px at 78% 22%, rgba(186,230,253,0.7) 50%, transparent 51%)',
-  'radial-gradient(1.4px 1.4px at 66% 76%, rgba(125,211,252,0.65) 50%, transparent 51%)',
-  'radial-gradient(1px 1px at 32% 70%, rgba(224,242,254,0.6) 50%, transparent 51%)',
-  'radial-gradient(1.2px 1.2px at 88% 58%, rgba(125,211,252,0.6) 50%, transparent 51%)',
-].join(', ');
-// dois sulcos paralelos de pneu, na diagonal, e as dunas (luz e sombra largas)
-const BB_TRACKS = [
-  'linear-gradient(112deg, transparent 0 58%, rgba(52,32,14,0.17) 58.6% 61%, transparent 61.6% 64.6%, rgba(52,32,14,0.17) 65.2% 67.6%, transparent 68.2%)',
-  'radial-gradient(60% 50% at 18% 85%, rgba(40,24,10,0.28), transparent 70%)',
-  'radial-gradient(55% 45% at 82% 18%, rgba(255,214,150,0.14), transparent 70%)',
-].join(', ');
+// Bloody Mary (30/11/2026): "sangue na mesa". O pano é o vinho quase preto do
+// porão, a luz em degraus, e por cima as poças com as gotas espalhadas. As
+// poças são sorteadas uma vez (semente fixa): sempre as mesmas.
+const bloodSplat = (seed: number, n = 22): string => {
+  let state = seed;
+  const rnd = () => {
+    state = (state * 16807) % 2147483647;
+    return state / 2147483647;
+  };
+  const grid = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  const blob = (cx: number, cy: number, r: number, v: number) => {
+    for (let y = 0; y < n; y += 1)
+      for (let x = 0; x < n; x += 1) if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) grid[y][x] = Math.max(grid[y][x], v);
+  };
+  const c = n / 2;
+  blob(c, c, n * 0.22, 2);
+  for (let i = 0; i < 5; i += 1) {
+    const a = rnd() * Math.PI * 2;
+    const d = n * (0.14 + rnd() * 0.1);
+    blob(c + Math.cos(a) * d, c + Math.sin(a) * d, n * (0.09 + rnd() * 0.07), 2);
+  }
+  blob(c - 1, c - 1, n * 0.11, 3);
+  // as gotas que espirraram
+  for (let i = 0; i < 9; i += 1) {
+    const a = rnd() * Math.PI * 2;
+    const d = n * (0.3 + rnd() * 0.17);
+    blob(c + Math.cos(a) * d, c + Math.sin(a) * d, 0.6 + rnd() * 1.0, 1);
+  }
+  const tone = ['', '#8E0E16', '#A8121B', '#6A0A10'];
+  const rows = grid.map((row) => row.map((v) => 'abcd'[v]).join(''));
+  return svgUri(pixelSvg(n, n, sprite(0, 0, rows, { b: tone[1], c: tone[2], d: tone[3] }) + px(c + 2, c - 4, 2, 1, '#D8323A') + px(c + 3, c - 3, 1, 1, '#D8323A'), 'xMidYMid meet'));
+};
+const BLOOD_A = bloodSplat(11);
+const BLOOD_B = bloodSplat(29);
+const BLOOD_C = bloodSplat(53, 14);
 
+// A borda de sempre: couro com friso de ouro (SPEC §7.12).
 const TABLES: Record<string, TableLook> = {
   'table-feltro-verde': {
     id: 'table-feltro-verde',
@@ -260,36 +278,52 @@ const TABLES: Record<string, TableLook> = {
     textSoft: '#D9F2E4',
     base: '#12513A',
   },
-  'table-meia-noite': {
-    id: 'table-meia-noite',
+  'table-verao': {
+    id: 'table-verao',
     kind: 'felt',
     felt: {
-      backgroundColor: '#101B4A',
-      backgroundImage: `${GRAIN}, ${MIDNIGHT_STARS}, radial-gradient(120% 90% at 50% 38%, #16245C 0%, #101B4A 55%, #0B1440 100%)`,
-      backgroundSize: '140px 140px, 220px 220px, 220px 220px, 220px 220px, 220px 220px, 220px 220px, 100% 100%',
+      backgroundColor: '#0E6F82',
+      backgroundImage: `${SUMMER_WAVES}, radial-gradient(120% 90% at 50% 38%, #168C9E 0 28%, #127E90 28% 50%, #0E6F82 50% 74%, #0A5C6E 74%)`,
+      backgroundSize: '96px 48px, 100% 100%',
+      imageRendering: 'pixelated',
     },
-    rim: RIM,
-    textSoft: '#D6DEFF',
-    base: '#101B4A',
+    rim: { boxShadow: 'inset 0 0 0 1.5px #FFF4D6, inset 0 0 0 7px #B98A4A, inset 0 0 0 8px rgba(255,244,214,0.5), inset 0 14px 30px -12px rgba(0,0,0,0.45)' },
+    textSoft: '#E3FAFC',
+    base: '#0E6F82',
+    decor: {
+      backgroundImage: `${STARFISH}, ${SHELL}`,
+      backgroundRepeat: 'no-repeat',
+      // o pano passa 14% da tela de cada lado: as peças ficam para dentro
+      backgroundPosition: '21% 78%, 80% 27%',
+      backgroundSize: '36px 36px, 27px 24px',
+      imageRendering: 'pixelated',
+      opacity: 0.9,
+    },
   },
-  'table-breaking-bad': {
-    id: 'table-breaking-bad',
-    kind: 'felt',
+  'table-bloody-mary': {
+    id: 'table-bloody-mary',
+    // "velvet": as letras claras de cima do pano escuro (as mesmas do veludo do torneio)
+    kind: 'velvet',
     felt: {
-      backgroundColor: '#7A5530',
-      backgroundImage: `${GRAIN}, ${BB_CRYSTALS}, ${BB_TRACKS}, radial-gradient(90% 55% at 50% -6%, rgba(251,146,60,0.32), transparent 70%), radial-gradient(120% 90% at 50% 40%, #9A6E3E 0%, #7A5530 52%, #4A3018 100%)`,
-      backgroundSize: '140px 140px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%',
+      backgroundColor: '#2A0B11',
+      backgroundImage: `${GRAIN}, radial-gradient(120% 90% at 50% 38%, #4A1220 0 26%, #3A0F1A 26% 50%, #2A0B11 50% 76%, #17060A 76%)`,
     },
-    // a borda de borracha amarela (material perigoso) com o friso preto
-    rim: {
-      boxShadow: 'inset 0 0 0 1.5px #F2C318, inset 0 0 0 7px #1D1A12, inset 0 0 0 8px rgba(242,195,24,0.55), inset 0 14px 30px -12px rgba(0,0,0,0.55)',
+    rim: { boxShadow: 'inset 0 0 0 1.5px #B3121A, inset 0 0 0 7px #120608, inset 0 0 0 8px rgba(179,18,26,0.55), inset 0 14px 30px -12px rgba(0,0,0,0.6)' },
+    textSoft: '#F6DCE2',
+    base: '#2A0B11',
+    decor: {
+      backgroundImage: `${BLOOD_A}, ${BLOOD_B}, ${BLOOD_C}, ${BLOOD_C}`,
+      backgroundRepeat: 'no-repeat',
+      backgroundPosition: '17% 26%, 84% 80%, 33% 90%, 74% 16%',
+      backgroundSize: '110px 110px, 132px 132px, 56px 56px, 42px 42px',
+      imageRendering: 'pixelated',
+      opacity: 0.92,
     },
-    textSoft: '#FFF1D6',
-    base: '#7A5530',
   },
 };
 
-// A mesa do prêmio é sempre de veludo vinho (veredito Q7).
+// A mesa do prêmio é sempre de veludo vinho (veredito Q7) — com as cartas
+// clássicas. Com Verão ou Bloody Mary, o conjunto veste também a mesa do torneio.
 const VELVET: TableLook = {
   id: 'velvet',
   kind: 'velvet',
@@ -302,24 +336,28 @@ const VELVET: TableLook = {
   base: '#5A1626',
 };
 
-export const deckLook = (id?: string | null): DeckLook => DECKS[id || ''] ?? DECKS[DEFAULT_DECK_ID];
-
-// O feltro equipado só vale na mesa livre ([arb] do SPEC §2.5); o treino usa
-// o verde padrão e o prêmio, o veludo.
-export const tableLook = (id?: string | null, mode: PokerMode = 'free'): TableLook => {
-  if (mode === 'bounty') return VELVET;
-  if (mode === 'tutorial') return TABLES[DEFAULT_TABLE_ID];
-  return TABLES[id || ''] ?? TABLES[DEFAULT_TABLE_ID];
+// O verso e o pano de cada conjunto.
+const SET_LOOKS: Record<CardSetId, { deck: string; table: string }> = {
+  classic: { deck: DEFAULT_DECK_ID, table: DEFAULT_TABLE_ID },
+  summer: { deck: 'deck-verao', table: 'table-verao' },
+  horror: { deck: 'deck-bloody-mary', table: 'table-bloody-mary' },
 };
 
-// O que a mesa pede: dado o que está equipado e o modo, o verso e o pano.
-export function pokerCosmetics(sel: { deckId?: string | null; tableId?: string | null; mode?: PokerMode }) {
-  const mode = sel.mode ?? 'free';
-  return {
-    deck: deckLook(mode === 'tutorial' ? DEFAULT_DECK_ID : sel.deckId),
-    table: tableLook(sel.tableId, mode),
-  };
+export const deckLook = (id?: string | null): DeckLook => DECKS[id || ''] ?? DECKS[DEFAULT_DECK_ID];
+export const tableLookById = (id?: string | null): TableLook => TABLES[id || ''] ?? TABLES[DEFAULT_TABLE_ID];
+
+// O verso e o pano de um conjunto, fora da mesa (a vitrine da Coleção).
+export function setLooks(set: CardSetId): { deck: DeckLook; table: TableLook } {
+  const look = SET_LOOKS[set] ?? SET_LOOKS.classic;
+  return { deck: deckLook(look.deck), table: tableLookById(look.table) };
 }
 
-export const isDeckId = (id: string) => id in DECKS;
-export const isTableId = (id: string) => id in TABLES;
+// O que a mesa pede: dado o conjunto de cartas em uso (profiles.card_style) e o
+// modo, o verso e o pano. O treino é sempre o clássico (as três mãos ensinam
+// com a mesa de sempre); o torneio com as cartas clássicas é de veludo.
+export function pokerCosmetics(sel: { cardStyle?: string | null; mode?: PokerMode }): { set: CardSetId; deck: DeckLook; table: TableLook } {
+  const mode = sel.mode ?? 'free';
+  const set: CardSetId = mode === 'tutorial' ? 'classic' : cardSetOf(sel.cardStyle);
+  const looks = setLooks(set);
+  return { set, deck: looks.deck, table: set === 'classic' && mode === 'bounty' ? VELVET : looks.table };
+}

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Crown } from 'lucide-react';
-import { PAPER, MIST, PIXEL, NIGHT, glassPanel, oracleCardImage, type OracleCardStyle } from '../../lib/oracleTheme';
+import { PAPER, MIST, PIXEL, NIGHT, glassPanel, oracleCardThumb, type OracleCardStyle } from '../../lib/oracleTheme';
 import { frames } from '../../lib/frames';
 import { banners } from '../../lib/banners';
 import { textEffects } from '../../lib/textEffects';
@@ -11,11 +11,12 @@ import './premium.css';
 
 // Rolo 3 da página Premium (04/11/2026): as peças do perfil. Conferido em
 // cosmetic_requirements (banco) e em lib/frames.ts, lib/banners.ts,
-// lib/textEffects.tsx e CustomizeModal (cartas):
+// lib/textEffects.tsx e a Coleção do Pôster Poker (cartas):
 //   • 11 molduras e 11 banners Premium — o Ouro sem tag; os outros 10 de
 //     cada pedem também a tag do tema (Matrix → trilogia Matrix etc.);
-//   • cartas Yu-Gi-Oh! (tag Trailblazer: 50 títulos de Aventuras) e Horror
-//     (tag Bloody Mary: 50 de Sombrio e Assustador);
+//   • cartas dos oráculos: os conjuntos Verão (tag Trailblazer: 50 títulos de
+//     Aventuras; até 30/11/2026 era o Yu-Gi-Oh!) e Bloody Mary (tag Bloody
+//     Mary: 50 de Sombrio e Assustador), escolhidos na Coleção do pôquer;
 //   • efeitos no nome: Typewriter, Technicolor e Marquee Lights, com 1, 10
 //     e 30 resenhas escritas;
 //   • avatar animado (GIF ou WebP animado até 2 MB) — pages/Profile.tsx;
@@ -135,11 +136,11 @@ const PremiumProfile: React.FC = () => {
             {CARD_STYLES.map((c) => (
               <span key={c.style} className="flex flex-col items-center gap-1.5">
                 <img
-                  src={oracleCardImage('fincher', c.style)}
+                  src={oracleCardThumb('fincher', c.style)}
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="w-full max-w-[64px] aspect-[774/1141] object-cover rounded-[4px] shadow-lg"
+                  className="w-full max-w-[64px] aspect-[240/358] object-cover rounded-[4px] shadow-lg"
                 />
                 <span className="text-[11px] leading-none whitespace-nowrap" style={{ color: c.style === 'default' ? MIST : PREMIUM_GOLD }}>
                   {t(c.labelKey)}

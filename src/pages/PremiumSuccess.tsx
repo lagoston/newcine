@@ -13,7 +13,7 @@ import '../components/premium/premium.css';
 
 // Boas-vindas depois do pagamento (/premium/success). 04/11/2026: só o
 // visual mudou, para conversar com a página Premium nova (o ingresso
-// dourado, as cartas Yu-Gi-Oh! saindo de trás) — os textos eram fixos em
+// dourado, as cartas dos oráculos saindo de trás) — os textos eram fixos em
 // inglês e a tela prometia "Pro" e "VIP", que não existem. A lógica (buscar
 // a assinatura, atualizar o status Premium, ir para o perfil em 10 s)
 // continua a mesma de antes.
@@ -139,7 +139,7 @@ export default function PremiumSuccess() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
       >
-        {/* As cartas Yu-Gi-Oh! saindo de trás do quadro, como no ingresso. */}
+        {/* As cartas do conjunto Verão saindo de trás do quadro, como no ingresso. */}
         <div className="relative pt-[112px] sm:pt-[128px]">
           <TicketFan />
           <div

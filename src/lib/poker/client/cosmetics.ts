@@ -25,20 +25,34 @@ export interface CharacterManifest {
 }
 
 const CROP_DEFAULT: PortraitCrop = { focus: '50% 62%', zoom: 1.6 };
-const CROP_YUGIOH: PortraitCrop = { focus: '50% 28%', zoom: 1.7 };
 
-const base = (id: OracleId, anchors: Anchors, yugi: Anchors): CharacterManifest => ({
+// 30/11/2026: o estilo 'yugioh' agora é o conjunto Verão (a mesma carta creme
+// das outras, com os acessórios). O recorte abre um pouco para caber o que
+// passa da cabeça: a palheta do Bogart e o snorkel do Cypher.
+const base = (id: OracleId, anchors: Anchors, summer: { crop: PortraitCrop; anchors: Anchors }): CharacterManifest => ({
   id,
   color: ORACLE_BY_ID[id].color,
   avatar: ORACLE_BY_ID[id].avatar,
-  crop: { default: CROP_DEFAULT, horror: CROP_DEFAULT, yugioh: CROP_YUGIOH },
-  anchors: { default: anchors, horror: anchors, yugioh: yugi },
+  crop: { default: CROP_DEFAULT, horror: CROP_DEFAULT, yugioh: summer.crop },
+  anchors: { default: anchors, horror: anchors, yugioh: summer.anchors },
 });
 
 export const CHARACTERS: Record<string, CharacterManifest> = {
-  bogart: base('bogart', { mouth: [50, 62], eyes: [50, 30], top: [50, 4] }, { mouth: [52, 44], eyes: [52, 36], top: [50, 6] }),
-  fincher: base('fincher', { mouth: [50, 74], eyes: [50, 44], top: [50, 2] }, { mouth: [50, 48], eyes: [50, 38], top: [50, 6] }),
-  cypher: base('cypher', { mouth: [50, 40], eyes: [50, 24], top: [50, 4] }, { mouth: [50, 44], eyes: [50, 34], top: [50, 6] }),
+  bogart: base(
+    'bogart',
+    { mouth: [50, 62], eyes: [50, 30], top: [50, 4] },
+    { crop: { focus: '50% 56%', zoom: 1.42 }, anchors: { mouth: [50, 64], eyes: [50, 40], top: [50, 4] } },
+  ),
+  fincher: base(
+    'fincher',
+    { mouth: [50, 74], eyes: [50, 44], top: [50, 2] },
+    { crop: CROP_DEFAULT, anchors: { mouth: [50, 74], eyes: [50, 44], top: [50, 2] } },
+  ),
+  cypher: base(
+    'cypher',
+    { mouth: [50, 40], eyes: [50, 24], top: [50, 4] },
+    { crop: { focus: '52% 52%', zoom: 1.36 }, anchors: { mouth: [50, 46], eyes: [50, 32], top: [50, 8] } },
+  ),
 };
 
 export function normalizeStyle(style: string | null | undefined): OracleCardStyle {

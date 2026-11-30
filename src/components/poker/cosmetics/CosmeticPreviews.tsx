@@ -1,8 +1,9 @@
 import React from 'react';
-import { deckLook, tableLook, type PokerMode } from './looks';
+import { deckLook, tableLookById } from './looks';
 
-// Prévias dos cosméticos do pôquer (Personalizar perfil, cartaz do prêmio,
-// placar). A mesa de verdade usa pokerCosmetics() direto em looks.ts.
+// Prévias do verso do baralho e do pano (a vitrine dos conjuntos na Coleção do
+// pôquer e o cartaz de um prêmio antigo). A mesa de verdade usa
+// pokerCosmetics() direto em looks.ts.
 
 // Uma carta virada no verso escolhido.
 export const CardBack: React.FC<{ deckId?: string | null; className?: string; style?: React.CSSProperties }> = ({ deckId, className = '', style }) => {
@@ -16,26 +17,18 @@ export const CardBack: React.FC<{ deckId?: string | null; className?: string; st
   );
 };
 
-// Duas cartas em leque (a mão de quem está na mesa).
-// Quem passa `absolute` posiciona; senão, o leque é o próprio quadro.
-export const DeckFan: React.FC<{ deckId?: string | null; className?: string }> = ({ deckId, className = '' }) => (
-  <span aria-hidden className={`${/\babsolute\b/.test(className) ? '' : 'relative'} block ${className}`}>
-    <CardBack deckId={deckId} className="absolute left-[14%] top-[6%] w-[58%] -rotate-[9deg] origin-bottom" />
-    <CardBack deckId={deckId} className="absolute right-[14%] top-[6%] w-[58%] rotate-[7deg] origin-bottom" />
-  </span>
-);
-
-// Um pedaço do pano, com a borda de couro e o friso de ouro. `children`
-// fica por cima (ex.: duas cartas).
+// Um pedaço do pano, com a borda. `children` fica por cima (ex.: duas cartas).
+// 30/11/2026: o pano vem pelo id do visual (looks.ts); o que estava por cima do
+// pano (sangue, estrela-do-mar) aparece junto.
 export const FeltSwatch: React.FC<{
   tableId?: string | null;
-  mode?: PokerMode;
   className?: string;
   children?: React.ReactNode;
-}> = ({ tableId, mode = 'free', className = '', children }) => {
-  const table = tableLook(tableId, mode);
+}> = ({ tableId, className = '', children }) => {
+  const table = tableLookById(tableId);
   return (
     <span aria-hidden className={`relative block overflow-hidden ${className}`} style={{ ...table.felt, ...table.rim }}>
+      {table.decor && <span className="absolute inset-0 block" style={table.decor} />}
       {children}
     </span>
   );

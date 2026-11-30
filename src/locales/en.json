@@ -1197,10 +1197,10 @@
         },
         "cards": {
           "title": "Oracle cards",
-          "body": "A new look for the cards across the site. Yu-Gi-Oh! comes with 50 Adventures titles; Horror, with 50 from Dark & Scary.",
-          "default": "Default",
-          "yugioh": "Yu-Gi-Oh!",
-          "horror": "Horror"
+          "body": "Two new sets for the oracle cards, picked in the Pôster Poker Collection: they also change the table, the deck and the lines. Summer comes with 50 Adventures titles; Bloody Mary, with 50 Dark & Scary ones.",
+          "default": "Classic",
+          "yugioh": "Summer",
+          "horror": "Bloody Mary"
         },
         "effects": {
           "title": "Name effects",
@@ -1537,7 +1537,6 @@
       "avatars": "Avatars",
       "banners": "Banners",
       "tags": "Tags",
-      "cards": "Cards",
       "textEffects": "Text"
     },
     "categories": {
@@ -1568,15 +1567,11 @@
         "poker": "Pôster Poker"
       }
     },
-    "cards": {
-      "oracleCards": "Oracle Recommendation Cards"
-    },
     "save": "Save",
     "tagRemoved": "Tag removed",
     "tagUpdated": "Tag updated successfully",
     "frameUpdated": "Frame updated successfully",
     "bannerUpdated": "Banner updated successfully",
-    "cardUpdated": "Card style updated successfully",
     "updateError": "Failed to update",
     "subtitle": "Every choice is saved instantly",
     "done": "Done",
@@ -3163,16 +3158,6 @@
       "seal": "Pôster Poker",
       "sealHint": "Won at Pôster Poker. Can't be traded."
     },
-    "cosmetics": {
-      "hint": "Your card backs and table cloth. More come as table prizes.",
-      "deck": "Card back",
-      "table": "Table",
-      "tableHint": "Used in Casual. The tournament table is always velvet.",
-      "locked": "Table prize",
-      "deckUpdated": "Deck changed.",
-      "tableUpdated": "Table changed.",
-      "equipError": "Couldn't equip it right now."
-    },
     "marks": {
       "firstWin": {
         "name": "All-in",
@@ -3425,11 +3410,7 @@
     },
     "items": {
       "deck-classico": "CineOracle Classic",
-      "deck-noir": "Noir Deck",
       "table-feltro-verde": "Green felt",
-      "table-meia-noite": "Midnight Felt",
-      "deck-breaking-bad": "Breaking Bad Deck",
-      "table-breaking-bad": "Breaking Bad Table",
       "studio-rifle": "Wall rifle",
       "studio-turntable": "Record player"
     },
@@ -3861,7 +3842,7 @@
       "yours": "It's yours!",
       "yoursNote": "With the gold shine. It's already in your collection.",
       "cobraGot": "And the Snake's secret item: {{item}}",
-      "cobraHad": "The Snake was carrying: {{item}}",
+      "cobraHad": "The Snake closed her box. What was inside? Win to find out.",
       "stakeLost": "{{title}} stayed on the table, with the Snake.",
       "yourPoster": "Your poster",
       "nextWeek": "On Thursday, a {{rarity}} poster comes in.",
@@ -3869,20 +3850,27 @@
     },
     "collection": {
       "count": "{{have}} of {{total}}",
-      "intro": "The 9 Pôster Poker posters. Every Thursday, one of them is up in the tournament.",
+      "intro": "Everything Pôster Poker gives: posters, cards and studio items.",
       "ownedAria": "{{title}}, no. {{n}}. Yours.",
       "lockedAria": "A poster you don't have yet.",
       "thisWeek": "This week",
       "returns": "Back on {{date}}",
       "unknown": "Secret poster",
-      "cobraTitle": "The Snake's items",
-      "cobraSoon": "Coming soon: card backs, tables and other pieces the Snake brings to some tournaments.",
       "ownedNote": "Yours, with the gold shine. It can't be traded.",
       "thisWeekNote": "Up in this week's tournament.",
       "returnsNote": "Back in the tournament on Thursday, {{date}}.",
       "goTourney": "Go to the tournament",
       "lockedNowAria": "{{title}}. Not yours yet; it's up in this week's tournament.",
-      "lockedNote": "Not yours yet. It comes back to the tournament in a coming week."
+      "lockedNote": "Not yours yet. It comes back to the tournament in a coming week.",
+      "postersTitle": "Tournament posters",
+      "postersNote": "Every Thursday, one of them is up in the tournament.",
+      "studioTitle": "Studio items",
+      "studioNote": "The Snake brings one of these to some tournaments. Only the winner finds out.",
+      "studioUnknown": "???",
+      "studioLockedAria": "Secret studio item. Not yours yet.",
+      "studioOwnedAria": "{{name}}. Yours.",
+      "studioOwnedNote": "Yours. It's in your studio: tap it there.",
+      "studioLockedNote": "Nobody knows what it is until they win it. The Snake keeps it in a box and brings it to some tournaments."
     },
     "effects": {
       "early_flop": {
@@ -4132,6 +4120,35 @@
         "again": "Play with friends again",
         "backTitle": "Back again",
         "back": "{{title}} is back in your collection."
+      }
+    },
+    "sets": {
+      "title": "Oracle cards",
+      "note": "Each set changes the oracles, the table, the card backs and the lines.",
+      "inUse": "In use",
+      "use": "Use",
+      "locked": "Locked",
+      "applied": "{{name}}: in use.",
+      "failed": "Couldn't switch right now. Try again.",
+      "howTitle": "How to unlock",
+      "tagNeed": "Rate {{need}} titles from the {{shelf}} shelf to earn the {{emoji}} {{tag}} tag. You have {{have}}.",
+      "tagDone": "{{emoji}} {{tag}} tag: you already have it.",
+      "premiumNeed": "This set is part of Premium.",
+      "premiumDone": "Premium: you already have it.",
+      "premiumCta": "See Premium",
+      "classic": {
+        "name": "Classic",
+        "blurb": "The usual cards, the green felt and the blue deck."
+      },
+      "summer": {
+        "name": "Summer",
+        "shelf": "Adventures",
+        "blurb": "The oracles on vacation: the table turns into sea, the deck gets a sun and the talk is all beach."
+      },
+      "horror": {
+        "name": "Bloody Mary",
+        "shelf": "Dark & Scary",
+        "blurb": "Full moon in the basement: blood on the table, a skull on the deck and macabre lines."
       }
     }
   },
@@ -4543,7 +4560,7 @@
         "missing": "Not in the studio yet",
         "more": "You can also tap: the screen and the moth (they open the Persona), the frames on the wall (the last 4 posters won in the Jackpot; they open the collection) and the shelves of cans (they lead to the Library; the only one that does not glow).",
         "other": "In someone else's studio, the machine, the table, the frames and the shelves of cans are just to look at.",
-        "cobra": "The Snake's little box at Poster Poker also hides furniture: the wall rifle (it hangs on the right wall) and the record player."
+        "cobra": "The Snake also hides furniture in her little box, in Pôster Poker. Which ones? Only winners find out."
       },
       "shelves": {
         "title": "The shelves",
@@ -4599,7 +4616,7 @@
         "what": "{{mood}} · {{tag}} tag",
         "touchOwn": "Tap a piece in the studio to see what you have from that mood: how many titles, your average and your favorite.",
         "touchOther": "Tap a piece in {{name}}'s studio to see what they have from that mood: how many titles, the average and the favorite.",
-        "others": "Dark & Scary and Adventures give no furniture: their tags unlock the Horror and Yu-Gi-Oh! oracle cards."
+        "others": "Dark & Scary and Adventures give no furniture: their tags unlock the Bloody Mary and Summer oracle cards, in Pôster Poker."
       }
     },
     "spots": {

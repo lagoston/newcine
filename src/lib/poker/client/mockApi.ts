@@ -99,8 +99,13 @@ const SAMPLE_POSTERS: MockPoster[] = [
   { item_id: 41, effect: 'ultra_red', title: 'O Poderoso Chefão', title_en: 'The Godfather', year: 1972, file_path: '/3bhkrj58Vtu7enYsRolD1fZdja1.jpg', serial: 3, rarity: 'legendary' },
 ];
 
-// O item secreto que a Cobra traz quando a prévia pede (o catálogo de verdade está vazio).
-const COBRA_SAMPLE: CobraItem = { id: 'deck-noir', name: 'Baralho Noir', nameEn: 'Noir Deck', kind: 'deck' };
+// O item secreto que a Cobra traz quando a prévia pede. 30/11/2026: a caixa só tem itens do
+// estúdio (o rifle de parede e o toca-discos); os versos e as mesas saíram.
+const COBRA_SAMPLE: CobraItem = { id: 'studio-turntable', name: 'Toca-discos', nameEn: 'Turntable', kind: 'studio' };
+const COBRA_CATALOG = [
+  { id: 'studio-rifle', kind: 'studio' as const, name_pt: 'Rifle de parede', name_en: 'Wall rifle' },
+  { id: 'studio-turntable', kind: 'studio' as const, name_pt: 'Toca-discos', name_en: 'Turntable' },
+];
 
 function today(): string {
   // Dia de Brasília (UTC−3), como o servidor (§2.6).
@@ -300,7 +305,7 @@ export const mockApi: PokerApiLike & { friends: FriendsApi; casual: CasualApi } 
         effect_id: p.effect, owned: db.ppOwned.includes(p.effect), next_week: p.effect === prize.effect_id ? week : nextWeekOf(p.effect, week),
         this_week: p.effect === prize.effect_id,
       })),
-      cobra_items: [],
+      cobra_items: COBRA_CATALOG.map((item) => ({ ...item, owned: db.owned.includes(item.id) })),
       player: {
         age_confirmed: db.ageConfirmed, age_gate_all: false, tutorial_done: db.tutorialDone, tutorial_chip: db.tutorialChip,
         story: db.story, lifetime_matches: db.free.matches + db.bounty.matches, last_played_at: null,

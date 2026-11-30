@@ -98,8 +98,17 @@ export interface Line {
   priority: 1 | 2 | 3;
   weight?: number;                    // padrão 1
   emote?: Emote;
+  /**
+   * 30/11/2026: fala de um conjunto de cartas dos oráculos. Só sai com a mesa vestida desse
+   * conjunto (`TableContext.set`) e, quando sai, vem antes das falas de sempre (peso maior
+   * no baralho). Ausente = fala de sempre, que vale com qualquer conjunto.
+   */
+  set?: LineSetId;
   pt: string;                         // ≤ 88 caracteres ({premio} conta 30)
 }
+
+/** Os conjuntos que têm falas próprias (o clássico não tem): Verão e Bloody Mary. */
+export type LineSetId = 'summer' | 'horror';
 
 export interface Exchange {           // troca atômica: começa ou não; se começa, vai até o fim
   id: string; on: Trigger; variant?: string[]; once?: 'match' | 'session' | 'life';
@@ -179,6 +188,12 @@ export interface TableContext {
    * uma provocação curta e ambígua; recuperar ganha uma reação curta.
    */
   reclaim?: { holderId?: RivalId };
+  /**
+   * 30/11/2026: o conjunto de cartas dos oráculos em uso (Verão ou Bloody Mary). Pedido do
+   * Bruno: "os próprios diálogos dos oráculos na mesa devem refletir as cartas; blood Mary
+   * por exemplo deve ter diálogos macabros". Ausente = as cartas clássicas.
+   */
+  set?: LineSetId;
 }
 
 /** Momentos que não vêm de `PublicEvent` (créditos, botões, Intervalo). */

@@ -6,7 +6,7 @@ import { TicketFan } from './parts';
 import './premium.css';
 
 // O ingresso do Premium (04/11/2026): o preço e o botão de assinar num
-// ingresso de cinema dourado, com o canhoto picotado e as cartas Yu-Gi-Oh!
+// ingresso de cinema dourado, com o canhoto picotado e as cartas do conjunto Verão
 // dos oráculos saindo de trás. Para quem já assina, o mesmo ingresso
 // aparece carimbado ("Ativo" ou "Vitalício"), com o botão do portal do
 // Stripe no lugar do de assinar.

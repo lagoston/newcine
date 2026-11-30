@@ -22,13 +22,16 @@
  * O EVENT e o ctx (texto livre do roteirista) viram gatilho, papel e variantes pela tabela
  * `classify` abaixo. Um par EVENT+ctx desconhecido é erro: acrescente a regra aqui.
  * Para casos pontuais, as marcas aceitam ainda: role=…, on=…, v=a+b, emote=…, weight=…
+ *
+ * 30/11/2026: a marca set=summer | set=horror faz da fala uma fala do conjunto de cartas dos
+ * oráculos (Verão, Bloody Mary): só sai com a mesa vestida dele (fonte: 09-conjuntos.txt).
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { measure, MAX_CHARS, SHORT_CHARS } from '../../src/lib/poker/dialogue/render.ts';
 import type { Cue } from '../../src/lib/poker/types.ts';
-import type { Emote, Exchange, Line, LineRequires, Role, Trigger } from '../../src/lib/poker/dialogue/types.ts';
+import type { Emote, Exchange, Line, LineRequires, LineSetId, Role, Trigger } from '../../src/lib/poker/dialogue/types.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -36,7 +39,7 @@ const SRC = join(HERE, 'falas-src');
 const OUT_DIALOGUE = join(ROOT, 'src', 'lib', 'poker', 'dialogue');
 const OUT_MARKS = join(HERE, 'marks.sql.txt');
 const FILES = ['01-bogart.txt', '02-cypher.txt', '03-fincher.txt', '04-trocas.txt', '05-novo.txt', '06-tutorial.txt',
-  '07-poster-poker.txt', '08-mesa-com-amigos.txt'];
+  '07-poster-poker.txt', '08-mesa-com-amigos.txt', '09-conjuntos.txt'];
 const ALL_CUES: Cue[] = ['confiante', 'nervoso', 'calado', 'neutro'];
 const BOT_ACTION: Trigger[] = ['limp', 'call', 'fold', 'bet', 'bigBet', 'overbet', 'checkRaise', '3bet', 'isolate', 'allIn', 'foldToPlayer'];
 /** Pôster Poker (03/11/2026): o tique sai junto da aposta do oráculo; a fala de quem apostou segue o cue dela. */
@@ -122,7 +125,7 @@ function norm(s: string): string {
 }
 
 interface Flags { list: string[]; once?: 'match' | 'session' | 'life'; story?: string; vez: boolean; solo: boolean;
-  role?: Role; on?: Trigger; v?: string[]; emote?: Emote; weight?: number }
+  role?: Role; on?: Trigger; v?: string[]; emote?: Emote; weight?: number; set?: LineSetId }
 
 /** "dívida-1" → "arc.divida.1"; chaves de story precisam casar com ^[a-z0-9_.:-]{1,40}$ (poker_mark_story). */
 function storyKey(raw: string): string {
@@ -144,6 +147,7 @@ function parseFlags(raw: string): Flags {
     else if (k === 'v') f.v = v.split('+');
     else if (k === 'emote') f.emote = v as Emote;
     else if (k === 'weight') f.weight = Number(v);
+    else if (k === 'set' && (v === 'summer' || v === 'horror')) f.set = v;
     else errors.push(`marca desconhecida: ${it}`);
   }
   return f;
@@ -590,6 +594,7 @@ for (const e of entries.values()) {
   }
   if (Object.keys(requires).length) line.requires = requires;
   if (fl.weight) line.weight = fl.weight;
+  if (fl.set) line.set = fl.set;
   const emote = fl.emote ?? defaultEmote(on, e.who, variant, cue);
   if (emote) line.emote = emote;
   (on === 'quipAnswer' ? QUIP_LINES : LINES).push(line);
@@ -659,7 +664,7 @@ function objLiteral(o: Record<string, unknown>, order: string[]): string {
   return `{ ${keys.map((k) => `${k}: ${lit(o[k])}`).join(', ')} }`;
 }
 
-const LINE_ORDER = ['id', 'speaker', 'on', 'role', 'variant', 'cue', 'out', 'curta', 'once', 'requires', 'story', 'priority', 'weight', 'emote', 'pt'];
+const LINE_ORDER = ['id', 'speaker', 'on', 'role', 'variant', 'cue', 'out', 'curta', 'once', 'requires', 'story', 'priority', 'weight', 'emote', 'set', 'pt'];
 const X_ORDER = ['id', 'on', 'variant', 'once', 'requires', 'story', 'priority', 'between', 'farewell', 'parts'];
 
 function emitPt(): string {

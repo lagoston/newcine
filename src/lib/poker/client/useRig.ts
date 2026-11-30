@@ -10,6 +10,7 @@ import type { TFunction } from 'i18next';
 import type { MatchMode, PublicEvent, TableView } from '../types.ts';
 import type { PokerHome } from './apiTypes.ts';
 import { pokerApi } from './api.ts';
+import { lineSetOf } from './cardSets.ts';
 import type { TableShow } from './display.ts';
 import { langOf, type Lang } from './format.ts';
 import { MatchClient } from './matchClient.ts';
@@ -48,7 +49,7 @@ const blankView = (mode: MatchMode): TableView => ({
   seats: [], board: [], pots: [], potTotal: 0, toActId: null, legal: null, prize: null, loan: 0, places: {},
 });
 
-export function useRig(mode: MatchMode, home: PokerHome | null): Rig {
+export function useRig(mode: MatchMode, home: PokerHome | null, cardStyle?: string | null): Rig {
   const { t, i18n } = useTranslation();
   const lang = langOf(i18n.language);
   const settings = usePokerSettings();
@@ -65,6 +66,9 @@ export function useRig(mode: MatchMode, home: PokerHome | null): Rig {
   x.title = home?.title?.id ?? x.title;
   x.lifetimeMatches = home?.player?.lifetime_matches ?? x.lifetimeMatches;
   x.quipPack = home?.loadout?.quips ?? x.quipPack;
+  // 30/11/2026: o conjunto de cartas dos oráculos em uso tempera as falas (Verão, Bloody
+  // Mary). O treino é sempre a mesa clássica.
+  x.set = mode === 'tutorial' ? undefined : lineSetOf(cardStyle);
   x.story = { ...(home?.player?.story ?? {}), ...(x.story ?? {}) };
 
   const tableRef = useRef<UseTable | null>(null);
@@ -108,6 +112,7 @@ export function useRig(mode: MatchMode, home: PokerHome | null): Rig {
       // Fase 3 (H3): mesa com amigos e casual de devolução.
       friends: e.friends,
       reclaim: e.reclaim,
+      set: e.set,
     };
   };
   const table = useTable({

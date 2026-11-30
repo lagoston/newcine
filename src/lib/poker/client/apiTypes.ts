@@ -109,10 +109,13 @@ export interface TournamentHome {
   next: { week: string; prize_id: string; rarity: Rarity } | null;
 }
 
-/** A vitrine dos itens da Cobra (get_poker_home().cobra_items; vazia por enquanto). */
+/**
+ * Os itens que a Cobra traz na caixa (get_poker_home().cobra_items). 30/11/2026: só os
+ * do estúdio ('studio': o rifle de parede e o toca-discos); os versos e as mesas saíram.
+ */
 export interface CobraItemEntry {
   id: string;
-  kind: 'deck' | 'table' | 'rival' | 'poker_quip';
+  kind: 'studio' | 'deck' | 'table' | 'rival' | 'poker_quip';
   name_pt: string;
   name_en: string;
   owned: boolean;

@@ -36,7 +36,7 @@ import '../components/premium/premium.css';
 //   4. Sussurros — get_user_indication_limit: 20 por dia (5 sem Premium).
 //   5. Ficha especial semanal do Poster Jackpot — get_jackpot_state: 1 por
 //      semana, não acumula, sempre com efeito.
-//   6. Molduras e banners Premium (11 + 11), cartas Yu-Gi-Oh! e Horror e os
+//   6. Molduras e banners Premium (11 + 11), cartas Verão e Bloody Mary e os
 //      3 efeitos no nome — cosmetic_requirements / lib/frames, banners,
 //      textEffects; as temáticas pedem também a tag do tema.
 //   7. Avatar animado (GIF/WebP até 2 MB) — Profile.tsx.
