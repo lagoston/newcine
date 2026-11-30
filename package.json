@@ -18,7 +18,8 @@
     "check:motion": "node scripts/check-motion.mjs",
     "check:tags": "node scripts/check-tag-rules.mjs",
     "check:rpc": "node scripts/check-rpc.mjs",
-    "prebuild": "node scripts/check-motion.mjs && node scripts/check-tag-rules.mjs && node scripts/check-rpc.mjs"
+    "check:css": "node scripts/check-css-names.mjs",
+    "prebuild": "node scripts/check-motion.mjs && node scripts/check-tag-rules.mjs && node scripts/check-rpc.mjs && node scripts/check-css-names.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.3",

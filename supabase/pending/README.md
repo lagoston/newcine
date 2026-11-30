@@ -4,9 +4,11 @@ Arquivos prontos que **ainda não foram aplicados** no banco. Ficam fora de
 `supabase/migrations/` para a pasta de migrações continuar batendo com o que
 está aplicado.
 
-- `20261105145000_mesa_upkeep_fixes.sql` (06/11/2026): correções de tom do
-  Natal e do Halloween e da segurança dos +1 na Mesa dos Oráculos. Precisa da
-  aprovação do Bruno na janela de confirmação (a função apaga linhas, só nas
-  tabelas `mesa_*`). Aplicar antes de 01/12, mover o arquivo para
-  `supabase/migrations/` e rodar `select public.mesa_build_titles();`.
-  Detalhes em `claude/mesa-dos-oraculos.md` (Pendências).
+Hoje não há nenhuma.
+
+- 30/11/2026: `20261105145000_mesa_upkeep_fixes.sql` saiu daqui. O Bruno
+  aprovou e as três correções foram aplicadas por
+  `supabase/migrations/20261130210000_mesa_upkeep_fixes.sql`, que as põe na
+  definição que estava no banco (o arquivo antigo trazia a função inteira na
+  versão de 05/11 e desfaria a mudança de 18/11, que faz a construção gravar
+  só o que muda). Detalhes em `claude/mesa-dos-oraculos.md`.

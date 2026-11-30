@@ -436,7 +436,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
                 style={tileStyle(selected, state.isLocked)}
               >
                 <span
-                  className={`relative block h-24 w-full overflow-hidden ${isDefault ? 'pf-cover--plain' : `${banner.className} cz-anim`} ${state.isLocked ? 'opacity-50 saturate-50' : ''} ${busy ? 'animate-pulse' : ''}`}
+                  className={`relative block h-24 w-full overflow-hidden ${isDefault ? 'idc-cover--plain' : `${banner.className} cz-anim`} ${state.isLocked ? 'opacity-50 saturate-50' : ''} ${busy ? 'animate-pulse' : ''}`}
                 >
                   {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner
                       (.co-banner-fx também pausa e roda com o cartão: PREVIEW_ANIM_CSS) */}
@@ -536,9 +536,9 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
     // fica presa no alto com as abas: dá para ver o resultado de cada toque
     // sem rolar a grade de volta para cima.
     return (
-      <section aria-label={t('customize.preview')} className="pf-card">
-        <div className="pf-card-in">
-          <div className={`relative h-14 sm:h-16 ${bannerClass || 'pf-cover--plain'}`} style={bannerClass ? { borderWidth: '0 0 2px', borderRadius: 0 } : undefined}>
+      <section aria-label={t('customize.preview')} className="idc-card">
+        <div className="idc-card-in">
+          <div className={`relative h-14 sm:h-16 ${bannerClass || 'idc-cover--plain'}`} style={bannerClass ? { borderWidth: '0 0 2px', borderRadius: 0 } : undefined}>
             {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner */}
             {bannerClass && <BannerFx />}
           </div>

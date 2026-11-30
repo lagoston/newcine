@@ -32,8 +32,10 @@ import '../styles/profileCard.css';
 //     e o nome, a bio e os botões ficavam em cima do desenho dele. A cor do
 //     banner (lib/banners.ts: o contorno e o tom escuro) veste o fio e o fundo
 //     do resto do cartão;
-//   • a FOTO, com a moldura da pessoa, sobe metade sobre a capa, num encaixe
-//     de oito lados. A moldura continua redonda, do mesmo tamanho (120 px);
+//   • a FOTO, com a moldura da pessoa, sobe metade sobre a capa. A moldura
+//     continua redonda, do mesmo tamanho (120 px), e é o único contorno da
+//     foto (o encaixe em degrau que havia em volta saiu no mesmo dia, a pedido
+//     do Bruno: "remova a borda extra pixelada");
 //   • no computador são três colunas: a foto, quem é a pessoa (nome, tag, bio)
 //     e, à direita, o canhoto dos números, separado por um picote. Os dois
 //     números que moravam numa faixa à parte logo abaixo (títulos avaliados e
@@ -95,7 +97,7 @@ interface ProfileIdentityCardProps {
 const CountUp: React.FC<{ value: number; format: (n: number) => string }> = ({ value, format }) => {
   const count = useCountUp(value);
   return (
-    <span ref={count.ref as React.Ref<HTMLSpanElement>} className="pf-plate-n" style={PIXEL}>
+    <span ref={count.ref as React.Ref<HTMLSpanElement>} className="idc-plate-n" style={PIXEL}>
       {format(Math.round(count.value))}
     </span>
   );
@@ -177,46 +179,46 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
     if (stats) {
       plates.push(
         <li key="rated">
-          <div className="pf-plate">
+          <div className="idc-plate">
             <CountUp value={stats.ratedCount} format={(n) => n.toLocaleString(i18n.language)} />
-            <span className="pf-plate-l">{t('profile.observatory.rated')}</span>
+            <span className="idc-plate-l">{t('profile.observatory.rated')}</span>
           </div>
         </li>,
         <li key="time">
-          <div className="pf-plate">
+          <div className="idc-plate">
             <CountUp value={stats.watchMinutes} format={formatWatchTime} />
-            <span className="pf-plate-l">{t('profile.observatory.watching')}</span>
+            <span className="idc-plate-l">{t('profile.observatory.watching')}</span>
           </div>
         </li>,
       );
     }
     const friends = (
       <>
-        <span className="pf-plate-n" style={PIXEL}>
+        <span className="idc-plate-n" style={PIXEL}>
           {friendsCount.toLocaleString(i18n.language)}
         </span>
-        <span className="pf-plate-l">{t('profile.friendsLabel', { defaultValue: 'Amigos' })}</span>
+        <span className="idc-plate-l">{t('profile.friendsLabel', { defaultValue: 'Amigos' })}</span>
       </>
     );
     plates.push(
       <li key="friends">
         {onFriendsClick ? (
-          <button type="button" onClick={onFriendsClick} className="pf-plate" title={t('profile.friendsOpen')}>
+          <button type="button" onClick={onFriendsClick} className="idc-plate" title={t('profile.friendsOpen')}>
             {friends}
           </button>
         ) : (
-          <div className="pf-plate">{friends}</div>
+          <div className="idc-plate">{friends}</div>
         )}
       </li>,
     );
     if (joinedLabel) {
       plates.push(
         <li key="since">
-          <div className="pf-plate">
-            <span className="pf-plate-n" style={PIXEL}>
+          <div className="idc-plate">
+            <span className="idc-plate-n" style={PIXEL}>
               {joinedLabel}
             </span>
-            <span className="pf-plate-l">{t('profile.sinceLabel')}</span>
+            <span className="idc-plate-l">{t('profile.sinceLabel')}</span>
           </div>
         </li>,
       );
@@ -224,16 +226,16 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
   }
 
   const cardStyle = {
-    ...(tone ? { '--pf-line': withAlpha(tone.accent, 0.5), '--pf-fill': tone.surface } : null),
-    '--pf-plates': plates.length || 1,
+    ...(tone ? { '--idc-line': withAlpha(tone.accent, 0.5), '--idc-fill': tone.surface } : null),
+    '--idc-plates': plates.length || 1,
   } as React.CSSProperties;
 
   return (
-    <div className="pf-wrap">
-      <div className={`pf-card ${seasonalDecoration === 'christmas' ? 'is-hat' : ''}`} style={cardStyle}>
-        <div className="pf-card-in">
+    <div className="idc-wrap">
+      <div className={`idc-card ${seasonalDecoration === 'christmas' ? 'is-hat' : ''}`} style={cardStyle}>
+        <div className="idc-card-in">
           {/* A capa: o banner da pessoa (ou a noite de estrelas, sem banner). */}
-          <div className={`pf-cover ${bannerClass || 'pf-cover--plain'}`}>
+          <div className={`idc-cover ${bannerClass || 'idc-cover--plain'}`}>
             {seasonalDecoration && <ProfileSeasonalScene eventId={seasonalDecoration} />}
             {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner
                 (brasas, bolhas, neve). */}
@@ -241,15 +243,15 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
           </div>
           {/* Fora da capa (que recorta o que passa dela): no celular o canto
               fica logo abaixo dela; no cartão largo, em cima (profileCard.css). */}
-          {topRight && <div className="pf-corner">{topRight}</div>}
+          {topRight && <div className="idc-corner">{topRight}</div>}
 
-          <div className={`pf-body ${plates.length > 0 ? 'has-stub' : ''}`}>
-            {/* A foto (com a moldura escolhida), no encaixe. */}
-            <div className="pf-avatar shrink-0">
+          <div className={`idc-body ${plates.length > 0 ? 'has-stub' : ''}`}>
+            {/* A foto (com a moldura escolhida). */}
+            <div className="idc-avatar shrink-0">
               {onAvatarClick ? (
-                <button type="button" onClick={onAvatarClick} className="pf-avatar-btn" aria-label={t('profile.editProfile')} title={t('profile.editProfile')}>
+                <button type="button" onClick={onAvatarClick} className="idc-avatar-btn" aria-label={t('profile.editProfile')} title={t('profile.editProfile')}>
                   {avatar}
-                  <span aria-hidden className="pf-avatar-badge">
+                  <span aria-hidden className="idc-avatar-badge">
                     <Camera className="w-4 h-4" />
                   </span>
                 </button>
@@ -258,10 +260,10 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
               )}
             </div>
 
-            <div className="pf-id">
+            <div className="idc-id">
               {editor ?? (
                 <>
-                  <div className="pf-name">
+                  <div className="idc-name">
                     <h1 className={nameEffectClass} style={nameStyle}>
                       @{username}
                     </h1>
@@ -269,21 +271,21 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
                   </div>
                   {activeTag ? (
                     onTagClick ? (
-                      <button type="button" onClick={onTagClick} className={`pf-tag ${tagCategoryStyle(activeTag.category).pill}`} title={t('profile.tagPins', { defaultValue: 'Tags' })}>
+                      <button type="button" onClick={onTagClick} className={`idc-tag ${tagCategoryStyle(activeTag.category).pill}`} title={t('profile.tagPins', { defaultValue: 'Tags' })}>
                         {tagPill}
                       </button>
                     ) : (
-                      <span className={`pf-tag ${tagCategoryStyle(activeTag.category).pill}`}>{tagPill}</span>
+                      <span className={`idc-tag ${tagCategoryStyle(activeTag.category).pill}`}>{tagPill}</span>
                     )
                   ) : (
                     onTagClick && (
-                      <button type="button" onClick={onTagClick} className="pf-tag pf-tag--empty">
+                      <button type="button" onClick={onTagClick} className="idc-tag idc-tag--empty">
                         <Plus className="w-4 h-4" aria-hidden />
                         {t('profile.chooseTag')}
                       </button>
                     )
                   )}
-                  {bio && <p className={`pf-bio ${secondaryEffectClass}`}>{bio}</p>}
+                  {bio && <p className={`idc-bio ${secondaryEffectClass}`}>{bio}</p>}
                   {connection && <div className="mt-4">{connection}</div>}
                   {seasonalDecoration && (
                     <div className="mt-4 flex justify-center sm:justify-start">
@@ -295,13 +297,13 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
             </div>
 
             {plates.length > 0 && (
-              <ul className="pf-stub" aria-label={t('profile.observatory.numbersLabel')}>
+              <ul className="idc-stub" aria-label={t('profile.observatory.numbersLabel')}>
                 {plates}
               </ul>
             )}
           </div>
 
-          {actions && <div className="pf-rail">{actions}</div>}
+          {actions && <div className="idc-rail">{actions}</div>}
         </div>
       </div>
     </div>

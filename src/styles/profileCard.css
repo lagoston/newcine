@@ -7,18 +7,27 @@
    e o design muito bem aplicado, porém respeitando os elementos que ja temos,
    as bordas e banners precisam se adaptar ao novo modelo."
 
-   O desenho de components/ProfileIdentityCard.tsx (classes pf-). Os botões e o
-   picote vêm de styles/pixelUi.css.
+   O desenho de components/ProfileIdentityCard.tsx. Os botões e o picote vêm de
+   styles/pixelUi.css.
+
+   AS CLASSES COMEÇAM POR idc- (de "identity card"). Nasceram como pf- e isso
+   deu defeito no mesmo dia: o pôquer "Com amigos" já tinha .pf-avatar
+   (styles/posterPoker.css: redondo, overflow hidden, com fundo e anel). Como o
+   CSS de uma tela continua na página depois que se sai dela, quem passava pelo
+   pôquer e voltava ao perfil via a foto do cabeçalho recortada em círculo (o
+   selo da câmera ficava cortado e o que estava em volta da foto sumia); e quem
+   vinha do perfil para o pôquer via os rostos da mesa com 120 px. Antes de
+   criar um prefixo, procure por ele em src/styles (npm run check:css avisa).
    ====================================================================== */
 
 /* A sombra chapada, 6 px para baixo: uma peça com o mesmo recorte, por trás.
    (Um filter: drop-shadow no cartão refaria o cartão inteiro a cada quadro do
    banner, que se mexe.) */
-.pf-wrap {
+.idc-wrap {
   position: relative;
   padding-bottom: 6px;
 }
-.pf-wrap::before {
+.idc-wrap::before {
   content: '';
   position: absolute;
   inset: 6px 0 0;
@@ -27,25 +36,25 @@
 
 /* O cartão: a camada de fora é o fio; a de dentro, o fundo. As duas com o
    canto em dois degraus de 4 px. */
-.pf-card {
-  --px-line: var(--pf-line, rgba(243, 234, 211, 0.26));
+.idc-card {
+  --px-line: var(--idc-line, rgba(243, 234, 211, 0.26));
   position: relative;
   background: var(--px-line);
   /* O cartão se arruma pela LARGURA DELE, não pela da tela (as regras
      @container mais abaixo): na página do Premium ele aparece numa coluna
      estreita de uma tela larga. Num navegador antigo, sem @container, vale o
      arranjo do celular (empilhado e centralizado) em qualquer largura. */
-  container: pfcard / inline-size;
+  container: idcard / inline-size;
 }
-.pf-card-in {
+.idc-card-in {
   position: relative;
   isolation: isolate;
   margin: 2px;
-  background: var(--pf-fill, #1c1433);
+  background: var(--idc-fill, #1c1433);
 }
-.pf-wrap::before,
-.pf-card,
-.pf-card-in {
+.idc-wrap::before,
+.idc-card,
+.idc-card-in {
   clip-path: polygon(
     8px 0,
     calc(100% - 8px) 0,
@@ -74,16 +83,16 @@
    .co-banner de styles/cosmetics.css) é desenhado aqui, como na faixa dos
    cartões da Comunidade: nada do perfil fica em cima do desenho dele. O fio do
    banner vira a linha que separa a capa do resto. */
-.pf-cover {
+.idc-cover {
   position: relative;
-  height: var(--pf-cover-h, 104px);
+  height: var(--idc-cover-h, 104px);
 }
-.pf-cover.co-banner {
+.idc-cover.co-banner {
   border-width: 0 0 2px;
   border-radius: 0;
 }
 /* sem banner: a noite em faixas e um punhado de estrelas de 2 px */
-.pf-cover--plain {
+.idc-cover--plain {
   border-bottom: 2px solid var(--px-line);
   background:
     linear-gradient(#f3ead3, #f3ead3) 12% 26% / 2px 2px no-repeat,
@@ -98,15 +107,15 @@
    lado da foto: em cima da capa ela tampava o desenho dos banners, que mora
    desse lado (a lua do Game of Thrones, o anel dos Vingadores). No cartão
    largo há capa de sobra e ela sobe para o canto de cima. */
-.pf-corner {
+.idc-corner {
   position: absolute;
-  top: calc(var(--pf-cover-h, 104px) + 10px);
+  top: calc(var(--idc-cover-h, 104px) + 10px);
   right: 12px;
   z-index: 12;
 }
 
 /* O corpo: foto, identidade e o canhoto dos números. */
-.pf-body {
+.idc-body {
   position: relative;
   z-index: 11;
   display: grid;
@@ -118,33 +127,20 @@
   color: #bdb4d6;
 }
 
-/* A foto sobe metade sobre a capa, num encaixe de oito lados em degrau. A
-   moldura da pessoa (redonda) fica por cima dele, inteira. */
-.pf-avatar {
+/* A foto sobe metade sobre a capa. Sem nada em volta: a moldura da pessoa já
+   é o contorno dela, como nos cartões da Comunidade. (O encaixe de oito lados
+   em degrau que havia aqui saiu em 30/11/2026, a pedido do Bruno: "remova a
+   borda extra pixelada que você adicionou em todos os cabeçalhos".) */
+.idc-avatar {
   position: relative;
   align-self: start;
   width: 120px;
   height: 120px;
   margin-top: -64px;
 }
-.pf-avatar::before,
-.pf-avatar::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  clip-path: polygon(24% 0, 76% 0, 76% 6%, 88% 6%, 88% 12%, 94% 12%, 94% 24%, 100% 24%, 100% 76%, 94% 76%, 94% 88%, 88% 88%, 88% 94%, 76% 94%, 76% 100%, 24% 100%, 24% 94%, 12% 94%, 12% 88%, 6% 88%, 6% 76%, 0 76%, 0 24%, 6% 24%, 6% 12%, 12% 12%, 12% 6%, 24% 6%);
-}
-.pf-avatar::before {
-  inset: -10px;
-  background: var(--px-line);
-}
-.pf-avatar::after {
-  inset: -8px;
-  background: var(--pf-fill, #1c1433);
-}
 /* No próprio perfil a foto é um botão (abre o Editar perfil), com o selo da
    câmera no canto. */
-.pf-avatar-btn {
+.idc-avatar-btn {
   position: relative;
   display: block;
   min-width: 0;
@@ -153,12 +149,12 @@
   border-radius: 50%;
   cursor: pointer;
 }
-.pf-avatar-btn:focus-visible {
+.idc-avatar-btn:focus-visible {
   outline: 2px solid #f0abfc;
   outline-offset: 6px;
 }
 /* (À esquerda: no canto de baixo à direita mora a abóbora do Halloween.) */
-.pf-avatar-badge {
+.idc-avatar-badge {
   position: absolute;
   left: -6px;
   bottom: -2px;
@@ -174,15 +170,15 @@
 }
 
 /* com o gorro de Natal (sobe uns 55 px acima da foto) a capa ganha altura */
-.pf-card.is-hat .pf-card-in {
-  --pf-cover-h: 132px;
+.idc-card.is-hat .idc-card-in {
+  --idc-cover-h: 132px;
 }
 
-.pf-id {
+.idc-id {
   min-width: 0;
   width: 100%;
 }
-.pf-name {
+.idc-name {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -190,37 +186,40 @@
   gap: 6px 12px;
   color: #f3ead3;
 }
-.pf-name h1 {
+.idc-name h1 {
   font-size: 2rem;
   line-height: 1;
   word-break: break-all;
 }
-.pf-tag {
+/* A tag em uso: a pílula arredondada de sempre (o Bruno pediu de volta em
+   30/11/2026: "Volte para o formato arredondado nas bordas da tag utilizada no
+   cabeçalho"; por algumas horas ela foi de canto vivo). */
+.idc-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 32px;
   margin-top: 10px;
-  padding: 0 10px;
-  border-radius: 3px;
+  padding: 0 12px;
+  border-radius: 9999px;
   font-size: 14px;
   font-weight: 500;
 }
-button.pf-tag {
+button.idc-tag {
   min-width: 0;
   cursor: pointer;
 }
 @media (hover: hover) {
-  button.pf-tag:hover {
+  button.idc-tag:hover {
     filter: brightness(1.2);
   }
 }
-/* sem tag ainda (só no próprio perfil): o convite, em fio picotado */
-.pf-tag--empty {
-  border: 2px dashed rgba(189, 180, 214, 0.45);
+/* sem tag ainda (só no próprio perfil): o convite, em fio tracejado */
+.idc-tag--empty {
+  border: 1.5px dashed rgba(189, 180, 214, 0.5);
   color: #bdb4d6;
 }
-.pf-bio {
+.idc-bio {
   max-width: 42rem;
   margin: 10px auto 0;
   font-size: 15px;
@@ -229,12 +228,12 @@ button.pf-tag {
 
 /* O que entra na coluna da identidade vindo de fora (a faixa da Conexão, a
    contagem do evento) perde o arredondado, como o resto do cartão. */
-.pf-id :is(.rounded-lg, .rounded-xl, .rounded-2xl) {
+.idc-id :is(.rounded-lg, .rounded-xl, .rounded-2xl) {
   border-radius: 3px;
 }
 
 /* O canhoto: os números do perfil em placas. */
-.pf-stub {
+.idc-stub {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -243,11 +242,11 @@ button.pf-tag {
   padding: 0;
   list-style: none;
 }
-.pf-stub > li {
+.idc-stub > li {
   display: flex;
   min-width: 0;
 }
-.pf-plate {
+.idc-plate {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -262,7 +261,7 @@ button.pf-tag {
   color: inherit;
   text-align: inherit;
 }
-.pf-plate-n {
+.idc-plate-n {
   display: block;
   color: #f3ead3;
   font-size: 22px;
@@ -270,7 +269,7 @@ button.pf-tag {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.pf-plate-l {
+.idc-plate-l {
   display: block;
   margin-top: 6px;
   overflow: hidden;
@@ -280,21 +279,21 @@ button.pf-tag {
   line-height: 1.2;
 }
 /* a placa dos amigos abre a lista */
-button.pf-plate {
+button.idc-plate {
   cursor: pointer;
 }
-button.pf-plate:focus-visible {
+button.idc-plate:focus-visible {
   outline: 2px solid #f0abfc;
   outline-offset: 2px;
 }
 @media (hover: hover) {
-  button.pf-plate:hover {
+  button.idc-plate:hover {
     background: rgba(243, 234, 211, 0.08);
   }
 }
 
 /* O trilho das ações, no pé do cartão. */
-.pf-rail {
+.idc-rail {
   position: relative;
   z-index: 11;
   display: flex;
@@ -305,7 +304,7 @@ button.pf-plate:focus-visible {
   padding: 12px 16px 14px;
   background: rgba(8, 5, 18, 0.34);
 }
-.pf-rail::before {
+.idc-rail::before {
   content: '';
   position: absolute;
   inset: 0 0 auto;
@@ -313,15 +312,15 @@ button.pf-plate:focus-visible {
   background: repeating-linear-gradient(90deg, var(--px-line) 0 6px, transparent 6px 12px);
 }
 
-@container pfcard (min-width: 540px) {
-  .pf-card-in,
-  .pf-card.is-hat .pf-card-in {
-    --pf-cover-h: 128px;
+@container idcard (min-width: 540px) {
+  .idc-card-in,
+  .idc-card.is-hat .idc-card-in {
+    --idc-cover-h: 128px;
   }
-  .pf-corner {
+  .idc-corner {
     top: 12px;
   }
-  .pf-body {
+  .idc-body {
     grid-template-columns: auto minmax(0, 1fr);
     justify-items: start;
     column-gap: 26px;
@@ -329,27 +328,27 @@ button.pf-plate:focus-visible {
     padding: 0 28px 22px;
     text-align: left;
   }
-  .pf-avatar {
+  .idc-avatar {
     margin-top: -52px;
     margin-left: 6px;
   }
-  .pf-id {
+  .idc-id {
     padding-top: 16px;
   }
-  .pf-name {
+  .idc-name {
     justify-content: flex-start;
   }
-  .pf-name h1 {
+  .idc-name h1 {
     font-size: 2.6rem;
   }
-  .pf-bio {
+  .idc-bio {
     margin-left: 0;
   }
-  .pf-stub {
+  .idc-stub {
     grid-column: 1 / -1;
-    grid-template-columns: repeat(var(--pf-plates, 4), minmax(0, 1fr));
+    grid-template-columns: repeat(var(--idc-plates, 4), minmax(0, 1fr));
   }
-  .pf-rail {
+  .idc-rail {
     justify-content: flex-start;
     padding: 12px 28px 14px;
   }
@@ -358,26 +357,26 @@ button.pf-plate:focus-visible {
 /* No computador: três colunas. A foto, quem é a pessoa e, à direita, o
    canhoto dos números, separado por um picote em pé (era tudo empilhado à
    esquerda, com metade do cartão vazia). */
-@container pfcard (min-width: 900px) {
-  .pf-card-in,
-  .pf-card.is-hat .pf-card-in {
-    --pf-cover-h: 148px;
+@container idcard (min-width: 900px) {
+  .idc-card-in,
+  .idc-card.is-hat .idc-card-in {
+    --idc-cover-h: 148px;
   }
-  .pf-body {
+  .idc-body {
     column-gap: 30px;
     padding: 0 32px 26px;
   }
   /* a terceira coluna só existe quando há canhoto */
-  .pf-body.has-stub {
+  .idc-body.has-stub {
     grid-template-columns: auto minmax(0, 1fr) 316px;
   }
-  .pf-avatar {
+  .idc-avatar {
     margin-top: -58px;
   }
-  .pf-name h1 {
+  .idc-name h1 {
     font-size: 3rem;
   }
-  .pf-stub {
+  .idc-stub {
     position: relative;
     grid-column: auto;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -385,7 +384,7 @@ button.pf-plate:focus-visible {
     margin-top: 20px;
     padding-left: 30px;
   }
-  .pf-stub::before {
+  .idc-stub::before {
     content: '';
     position: absolute;
     left: 0;
@@ -394,14 +393,14 @@ button.pf-plate:focus-visible {
     width: 2px;
     background: repeating-linear-gradient(180deg, var(--px-line) 0 6px, transparent 6px 12px);
   }
-  .pf-plate {
+  .idc-plate {
     min-height: 68px;
     padding: 10px 12px 11px;
   }
-  .pf-plate-n {
+  .idc-plate-n {
     font-size: 26px;
   }
-  .pf-rail {
+  .idc-rail {
     padding: 12px 32px 14px;
   }
 }
