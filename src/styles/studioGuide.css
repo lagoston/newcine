@@ -1,0 +1,278 @@
+/* ======================================================================
+   O guia do estúdio: o papel, a trilha das evoluções e as abas · 01/12/2026
+
+   Bruno (01/12/2026): "As páginas do livro não tem nenhuma textura, a leitura
+   não é instigante como uma guia prático intuitivo resposivo para o usuário
+   sentir a evolução do estudio".
+
+   components/personaWorld/StudioGuide.tsx (só é baixado quando alguém abre o
+   guia). Prefixo sg- (conferido livre em src/styles; ver check:css).
+   A ideia: o manual que vinha na caixa de um jogo de cartucho, no traço de
+   pixel do CineOracle. Papel com grão e reticulado, cantoneiras, um capítulo
+   por cor, e as evoluções como uma trilha que se preenche até onde a pessoa
+   está.
+   ====================================================================== */
+
+/* ---------- o papel ---------- */
+.sg-paper {
+  color: #221b36;
+  background-color: #f1e7cd;
+  background-image:
+    /* o grão */ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.36  0 0 0 0 0.28  0 0 0 0 0.2  0 0 0 0.6 -0.13'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url%28%23n%29'/%3E%3C/svg%3E"),
+    /* o reticulado de pixel (um xadrez de 2 px, quase invisível) */
+      repeating-conic-gradient(rgba(91, 79, 110, 0.055) 0% 25%, transparent 0% 50%),
+    /* as manchas do tempo */ radial-gradient(70px 50px at 88% 8%, rgba(150, 105, 50, 0.14), transparent 70%),
+    radial-gradient(110px 70px at 6% 94%, rgba(150, 105, 50, 0.12), transparent 70%),
+    /* a luz no meio da folha */ radial-gradient(120% 90% at 50% 36%, #f9f2df 0%, #f3ead3 52%, #e4d5b0 100%);
+  background-size:
+    180px 180px,
+    4px 4px,
+    auto,
+    auto,
+    auto;
+}
+/* a moldura da página, com as cantoneiras */
+.sg-paper::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(91, 79, 110, 0.3);
+  background:
+    linear-gradient(#5b4f6e, #5b4f6e) top left / 5px 5px no-repeat,
+    linear-gradient(#5b4f6e, #5b4f6e) top right / 5px 5px no-repeat,
+    linear-gradient(#5b4f6e, #5b4f6e) bottom left / 5px 5px no-repeat,
+    linear-gradient(#5b4f6e, #5b4f6e) bottom right / 5px 5px no-repeat;
+  opacity: 0.55;
+}
+/* o número da página, entre dois pontos de pixel */
+.sg-folio {
+  position: absolute;
+  bottom: 12px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #5b4f6e;
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: none;
+}
+.sg-folio::before,
+.sg-folio::after {
+  content: '';
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+/* ---------- o cabeçalho de cada página ---------- */
+.sg-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  /* a linha de baixo, picotada em pixels */
+  background: linear-gradient(90deg, rgba(34, 27, 54, 0.6) 0 4px, transparent 4px 8px) bottom left / 8px 2px repeat-x;
+}
+.sg-head h3 {
+  min-width: 0;
+  font-size: 22px;
+  line-height: 1.05;
+}
+.sg-head small {
+  margin-left: auto;
+  flex: none;
+  color: #5b4f6e;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: right;
+}
+/* o número do capítulo, num ladrilho da cor dele */
+.sg-chip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  color: #f3ead3;
+  font-size: 16px;
+  line-height: 1;
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+}
+
+/* ---------- a trilha das evoluções ---------- */
+/* Os passos dividem a altura da página por igual (a página fica cheia, seja
+   qual for a altura dela). À esquerda corre o trilho: cheio até onde a pessoa
+   está, pontilhado dali em diante. */
+.sg-trail {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.sg-step {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 9px;
+  min-height: 52px;
+  padding: 1px 6px 1px 0;
+}
+.sg-step.is-here {
+  background: rgba(181, 23, 158, 0.09);
+  box-shadow: inset 0 0 0 2px rgba(181, 23, 158, 0.6);
+}
+.sg-mark {
+  position: relative;
+  align-self: stretch;
+  flex: none;
+  width: 16px;
+}
+.sg-mark::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 4px;
+  background: repeating-linear-gradient(180deg, rgba(91, 79, 110, 0.5) 0 4px, transparent 4px 8px);
+}
+.sg-step.is-past .sg-mark::before {
+  background: #2f8f5b;
+}
+.sg-step.is-here .sg-mark::before {
+  background:
+    linear-gradient(180deg, #2f8f5b 0 50%, transparent 50%),
+    repeating-linear-gradient(180deg, rgba(91, 79, 110, 0.5) 0 4px, transparent 4px 8px);
+}
+.sg-step.is-first .sg-mark::before {
+  top: 50%;
+}
+.sg-step.is-first.is-here .sg-mark::before {
+  background: repeating-linear-gradient(180deg, rgba(91, 79, 110, 0.5) 0 4px, transparent 4px 8px);
+}
+.sg-step.is-last .sg-mark::before {
+  bottom: 50%;
+}
+.sg-step.is-last.is-here .sg-mark::before {
+  background: #2f8f5b;
+}
+.sg-node {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  background: #f3ead3;
+  box-shadow: inset 0 0 0 3px rgba(91, 79, 110, 0.6);
+}
+.sg-step.is-past .sg-node {
+  background: #2f8f5b;
+  box-shadow: inset 0 0 0 3px #256b41;
+}
+.sg-step.is-here .sg-node {
+  left: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: #b5179e;
+  box-shadow:
+    inset 0 0 0 3px #f3ead3,
+    0 0 0 2px #b5179e;
+}
+/* o quanto falta para o próximo nível */
+.sg-bar {
+  height: 6px;
+  margin: 4px 0 3px;
+  background: rgba(34, 27, 54, 0.16);
+}
+.sg-bar > i {
+  display: block;
+  height: 100%;
+  background: #b5179e;
+}
+
+/* ---------- as abas dos capítulos, presas no alto do livro ---------- */
+.sg-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 34px;
+  padding: 0 10px;
+  transition: opacity 0.4s;
+}
+.sg-tab {
+  position: relative;
+  /* cada aba tem a largura do nome dela (a mais longa não é cortada no celular) */
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 8px;
+  overflow: visible;
+  color: #3a3050;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+  background: #d8c9a2;
+  box-shadow: inset 0 3px 0 var(--sg-tab, #5b4f6e);
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%, 0 4px);
+  transition:
+    height 0.15s,
+    background-color 0.15s;
+}
+/* a área de toque sobe até 44 px sem a aba crescer */
+.sg-tab::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0 -4px;
+}
+.sg-tab:hover {
+  background: #e6d9b6;
+}
+.sg-tab[aria-current='page'] {
+  height: 34px;
+  min-height: 34px;
+  color: #221b36;
+  background: #f3ead3;
+  box-shadow: inset 0 4px 0 var(--sg-tab, #5b4f6e);
+}
+.sg-tab:focus-visible {
+  outline: 2px solid #f0abfc;
+  outline-offset: -3px;
+}
+.sg-tab > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- as siglas de uma personalidade ---------- */
+.sg-code {
+  display: inline-flex;
+  gap: 1px;
+  padding: 4px 7px 5px;
+  background: #221b36;
+  font-size: 15px;
+  line-height: 1;
+  box-shadow: 0 2px 0 #0d0919;
+}
+.sg-code.is-on {
+  box-shadow:
+    0 0 0 2px #f3ead3,
+    0 0 0 4px #b5179e;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-tabs,
+  .sg-tab {
+    transition: none;
+  }
+}

@@ -3,18 +3,19 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Check, ChevronLeft, ChevronRight, Delete, Hourglass, MapPin, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Delete, X } from 'lucide-react';
 import { useAuth } from '../../lib/auth';
 import { supabase } from '../../lib/supabase';
 import { MOOD_BY_LETTER, showCode, showLetter } from '../../lib/moods';
 import { mapPersonaEntry, personaText, PERSONA_THRESHOLD, type PersonaEntry } from '../../lib/persona';
-import { FURNITURE, LEVEL_AT, LETTERS, MAX_LEVEL, levelText, worldState, type PersonaWorld, type WorldState } from '../../lib/personaWorld';
+import { FURNITURE, LEVEL_AT, LETTERS, MAX_LEVEL, worldState, type PersonaWorld, type WorldState } from '../../lib/personaWorld';
 import { FOCUS_RING, INK, MIST, PAPER, PIXEL } from '../../lib/oracleTheme';
 import PersonasModal from '../PersonasModal';
 import { LayerScope, useLayerEntry } from '../../overlays';
 import { PersonaCard } from '../PersonaBits';
 import { drawLarva, drawMoth, drawRoom, filmTones, GOLD, mothSpec, NO_IMAGES, paintFrame, RH, RW, studioSpots, type FilmSize, type MothSpec } from './draw';
 import { LEVEL_ITEMS, MOVABLE, NO_EXTRAS, type ItemId, type StudioExtras } from './studio';
+import '../../styles/studioGuide.css';
 
 // O guia do estúdio: o livro da estante.
 //
@@ -133,13 +134,42 @@ import { LEVEL_ITEMS, MOVABLE, NO_EXTRAS, type ItemId, type StudioExtras } from 
 //     Bruno pediu. No estúdio de verdade ela continua aparecendo desde o
 //     começo para quem tem o pôquer liberado (é a única porta do Pôster
 //     Poker; em 30/11, 17 contas de gente tinham menos de 50 títulos).
+//     (01/12: o Bruno confirmou, "vamos manter a mesa de poker desde o inicio".)
+//
+// 01/12/2026: o desenho foi refeito. Bruno: "O Guia do estúdio ficou com um
+// design porco., página 1 para em 3 fases da evolução em lista, derrepente
+// metade da folha em branco, seguimos para a outra e por razão nenhuma o
+// formato de lista é trocado para dois itens lado a lado, para a legenda dos
+// itens na prateleira remova o 'tampa dourada' para notas 9 e 10 [...] 'O que
+// o estúdio guarda' é uma página irrelevante para o estúdio. A Única parte
+// funcional foi a das personalidades para achar elas, porém falta ainda nas
+// personalidades constar não apenas uma sigla possivel como 'XML', mas todas
+// as possiveis [...] As páginas do livro não tem nenhuma textura, a leitura
+// não é instigante como uma guia prático intuitivo resposivo para o usuário
+// sentir a evolução do estudio".
+//
+// O que vale agora (por cima da lista de 30/11, acima):
+//   • O papel tem textura (grão, reticulado de pixel, manchas, moldura com
+//     cantoneiras) e cada página abre com o ladrilho do capítulo. O estilo
+//     está em styles/studioGuide.css (classes sg-).
+//   • Três capítulos, com abas presas no alto do livro para ir direto a cada
+//     um: Evoluções, Prateleiras, Personalidades.
+//   • As evoluções são UMA trilha de doze passos no mesmo formato, seis por
+//     página, que repartem a altura da folha (nenhuma página fica pela metade).
+//     O trilho enche até onde a pessoa está e o passo de hoje traz a barra do
+//     que falta.
+//   • As prateleiras: a estante de perto (página 3) e "Como ler a estante"
+//     (página 4): 1, 10 e 100 filmes, um exemplo de conta e as nove letras.
+//     Saiu a tampa dourada (a cor só diz quantos são) e saiu "O que o estúdio
+//     guarda".
+//   • As personalidades: o teclado de antes e, na personalidade encontrada, as
+//     seis siglas possíveis dela.
 
 // as tintas sobre o papel (todas com contraste de leitura sobre o creme)
 const INK_SOFT = '#5B4F6E';
 const GOLD_INK = '#9A6A12';
 const HERE = '#B5179E';
 const PAST = '#256B41';
-const FUTURE = '#655A7A';
 const LEATHER = '#2B1A4A';
 const DARK = '#1C1433';
 const SHADE: [number, number, number] = [13, 9, 25];
@@ -274,11 +304,13 @@ function whatChanged(now: HTMLCanvasElement, before: HTMLCanvasElement): { lit: 
   return { lit, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
 }
 
-// O quadrinho de cada passo da evolução: 40 × 28 pixels do estúdio (o ovo, a
-// lagarta e o nível 1) e um menor para os níveis de 2 a 10, que dividem uma
-// página só (e para a mesa de pôquer, ao lado da poltrona do nível 2).
-const ITEM = { w: 40, h: 28 };
-const ROW = { w: 32, h: 22 };
+// O quadrinho de cada passo da evolução: 32 × 22 pixels do estúdio, o mesmo
+// para os doze passos (01/12/2026: um formato só) e para a mesa de pôquer, ao
+// lado da poltrona do nível 2.
+const STEP = { w: 32, h: 22 };
+// As duas fotos do nível 2 (a poltrona e a mesa) são mais estreitas, para as
+// duas caberem numa linha com a mesma altura das outras (chaves "3:n" e "table:n").
+const NARROW = 24;
 // A estante de perto.
 const SHELVES = { w: 78, h: 80 };
 
@@ -301,18 +333,22 @@ function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
     const { world, st, extras } = data;
     if (key === 'egg' || key === 'larva') {
       // a criatura sozinha, num quadrinho escuro
-      const out = canvasOf(ITEM.w, ITEM.h);
+      const out = canvasOf(STEP.w, STEP.h);
       const ctx = out.getContext('2d');
       if (!ctx) return out;
       ctx.fillStyle = `rgb(${SHADE.join(',')})`;
-      ctx.fillRect(0, 0, ITEM.w, ITEM.h);
-      if (key === 'egg') drawLarva(ctx, ITEM.w / 2, ITEM.h / 2, 3, EMPTY);
-      else drawLarva(ctx, ITEM.w / 2, ITEM.h / 2 - 2, 1, data.larvaWorld);
+      ctx.fillRect(0, 0, STEP.w, STEP.h);
+      if (key === 'egg') drawLarva(ctx, STEP.w / 2, STEP.h / 2, 3, EMPTY);
+      else drawLarva(ctx, STEP.w / 2, STEP.h / 2 - 2, 1, data.larvaWorld);
       return out;
     }
     // a estante dos filmes, sem nenhum objeto que a pessoa tenha posto na frente
-    if (key === 'shelves') return crop(roomOf(st, catalogRoom(world), extras), 112, 50, SHELVES.w, SHELVES.h);
-    if (key === 'table') {
+    // (e sem a máquina do Jackpot, que mora na frente do canto de baixo da estante)
+    if (key === 'shelves') return crop(roomOf(st, catalogRoom(world), { ...extras, jackpot: 'off' }), 112, 50, SHELVES.w, SHELVES.h);
+    // a largura do recorte: ":n" no fim da chave pede o estreito
+    const wide = key.endsWith(':n') ? NARROW : STEP.w;
+    const base = key.replace(/:n$/, '');
+    if (base === 'table') {
       // A mesa de pôquer (30/11/2026: a foto que acompanha a poltrona no nível
       // 2), recortada da sala de catálogo com as luzes acesas (um quadro parado
       // da cena). Aparece mesmo para quem olha sem o pôquer liberado: é o guia.
@@ -323,14 +359,13 @@ function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
       const ctx = scene.getContext('2d', { willReadFrequently: true });
       if (ctx) paintFrame(ctx, roomOf(st, shown, full), st, shown, data.spec, 0, true, full);
       const spot = studioSpots(shown, st, full).find((entry) => entry.kind === 'poker');
-      return spot ? crop(scene, spot.x + spot.w / 2, spot.y + spot.h / 2 - 1, ROW.w, ROW.h) : crop(scene, 120, 100, ROW.w, ROW.h);
+      return spot ? crop(scene, spot.x + spot.w / 2, spot.y + spot.h / 2 - 1, wide, STEP.h) : crop(scene, 120, 100, wide, STEP.h);
     }
     // um nível: a sala com ele e sem ele; o objeto que chegou fica aceso
-    const stage = Number(key);
-    const size = stage >= 3 ? ROW : ITEM;
+    const stage = Number(base);
     const now = levelRoom(stage);
     const changed = whatChanged(now, levelRoom(stage - 1));
-    return changed ? crop(now, changed.cx, changed.cy, size.w, size.h, changed.lit) : crop(now, 72, 80, size.w, size.h);
+    return changed ? crop(now, changed.cx, changed.cy, wide, STEP.h, changed.lit) : crop(now, 72, 80, wide, STEP.h);
   };
   return (key) => {
     const hit = made.get(key);
@@ -392,13 +427,13 @@ const CoverCreature: React.FC<{ data: GuideData; live: boolean }> = ({ data, liv
 };
 
 // Um filme da estante, grande (a legenda): as três faixas do desenho da
-// estante, do pé para a tampa (draw.ts, filmTones). `gold` = a tampa dourada
-// de quem levou nota 9 ou 10.
-const FilmChip: React.FC<{ color: string; size: FilmSize; gold?: boolean }> = ({ color, size, gold = false }) => {
+// estante, do pé para a tampa (draw.ts, filmTones). `scale` aumenta ou diminui
+// a peça (1 = 20 × 30).
+const FilmChip: React.FC<{ color: string; size: FilmSize; scale?: number }> = ({ color, size, scale = 1 }) => {
   const tones = filmTones(color, size);
   return (
-    <span aria-hidden className="grid h-[30px] w-[20px] shrink-0 grid-rows-3 overflow-hidden rounded-[2px]" style={{ boxShadow: `0 0 0 2px ${DARK}` }}>
-      <span style={{ background: gold ? GOLD : tones.lid }} />
+    <span aria-hidden className="grid shrink-0 grid-rows-3 overflow-hidden" style={{ width: Math.round(20 * scale), height: Math.round(30 * scale), boxShadow: `0 0 0 2px ${DARK}` }}>
+      <span style={{ background: tones.lid }} />
       <span style={{ background: tones.body }} />
       <span style={{ background: tones.base }} />
     </span>
@@ -422,9 +457,25 @@ const useViewport = () => {
   return size;
 };
 
-const PAGE_PAPER = 'radial-gradient(120% 90% at 50% 38%, #F8F1DE 0%, #F3EAD3 55%, #E8DBBC 100%)';
 // o pé da folha, onde fica o número da página
-const FOOT = 16;
+const FOOT = 18;
+// a altura das abas dos capítulos, presas no alto do livro
+const TABS_H = 34;
+// os três capítulos e a cor de cada um
+const CHAPTERS = [
+  { key: 'evolutions', color: '#B5179E' },
+  { key: 'shelves', color: '#0E7C86' },
+  { key: 'personas', color: '#5B3FA8' },
+] as const;
+// as seis ordens de três letras (a primeira é a ordem digitada)
+const ORDERS = [
+  [0, 1, 2],
+  [0, 2, 1],
+  [1, 0, 2],
+  [1, 2, 0],
+  [2, 0, 1],
+  [2, 1, 0],
+];
 
 // Uma página de papel. side: de que lado da lombada ela fica ('single' = a
 // página única do celular).
@@ -434,38 +485,45 @@ const FOOT = 16;
 // baixo, o que não faz muito sentido"). O conteúdo de cada página foi escrito
 // para caber; como rede de segurança, se ele ficar mais alto que a folha (tela
 // muito baixa, letra do aparelho aumentada, um texto que quebrou em mais
-// linhas), a folha o encolhe por igual até caber, sem cortar nada. Saíram a
-// rolagem por dentro e a seta "há mais para baixo".
+// linhas), a folha o encolhe por igual até caber, sem cortar nada.
+//
+// 01/12/2026: o papel ganhou textura e moldura (sg-paper) e o conteúdo é uma
+// coluna que ocupa a folha inteira (min-height 100%): quem quer encher a página
+// usa flex-1 no próprio miolo (a trilha das evoluções, a estante).
 type Side = 'left' | 'right' | 'single';
 const Paper: React.FC<{ side: Side; pad: number; number: number | null; children: React.ReactNode }> = ({ side, pad, number, children }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(1);
-  useLayoutEffect(() => {
+  const measure = useCallback(() => {
     const box = boxRef.current;
     const inner = innerRef.current;
     if (!box || !inner) return;
-    const measure = () => {
-      // scrollHeight é a altura de verdade do conteúdo (o transform não muda)
-      const room = box.clientHeight;
-      const need = inner.scrollHeight;
-      const next = need > room + 1 ? Math.max(0.45, room / need) : 1;
-      setFit((now) => (Math.abs(now - next) < 0.004 ? now : next));
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
+    // scrollHeight é a altura de verdade do conteúdo (o transform não muda)
+    const room = box.clientHeight;
+    const need = inner.scrollHeight;
+    const next = need > room + 1 ? Math.max(0.4, room / need) : 1;
+    setFit((now) => (Math.abs(now - next) < 0.004 ? now : next));
+  }, []);
+  // a cada desenho (a página virou e o conteúdo é outro, do mesmo tamanho de
+  // caixa) e quando a caixa ou o conteúdo mudam de tamanho
+  useLayoutEffect(measure);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const inner = innerRef.current;
+    if (!box || !inner || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
     ro.observe(box);
     ro.observe(inner);
     return () => ro.disconnect();
-  }, []);
+  }, [measure]);
   return (
     <div
-      className={`relative h-full w-full overflow-hidden ${side === 'left' ? 'rounded-l-[5px]' : side === 'right' ? 'rounded-r-[5px]' : 'rounded-[5px]'}`}
-      style={{ background: PAGE_PAPER, color: INK, boxShadow: side === 'left' ? '-1px 0 0 #D9CDAE, -3px 0 0 #EADFC3, -4px 0 0 #CFC2A0' : '1px 0 0 #D9CDAE, 3px 0 0 #EADFC3, 4px 0 0 #CFC2A0' }}
+      className={`sg-paper relative h-full w-full overflow-hidden ${side === 'left' ? 'rounded-l-[5px]' : side === 'right' ? 'rounded-r-[5px]' : 'rounded-[5px]'}`}
+      style={{ boxShadow: side === 'left' ? '-1px 0 0 #D9CDAE, -3px 0 0 #EADFC3, -4px 0 0 #CFC2A0' : '1px 0 0 #D9CDAE, 3px 0 0 #EADFC3, 4px 0 0 #CFC2A0' }}
     >
       <div ref={boxRef} data-guide-page className="absolute overflow-hidden" style={{ top: pad, left: pad, right: pad, bottom: pad + (number !== null ? FOOT : 0) }}>
-        <div ref={innerRef} data-guide-fit={fit < 1 ? fit.toFixed(3) : undefined} style={fit < 1 ? { transform: `scale(${fit})`, transformOrigin: 'top center' } : undefined}>
+        <div ref={innerRef} className="flex min-h-full flex-col" data-guide-fit={fit < 1 ? fit.toFixed(3) : undefined} style={fit < 1 ? { transform: `scale(${fit})`, transformOrigin: 'top center' } : undefined}>
           {children}
         </div>
       </div>
@@ -473,10 +531,10 @@ const Paper: React.FC<{ side: Side; pad: number; number: number | null; children
       <span
         aria-hidden
         className={`pointer-events-none absolute inset-y-0 w-[9%] ${side === 'left' ? 'right-0' : 'left-0'}`}
-        style={{ background: `linear-gradient(${side === 'left' ? 270 : 90}deg, rgba(34,27,54,${side === 'single' ? 0.12 : 0.17}), rgba(34,27,54,0.04) 50%, transparent)` }}
+        style={{ background: `linear-gradient(${side === 'left' ? 270 : 90}deg, rgba(34,27,54,${side === 'single' ? 0.14 : 0.2}), rgba(34,27,54,0.05) 50%, transparent)` }}
       />
       {number !== null && (
-        <span aria-hidden className={`pointer-events-none absolute bottom-[8px] text-[12px] ${side === 'left' ? 'left-4' : 'right-4'}`} style={{ color: INK_SOFT }}>
+        <span aria-hidden className="sg-folio" style={PIXEL}>
           {number}
         </span>
       )}
@@ -536,13 +594,19 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
     return () => ro.disconnect();
   }, []);
   const room = areaH ?? vh - 120;
-  const pageH = Math.max(220, spread ? Math.min(640, room - 28) : Math.min(720, room - 20));
+  // (as abas dos capítulos ficam em cima do livro e tiram a altura delas; numa
+  // tela muito baixa, o celular deitado, elas não aparecem)
+  const tabsH = vh < 480 ? 0 : TABS_H;
+  const pageH = Math.max(220, (spread ? Math.min(640, room - 28) : Math.min(720, room - 20)) - tabsH);
   const pad = spread ? 28 : vw < 360 ? 14 : 18;
   const inner = pageW - pad * 2;
   // a altura útil de uma página (sem as margens e o pé do número) e se ela é
   // das baixas: nas baixas saem as frases de apoio e os espaços encolhem
   const innerH = pageH - pad * 2 - FOOT;
-  const tight = innerH < 480;
+  const tight = innerH < 450;
+  // No celular a personalidade aparece embaixo do teclado; numa página baixa
+  // demais para os dois, ela ganha a página seguinte (como no computador).
+  const faceInline = !spread && innerH >= 430;
 
   // ---- as personalidades (as 84), para o teclado ----
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
@@ -591,7 +655,7 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
   // No computador o livro abre de duas em duas páginas (três aberturas); no
   // celular, uma por vez (cinco: a personalidade encontrada fica na própria
   // página do teclado). -1 = o livro fechado (a capa).
-  const stops = spread ? 3 : 5;
+  const stops = spread ? 3 : faceInline ? 5 : 6;
   const last = stops - 1;
   const [page, setPage] = useState(-1);
   const [turn, setTurn] = useState<{ from: number; to: number } | null>(null);
@@ -632,7 +696,7 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
     go(to);
   };
   const shown = turn ? turn.to : page;
-  const onPersonas = shown === last;
+  const onPersonas = spread ? shown === 2 : shown >= 4;
 
   // ---- teclado, foco e rolagem da página de trás ----
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -716,150 +780,203 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
   const g = (key: string, options?: Record<string, unknown>) => t(`personaWorld.guide.${key}`, options) as string;
 
   // ---- pedaços de página ----
-  const heading = (text: string) => (
-    <h3 className={`${spread ? 'text-[26px]' : 'text-[23px]'} leading-[1.05]`} style={PIXEL}>
-      {text}
-    </h3>
+  // 01/12/2026: cada página abre com o ladrilho do capítulo (o número, na cor
+  // dele) e o título, sobre uma linha picotada. `aside` = o trecho que a página
+  // cobre ("do ovo ao nível 4").
+  const pageHead = (chapter: number, title: string, aside?: string) => (
+    <header className="sg-head">
+      <span className="sg-chip" style={{ ...PIXEL, background: CHAPTERS[chapter].color }} aria-hidden>
+        {chapter + 1}
+      </span>
+      <h3 style={PIXEL}>{title}</h3>
+      {aside && <small>{aside}</small>}
+    </header>
   );
-  const body = (text: string, className = '') => <p className={`text-[14.5px] leading-[1.45] ${className}`}>{text}</p>;
+  const body = (text: string, className = '') => <p className={`text-[14px] leading-[1.4] ${className}`}>{text}</p>;
   const note = (text: string, className = '') => (
-    <p className={`text-[13px] leading-[1.45] ${className}`} style={{ color: INK_SOFT }}>
+    <p className={`text-[12.5px] leading-[1.4] ${className}`} style={{ color: INK_SOFT }}>
       {text}
     </p>
   );
   // o quadrinho escuro de um item, com o desenho dentro
-  const frame = (key: string, label?: string) => (
-    <span className="block shrink-0 rounded-[3px] p-[3px]" style={{ background: DARK, boxShadow: `0 0 0 1.5px ${GOLD_INK}` }}>
-      <Pixels source={art(key)} k={2} label={label} />
+  const frame = (key: string, k = 2, label?: string) => (
+    <span key={key} className="block shrink-0 p-[3px]" style={{ background: DARK, boxShadow: `0 0 0 2px ${GOLD_INK}` }}>
+      <Pixels source={art(key)} k={k} label={label} />
     </span>
   );
-  const tile = (letter: string | null) => (
-    <span aria-hidden className="grid h-[18px] w-[18px] shrink-0 place-items-center rounded-[4px] text-[12px] leading-none" style={{ ...PIXEL, color: letter ? (MOOD_BY_LETTER[letter]?.color ?? MIST) : PAPER, background: INK }}>
-      {letter ? showLetter(letter) : '+'}
+  const tile = (letter: string, size = 20) => (
+    <span aria-hidden className="grid shrink-0 place-items-center leading-none" style={{ ...PIXEL, width: size, height: size, fontSize: Math.round(size * 0.68), color: MOOD_BY_LETTER[letter]?.color ?? MIST, background: INK }}>
+      {showLetter(letter)}
     </span>
   );
 
-  // ---- 1. as evoluções: o ovo, a lagarta e os dez níveis do estúdio ----
-  // (estágio 0 = ovo, 1 = lagarta; do 2 em diante, o nível é o estágio − 1)
+  // ---- 1. as evoluções: uma trilha de doze passos, seis por página ----
+  // 01/12/2026 (Bruno: "página 1 para em 3 fases da evolução em lista, derrepente
+  // metade da folha em branco, seguimos para a outra e por razão nenhuma o
+  // formato de lista é trocado para dois itens lado a lado"): os doze passos (o
+  // ovo, a lagarta e os dez níveis) têm UM formato só e dividem duas páginas,
+  // seis em cada. Os passos repartem a altura da página por igual (studioGuide.css,
+  // .sg-trail): não sobra meia folha. O trilho da esquerda é cheio até onde a
+  // pessoa está e pontilhado dali em diante; o passo de hoje traz a barra do
+  // quanto falta para o próximo.
   const statusOf = (stage: number): Status => (st.stage > stage ? 'past' : st.stage === stage ? 'here' : 'future');
-  const stageRow = (stage: number) => {
-    const level = stage - 1;
-    const key = stage === 0 ? 'egg' : stage === 1 ? 'larva' : `level${level}`;
-    const status = statusOf(stage);
-    const color = status === 'past' ? PAST : status === 'here' ? HERE : FUTURE;
-    const Icon = status === 'past' ? Check : status === 'here' ? MapPin : Hourglass;
-    const needs = stage === 0 ? g('needs.egg') : stage === 1 ? g('needs.larva') : level === 1 ? g('needs.born') : g('needs.titles', { n: whole(LEVEL_AT[level]) });
-    const brings = stage === 0 ? g('brings.egg') : stage === 1 ? g('brings.larva') : g(level === 1 ? 'brings.born' : 'brings.item', { item: t(`personaWorld.furniture.${FURNITURE[level]}`) });
-    const left = status === 'future' && st.hasTrio && level >= 2 ? Math.max(1, LEVEL_AT[level] - st.rated) : null;
-    const state = status === 'past' ? g('status.past') : status === 'here' ? (isOwn ? g('status.hereOwn') : g('status.hereOther', { name })) : left ? g('status.left', { count: left, left: whole(left) }) : g('status.future');
-    return (
-      <li key={key} className={`flex items-center gap-3 rounded-[6px] ${level >= 2 ? 'p-[3px]' : 'p-[5px]'}`} style={status === 'here' ? { background: 'rgba(181,23,158,0.09)', boxShadow: `inset 0 0 0 1.5px ${HERE}` } : undefined}>
-        {frame(stage >= 2 ? String(stage) : key)}
-        <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-baseline gap-x-2">
-            <span className={`${level >= 2 ? 'text-[16px]' : 'text-[17px]'} leading-tight`} style={PIXEL}>
-              {level >= 2 ? t('personaWorld.level.short', { n: level }) : levelText(t, { level: Math.max(0, level), stage })}
-            </span>
-            <span className="inline-flex items-center gap-1 text-[12.5px] font-semibold leading-tight" style={{ color }}>
-              <Icon className="h-[13px] w-[13px] shrink-0" aria-hidden />
-              {state}
-            </span>
-          </p>
-          <p className={`${level >= 2 ? 'text-[12.5px]' : 'mt-[2px] text-[13px]'} leading-snug`} style={{ color: INK_SOFT }}>
-            {needs}
-          </p>
-          <p className={`${level >= 2 ? 'text-[13px]' : 'text-[13.5px]'} font-semibold leading-snug`}>{brings}</p>
-        </div>
-      </li>
-    );
-  };
-  const todayBox = () => {
+  type Step = { stage: number; name: string; needs: string; brings: string; arts: string[] };
+  const steps: Step[] = [
+    { stage: 0, name: t('personaWorld.level.egg') as string, needs: g('steps.eggNeeds'), brings: g('steps.egg'), arts: ['egg'] },
+    { stage: 1, name: t('personaWorld.level.larva') as string, needs: g('steps.larvaNeeds'), brings: g('steps.larva'), arts: ['larva'] },
+    { stage: 2, name: t('personaWorld.level.short', { n: 1 }) as string, needs: g('steps.bornNeeds'), brings: g('steps.born'), arts: ['2'] },
+    ...Array.from({ length: MAX_LEVEL - 1 }, (_, i) => i + 2).map((level) => ({
+      stage: level + 1,
+      name: t('personaWorld.level.short', { n: level }) as string,
+      needs: g('steps.needs', { n: whole(LEVEL_AT[level]) }),
+      // o nível 2 traz a poltrona e a mesa de pôquer (duas fotos)
+      brings: level === 2 ? g('evolutions.and', { a: t('personaWorld.furniture.armchair'), b: t('studio.items.table') }) : (t(`personaWorld.furniture.${FURNITURE[level]}`) as string),
+      arts: level === 2 ? ['3:n', 'table:n'] : [String(level + 1)],
+    })),
+  ];
+  // a foto cresce quando a linha tem altura para ela
+  const stepK = (innerH - 44) / 6 >= 80 ? 3 : 2;
+  const hereLine = () => {
     const threshold = world.persona?.threshold || PERSONA_THRESHOLD;
-    const line =
-      st.stage === 0
-        ? g('today.egg')
-        : st.stage === 1
-          ? g('today.larva', { counted: world.counted, threshold })
-          : st.nextAt
-            ? g('today.level', { count: st.toNext, level: st.level, rated: whole(st.rated), left: whole(st.toNext), next: st.level + 1 })
-            : g('today.max', { level: st.level, rated: whole(st.rated) });
-    const bar = st.stage === 0 ? 0 : st.levelBar;
-    return (
-      <div className="mt-3 rounded-[6px] px-3 py-2.5" style={{ background: 'rgba(34,27,54,0.07)' }}>
-        <p className="text-[12.5px] font-semibold" style={{ color: HERE }}>
-          {isOwn ? g('today.labelOwn') : g('today.labelOther', { name })}
-        </p>
-        <p className="mt-[2px] text-[14px] leading-snug">{line}</p>
-        <div className="mt-2 h-[6px] overflow-hidden rounded-full" style={{ background: 'rgba(34,27,54,0.14)' }} aria-hidden>
-          <div className="h-full rounded-full" style={{ width: `${Math.round(bar * 100)}%`, background: HERE }} />
-        </div>
-      </div>
-    );
+    return st.stage === 0
+      ? g('steps.eggGo')
+      : st.stage === 1
+        ? g('steps.larvaGo', { counted: world.counted, threshold })
+        : st.nextAt
+          ? g('steps.toGo', { count: st.toNext, left: whole(st.toNext), next: st.level + 1 })
+          : g('steps.max');
   };
-
-  // ---- 2. do nível 2 ao 10: um quadro por nível, de dois em dois ----
-  // O nível 2 ocupa a linha inteira: traz a poltrona e a mesa de pôquer (duas fotos).
-  const levelCell = (level: number) => {
-    const stage = level + 1;
-    const status = statusOf(stage);
-    const both = level === 2;
-    const brings = both ? g('evolutions.and', { a: t('personaWorld.furniture.armchair'), b: t('studio.items.table') }) : t(`personaWorld.furniture.${FURNITURE[level]}`);
+  const stepRow = (step: Step, index: number) => {
+    const status = statusOf(step.stage);
+    const k = stepK;
     return (
-      <li
-        key={level}
-        className={`flex min-w-0 items-center gap-2 rounded-[6px] p-[3px] ${both ? 'col-span-2' : ''}`}
-        style={status === 'here' ? { background: 'rgba(181,23,158,0.09)', boxShadow: `inset 0 0 0 1.5px ${HERE}` } : undefined}
-      >
-        {frame(String(stage))}
-        {both && frame('table')}
+      <li key={step.stage} className={`sg-step is-${status}${index === 0 ? ' is-first' : ''}${index === steps.length - 1 ? ' is-last' : ''}`}>
+        <span className="sg-mark" aria-hidden>
+          <span className="sg-node" />
+        </span>
+        <span className="flex shrink-0 gap-[7px]">{step.arts.map((key) => frame(key, k))}</span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 text-[15px] leading-tight" style={PIXEL}>
-            {t('personaWorld.level.short', { n: level })}
-            {status === 'past' && <Check className="h-[13px] w-[13px] shrink-0" style={{ color: PAST }} role="img" aria-label={g('status.past')} />}
-            {status === 'here' && <MapPin className="h-[13px] w-[13px] shrink-0" style={{ color: HERE }} role="img" aria-label={isOwn ? g('status.hereOwn') : g('status.hereOther', { name })} />}
+          <p className="flex items-baseline gap-1.5">
+            <span className="text-[16px] leading-tight" style={PIXEL}>
+              {step.name}
+            </span>
+            {status === 'past' && <Check className="h-[13px] w-[13px] shrink-0 self-center" style={{ color: PAST }} role="img" aria-label={g('steps.done')} />}
+            <span className="ml-auto shrink-0 pl-1 text-right text-[12px] leading-tight" style={{ color: INK_SOFT }}>
+              {step.needs}
+            </span>
           </p>
-          <p className="text-[12px] leading-snug" style={{ color: INK_SOFT }}>
-            {g('needs.short', { n: whole(LEVEL_AT[level]) })}
-          </p>
-          <p className="text-[12.5px] font-semibold leading-[1.25] first-letter:uppercase">{brings}</p>
+          <p className="text-[13px] font-semibold leading-[1.25] first-letter:uppercase">{step.brings}</p>
+          {status === 'here' && (
+            <>
+              <div className="sg-bar" role="img" aria-label={`${Math.round((st.stage === 0 ? 0 : st.levelBar) * 100)}%`}>
+                <i style={{ width: `${Math.round((st.stage === 0 ? 0 : st.levelBar) * 100)}%` }} />
+              </div>
+              <p className="text-[12px] leading-[1.25]" style={{ color: HERE }}>
+                <b>{isOwn ? g('steps.hereOwn') : g('steps.hereOther', { name })}</b> {hereLine()}
+              </p>
+            </>
+          )}
         </div>
       </li>
     );
   };
+  const trailPage = (from: number, aside: string) => (
+    <>
+      {pageHead(0, g('evolutions.title'), aside)}
+      <ol className="sg-trail">{steps.slice(from, from + 6).map((step, i) => stepRow(step, from + i))}</ol>
+    </>
+  );
 
-  // ---- 4. o gráfico das nove prateleiras ----
-  const chart = () => {
-    const strongest = Math.max(1, ...st.rank.map((letter) => st.score[letter]));
+  // ---- 2. as prateleiras: a estante de perto e como ler ----
+  const shelfPage = () => {
+    const k = clamp(Math.min(Math.floor((innerH - 150) / SHELVES.h), Math.floor((inner - 12) / SHELVES.w)), 2, 4);
     return (
-      <ul className={`grid ${tight ? 'mt-2 gap-[2px]' : 'mt-3 gap-[7px]'}`}>
-        {st.rank.map((letter) => {
-          const mood = MOOD_BY_LETTER[letter];
-          const position = st.trio.indexOf(letter);
-          return (
-            <li key={letter} className="grid grid-cols-[18px_minmax(0,1fr)_auto] items-center gap-x-2 text-[13.5px]">
-              {tile(letter)}
-              <span className="min-w-0 truncate font-semibold">
-                {t(mood.labelKey)}
-                {position >= 0 && (
-                  <span className="ml-1.5 text-[12px] font-normal" style={{ color: INK_SOFT }}>
-                    {t('personaWorld.always.trioRank', { rank: position + 1 })}
-                  </span>
-                )}
-              </span>
-              <span className="text-[12.5px] tabular-nums" style={{ color: INK_SOFT }}>
-                {t('oracle.persona.films', { count: st.films[letter] })}
-              </span>
-              <span className="col-span-2 col-start-2 block h-[8px] overflow-hidden rounded-[2px]" style={{ background: 'rgba(34,27,54,0.12)' }} aria-hidden>
-                <span className="block h-full" style={{ width: `${(st.score[letter] / strongest) * 100}%`, background: mood.color, boxShadow: 'inset 0 0 0 1px rgba(34,27,54,0.45)' }} />
-              </span>
-            </li>
-          );
-        })}
-      </ul>
+      <>
+        {pageHead(1, g('shelves.title'))}
+        {body(g('shelves.intro'))}
+        <div className="flex flex-1 flex-col items-center justify-center py-2">
+          <span className="block p-1" style={{ background: DARK, boxShadow: `0 0 0 2px ${GOLD_INK}, 4px 4px 0 rgba(34,27,54,0.18)` }}>
+            <Pixels source={art('shelves')} k={k} label={g('shelves.caption')} />
+          </span>
+          <p className="mt-2.5 text-[13px]" style={{ ...PIXEL, color: INK_SOFT }}>
+            {isOwn ? g('shelves.captionOwn') : g('shelves.captionOther', { name })}
+          </p>
+        </div>
+        {note(g('shelves.frame'))}
+      </>
     );
   };
-  // ---- 5. as personalidades: o teclado das nove prateleiras ----
+  // 01/12/2026 (Bruno: "remova o 'tampa dourada' para notas 9 e 10, as diferenças
+  // de cores devem ser apenas quantitativas"): a legenda tem só as três
+  // quantidades (1, 10 e 100 filmes) e um exemplo de conta, com a prateleira
+  // mais cheia do dono. Embaixo, as nove prateleiras com a letra de cada uma
+  // (as mesmas letras do teclado das personalidades).
+  const readPage = () => {
+    const top = st.rank[0];
+    const real = (st.films[top] ?? 0) >= 12;
+    const mood = MOOD_BY_LETTER[real ? top : 'M'] ?? MOOD_BY_LETTER.M;
+    const count = real ? st.films[top] : 237;
+    const chips: FilmSize[] = [
+      ...Array.from({ length: Math.min(9, Math.floor(count / 100)) }, () => 'hundred' as FilmSize),
+      ...Array.from({ length: Math.floor((count % 100) / 10) }, () => 'ten' as FilmSize),
+      ...Array.from({ length: count % 10 }, () => 'one' as FilmSize),
+    ];
+    const big = innerH >= 470 ? 1.5 : 1.15;
+    const legend = (size: FilmSize, title: string, sub: string) => (
+      <li className="flex items-center gap-3">
+        <FilmChip color={mood.color} size={size} scale={big} />
+        <span className="min-w-0">
+          <span className="block text-[17px] leading-tight" style={PIXEL}>
+            {title}
+          </span>
+          <span className="block text-[12.5px] leading-snug" style={{ color: INK_SOFT }}>
+            {sub}
+          </span>
+        </span>
+      </li>
+    );
+    return (
+      <>
+        {pageHead(1, g('shelves.readTitle'))}
+        {body(g('shelves.readIntro'))}
+        <div className="flex flex-1 flex-col justify-around gap-2 py-2">
+          <ul className="grid gap-[9px]">
+            {legend('one', g('shelves.one'), g('shelves.oneNote'))}
+            {legend('ten', g('shelves.ten'), g('shelves.tenNote'))}
+            {legend('hundred', g('shelves.hundred'), g('shelves.hundredNote'))}
+          </ul>
+          <div className="px-2.5 py-2" style={{ background: 'rgba(34,27,54,0.07)', boxShadow: 'inset 0 0 0 1px rgba(91,79,110,0.25)' }}>
+            <p className="text-[12.5px] font-semibold leading-snug">{real ? g('shelves.example', { shelf: t(mood.labelKey), count: whole(count) }) : g('shelves.exampleDemo', { count: whole(count) })}</p>
+            <div className="mt-1.5 flex flex-wrap items-end gap-[5px]" aria-hidden>
+              {chips.map((size, index) => (
+                <FilmChip key={index} color={mood.color} size={size} scale={0.8} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="text-[13px]" style={{ ...PIXEL, color: INK_SOFT }}>
+              {g('shelves.nine')}
+            </p>
+            <ul className="mt-1.5 grid grid-cols-3 gap-x-2 gap-y-[6px]">
+              {LETTERS.map((letter) => (
+                <li key={letter} className="flex min-w-0 items-center gap-1.5">
+                  {tile(letter)}
+                  <span className="min-w-0 text-[11.5px] font-semibold leading-[1.1]" style={{ overflowWrap: 'break-word' }}>
+                    {t(MOOD_BY_LETTER[letter].labelKey)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </>
+    );
+  };
+
+  // ---- 3. as personalidades: o teclado das nove prateleiras ----
   const KEY_SHADOW = '#0D0919';
+  // no computador as teclas crescem para a página ficar cheia
+  const keyH = spread ? clamp(Math.floor((innerH - 250) / 3), 44, 76) : tight ? 40 : 46;
   const typedSlot = (index: number) => {
     const letter = typed[index];
     const mood = letter ? MOOD_BY_LETTER[letter] : null;
@@ -868,7 +985,7 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
         key={index}
         role="img"
         aria-label={mood ? (t(mood.labelKey) as string) : g('personas.slot')}
-        className="grid h-11 w-11 place-items-center rounded-[5px] text-[24px] leading-none"
+        className="grid h-11 w-11 place-items-center text-[24px] leading-none"
         style={mood ? { ...PIXEL, background: INK, color: mood.color, boxShadow: `inset 0 0 0 2px ${mood.color}` } : { ...PIXEL, color: INK_SOFT, background: 'rgba(34,27,54,0.06)', boxShadow: 'inset 0 0 0 2px rgba(91,79,110,0.4)' }}
       >
         {letter ? showLetter(letter) : ''}
@@ -902,8 +1019,8 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
               type="button"
               aria-pressed={on}
               onClick={() => press(letter)}
-              className={`flex ${tight ? 'h-[40px]' : 'h-[46px]'} min-w-0 items-center gap-1 rounded-[5px] px-1.5 text-left transition ${on ? 'translate-y-[2px]' : ''} ${FOCUS_RING}`}
-              style={on ? { background: mood.color, color: INK, boxShadow: `inset 0 0 0 2px ${INK}` } : { background: INK, color: PAPER, boxShadow: `0 3px 0 ${KEY_SHADOW}` }}
+              className={`flex min-w-0 items-center gap-1 px-1.5 text-left transition ${on ? 'translate-y-[2px]' : ''} ${FOCUS_RING}`}
+              style={on ? { height: keyH, background: mood.color, color: INK, boxShadow: `inset 0 0 0 2px ${INK}` } : { height: keyH, background: INK, color: PAPER, boxShadow: `0 3px 0 ${KEY_SHADOW}` }}
             >
               <span aria-hidden className="w-[18px] shrink-0 text-center text-[21px] leading-none" style={{ ...PIXEL, color: on ? INK : mood.color }}>
                 {showLetter(letter)}
@@ -918,27 +1035,52 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
       </div>
     </div>
   );
+  // 01/12/2026 (Bruno: "falta ainda nas personalidades constar não apenas uma
+  // sigla possivel como 'XML', mas todas as possiveis para aquela personalidade
+  // que não estão escritas em lugar nenhum"): as seis ordens das três letras.
+  // A primeira é a que foi digitada (acesa); cada letra vai na cor da prateleira.
+  const codesBlock = (className: string) => (
+    <div className={className}>
+      <p className="text-[12px] font-semibold leading-tight" style={{ color: INK_SOFT }}>
+        {g('personas.codes')}
+      </p>
+      <ul className="mt-1.5 flex flex-wrap justify-center gap-x-[7px] gap-y-[7px]">
+        {ORDERS.map((order, index) => (
+          <li key={order.join('')} className={`sg-code${index === 0 ? ' is-on' : ''}`} style={PIXEL} aria-label={showCode(order.map((i) => typed[i]).join(''))}>
+            {order.map((i) => (
+              <span key={i} aria-hidden style={{ color: MOOD_BY_LETTER[typed[i]]?.color ?? PAPER }}>
+                {showLetter(typed[i])}
+              </span>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
   // A personalidade do código digitado: grande (a página ao lado, no
   // computador) ou em linha (embaixo do teclado, no celular).
   const personaFace = (big: boolean) => {
     const missing = 3 - typed.length;
+    const showBlurb = innerH >= 560;
     // o retrato grande cabe na altura que sobra depois dos textos
-    const cardW = Math.round(clamp((innerH - (tight ? 200 : 290) - 44) / 1.25, 104, Math.min(210, inner - 40)));
+    const cardW = Math.round(clamp((innerH - 44 - 236 - (showBlurb ? 76 : 0) - 44) / 1.25, 92, Math.min(200, inner - 40)));
     if (!found) {
       const line = catalog.length === 0 ? g('personas.loading') : typed.length === 0 ? g('personas.start') : missing > 0 ? g('personas.missing', { count: missing }) : g('personas.unknown');
       if (!big) {
         return (
-          <p className="mt-3 rounded-[6px] px-3 py-3 text-center text-[13.5px] leading-snug" style={{ background: 'rgba(34,27,54,0.07)', color: INK_SOFT }}>
+          <p className="mt-3 px-3 py-3 text-center text-[13.5px] leading-snug" style={{ background: 'rgba(34,27,54,0.07)', color: INK_SOFT }}>
             {line}
           </p>
         );
       }
       return (
-        <div className="flex flex-col items-center text-center">
-          <span aria-hidden className="grid place-items-center rounded-[14px] text-[64px] leading-none" style={{ ...PIXEL, width: cardW, height: Math.round(cardW * 1.25), color: 'rgba(91,79,110,0.45)', background: 'rgba(34,27,54,0.05)', boxShadow: 'inset 0 0 0 2px rgba(91,79,110,0.35)' }}>
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <span aria-hidden className="grid place-items-center text-[64px] leading-none" style={{ ...PIXEL, width: cardW, height: Math.round(cardW * 1.25), color: 'rgba(91,79,110,0.45)', background: 'rgba(34,27,54,0.05)', boxShadow: 'inset 0 0 0 2px rgba(91,79,110,0.35)' }}>
             ?
           </span>
-          <div className="mt-3">{heading(g('personas.who'))}</div>
+          <p className="mt-3 text-[22px] leading-tight" style={PIXEL}>
+            {g('personas.who')}
+          </p>
           {note(line, 'mt-1.5')}
         </div>
       );
@@ -954,30 +1096,33 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
     ) : null;
     if (!big) {
       return (
-        <div data-no-turn className="mt-3 flex items-center gap-3 rounded-[6px] p-2" style={{ background: 'rgba(34,27,54,0.07)' }}>
-          <span className="block w-[68px] shrink-0">
-            <PersonaCard persona={found} code={code} compact eager ring={mine ? HERE : undefined} alt="" />
-          </span>
-          <div className="min-w-0 flex-1">
-            {badge && (
-              <p className="text-[12px] font-semibold leading-tight" style={{ color: HERE }}>
-                {badge}
+        <div data-no-turn className="mt-3 p-2" style={{ background: 'rgba(34,27,54,0.07)', boxShadow: 'inset 0 0 0 1px rgba(91,79,110,0.25)' }}>
+          <div className="flex items-center gap-3">
+            <span className="block w-[56px] shrink-0">
+              <PersonaCard persona={found} code={code} compact eager ring={mine ? HERE : undefined} alt="" />
+            </span>
+            <div className="min-w-0 flex-1">
+              {badge && (
+                <p className="text-[12px] font-semibold leading-tight" style={{ color: HERE }}>
+                  {badge}
+                </p>
+              )}
+              <p className="text-[17px] leading-[1.1]" style={PIXEL}>
+                {text.title}
               </p>
-            )}
-            <p className="text-[17px] leading-[1.1]" style={PIXEL}>
-              {text.title}
-            </p>
-            <p className="mt-[2px] text-[12.5px] leading-snug" style={{ color: INK_SOFT }}>
-              {text.sameAsFilm ? text.filmWithYear : text.character}
-            </p>
-            {open}
+              <p className="mt-[2px] text-[12.5px] leading-snug" style={{ color: INK_SOFT }}>
+                {text.sameAsFilm ? text.filmWithYear : text.character}
+              </p>
+              {open}
+            </div>
           </div>
+          {codesBlock('mt-2.5 text-center')}
         </div>
       );
     }
     return (
       // (3 px em cima: o aro de "é a sua" passa da borda do retrato e a folha corta o que sai dela)
-      <div className="flex flex-col items-center pt-[3px] text-center">
+      <div className="flex flex-1 flex-col items-center justify-center pt-[3px] text-center">
         <span className="block" style={{ width: cardW }}>
           <PersonaCard persona={found} code={code} eager ring={mine ? HERE : undefined} alt="" />
         </span>
@@ -986,123 +1131,71 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
             {badge}
           </p>
         )}
-        <h3 className="mt-2 text-[22px] leading-[1.08]" style={PIXEL}>
+        <p className="mt-2 text-[22px] leading-[1.08]" style={PIXEL}>
           {text.title}
-        </h3>
-        {!text.sameAsFilm && <p className="mt-1 text-[13.5px] font-semibold leading-snug">{text.character}</p>}
-        <p className={`${text.sameAsFilm ? 'mt-1 font-semibold' : ''} text-[13px] leading-snug`} style={text.sameAsFilm ? undefined : { color: INK_SOFT }}>
-          {text.filmWithYear}
         </p>
-        {!tight && text.blurb && (
-          <p className="mt-2 text-[13px] leading-[1.45]" style={{ color: INK_SOFT, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+        <p className="mt-1 text-[13px] leading-snug">
+          <b>{text.sameAsFilm ? text.filmWithYear : text.character}</b>
+          {!text.sameAsFilm && <span style={{ color: INK_SOFT }}> {text.filmWithYear}</span>}
+        </p>
+        {showBlurb && text.blurb && (
+          <p className="mt-2 text-[13px] leading-[1.4]" style={{ color: INK_SOFT, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
             {text.blurb}
           </p>
         )}
+        {codesBlock('mt-3')}
         {open}
       </div>
     );
   };
-
-  // ---- as páginas, uma a uma ----
-  const evolutionsPage = () => (
-    <>
-      {heading(g('evolutions.title'))}
-      {!tight && body(g('evolutions.intro'), 'mt-2')}
-      {todayBox()}
-      <ul className={`mt-3 grid ${tight ? 'gap-[2px]' : 'gap-[6px]'}`}>{[0, 1, 2].map(stageRow)}</ul>
-    </>
-  );
-  const levelsPage = () => (
-    <>
-      {heading(g('evolutions.levels'))}
-      {/* as cinco linhas se espalham pela altura que a página tem (sem passar dela) */}
-      <ul className="mt-2.5 grid grid-cols-2 gap-x-2" style={{ rowGap: clamp(Math.floor((innerH - 34 - 5 * 84) / 5), 2, 20) }}>
-        {Array.from({ length: MAX_LEVEL - 1 }, (_, i) => i + 2).map(levelCell)}
-      </ul>
-    </>
-  );
-  const shelvesPage = () => {
-    // Com altura, a estante fica grande no meio e a legenda embaixo; numa
-    // página baixa, a estante menor e a legenda ao lado.
-    const stacked = innerH >= 500;
-    const k = stacked ? clamp(Math.floor((innerH - 250) / SHELVES.h), 2, Math.min(3, Math.floor((inner - 8) / SHELVES.w))) : 2;
-    const mood = MOOD_BY_LETTER[st.rank[0]] ?? MOOD_BY_LETTER.M;
-    const row = (chip: React.ReactNode, text: string) => (
-      <li className="flex items-center gap-2.5">
-        {chip}
-        <span className="text-[13px] leading-snug">{text}</span>
-      </li>
-    );
-    const legend = (
-      <ul className={stacked ? 'mt-3 grid grid-cols-2 gap-x-3 gap-y-[9px]' : 'grid min-w-0 flex-1 gap-[9px]'}>
-        {row(<FilmChip color={mood.color} size="one" />, g('shelves.one'))}
-        {row(<FilmChip color={mood.color} size="ten" />, g('shelves.ten'))}
-        {row(<FilmChip color={mood.color} size="hundred" />, g('shelves.hundred'))}
-        {row(<FilmChip color={mood.color} size="one" gold />, g('shelves.lid'))}
-      </ul>
-    );
-    const photo = (
-      <span className="block shrink-0 rounded-[3px] p-1" style={{ background: DARK, boxShadow: `0 0 0 2px ${GOLD_INK}` }}>
-        <Pixels source={art('shelves')} k={k} label={g('shelves.caption')} />
-      </span>
-    );
-    return (
-      <>
-        {heading(g('shelves.title'))}
-        {body(g('shelves.intro'), 'mt-2')}
-        {stacked ? (
-          <>
-            <div className="mt-3 flex justify-center">{photo}</div>
-            {legend}
-          </>
-        ) : (
-          <div className="mt-3 flex items-center gap-3">
-            {photo}
-            {legend}
-          </div>
-        )}
-        {note(g('shelves.frame'), 'mt-3')}
-        {!tight && note(g(isOwn ? 'shelves.room' : 'shelves.roomOther'), 'mt-1')}
-      </>
-    );
-  };
-  const keptPage = () => (
-    <>
-      {heading(g('kept.title'))}
-      {body(t('personaWorld.always.lead', { count: st.rated }), tight ? 'mt-1' : 'mt-2')}
-      {chart()}
-      {st.out > 0 && note(t('personaWorld.always.outside', { count: st.out }), tight ? 'mt-1.5' : 'mt-3')}
-    </>
-  );
   const personasPage = () => (
     <>
-      {heading(g('personas.title'))}
-      {(!tight || spread) && body(g('personas.intro'), 'mt-2')}
-      <div className="mt-3">{keyboard()}</div>
+      {pageHead(2, g('personas.title'))}
+      {(!tight || spread) && body(g('personas.intro'))}
+      <div className={spread ? 'flex flex-1 flex-col justify-center py-2' : 'mt-2.5'}>{keyboard()}</div>
       <p className="sr-only" aria-live="polite">
         {found ? g('personas.result', { code: showCode(typed.join('')), title: personaText(found, i18n.language).title, character: personaText(found, i18n.language).character }) : ''}
       </p>
       {spread ? (
-        <>
-          {note(g('personas.beside'), 'mt-3')}
-          {!tight && note(g('personas.born'), 'mt-2')}
-        </>
+        <div>
+          {note(g('personas.beside'))}
+          {note(g('personas.codesNote'), 'mt-1')}
+        </div>
+      ) : faceInline ? (
+        personaFace(false)
+      ) : found ? (
+        // página baixa: quem é, numa linha que leva à página seguinte
+        <button type="button" onClick={() => act(page + 1)} className={`mt-3 flex w-full items-center gap-2 px-3 text-left ${FOCUS_RING}`} style={{ background: 'rgba(34,27,54,0.07)', boxShadow: 'inset 0 0 0 1px rgba(91,79,110,0.25)' }}>
+          <span className="min-w-0 flex-1 text-[14px] leading-snug">
+            <b style={PIXEL}>{showCode(typed.join(''))}</b> {personaText(found, i18n.language).title}
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0" aria-hidden />
+        </button>
       ) : (
         personaFace(false)
       )}
     </>
   );
+  const facePage = () => (
+    <>
+      {pageHead(2, g('personas.faceTitle'))}
+      {personaFace(true)}
+    </>
+  );
   const pages: { title: string; node: () => React.ReactNode }[] = [
-    { title: g('evolutions.title'), node: evolutionsPage },
-    { title: g('evolutions.levels'), node: levelsPage },
-    { title: g('shelves.title'), node: shelvesPage },
-    { title: g('kept.title'), node: keptPage },
+    { title: g('evolutions.title'), node: () => trailPage(0, g('evolutions.first')) },
+    { title: g('evolutions.title'), node: () => trailPage(6, g('evolutions.second')) },
+    { title: g('shelves.title'), node: shelfPage },
+    { title: g('shelves.readTitle'), node: readPage },
     { title: g('personas.title'), node: personasPage },
     // só no computador: a personalidade, na página ao lado do teclado
-    { title: g('personas.title'), node: () => personaFace(true) },
+    { title: g('personas.faceTitle'), node: facePage },
   ];
   // o assunto de cada parada (o que o leitor de tela anuncia)
-  const titles = spread ? [pages[0].title, pages[2].title, pages[4].title] : pages.slice(0, 5).map((entry) => entry.title);
+  const titles = spread ? [pages[0].title, pages[2].title, pages[4].title] : pages.slice(0, stops).map((entry) => entry.title);
+  // em que parada cada capítulo começa, e de que capítulo é a parada à vista
+  const chapterStops = spread ? [0, 1, 2] : [0, 2, 4];
+  const chapterNow = shown < 0 ? -1 : spread ? shown : shown >= 4 ? 2 : shown >= 2 ? 1 : 0;
 
   // ---- a capa ----
   const cover = (live: boolean) => (
@@ -1190,6 +1283,25 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
         </header>
 
         <div ref={areaRef} className="grid min-h-0 w-full flex-1 place-items-center overflow-hidden" onClick={closeOnBackdrop}>
+          <div className="flex flex-col items-center" onClick={closeOnBackdrop}>
+          {/* 01/12/2026: as abas dos capítulos, presas no alto do livro: um toque leva direto ao capítulo. Com o livro fechado elas somem. */}
+          {tabsH > 0 && (
+          <nav className="sg-tabs relative z-[6]" aria-label={g('chapters.nav')} aria-hidden={closed || undefined} style={{ width: spread ? pageW * 2 : pageW, opacity: closed ? 0 : 1, pointerEvents: closed ? 'none' : undefined }}>
+            {CHAPTERS.map((chapter, index) => (
+              <button
+                key={chapter.key}
+                type="button"
+                className="sg-tab"
+                tabIndex={closed ? -1 : undefined}
+                aria-current={chapterNow === index ? 'page' : undefined}
+                onClick={() => act(chapterStops[index])}
+                style={{ ...PIXEL, ['--sg-tab' as string]: chapter.color }}
+              >
+                <span>{g(`chapters.${chapter.key}`)}</span>
+              </button>
+            ))}
+          </nav>
+          )}
           <motion.div
             className="relative cursor-pointer select-none"
             style={{ width: spread ? pageW * 2 : pageW, height: pageH, perspective: spread ? 2400 : 1500, touchAction: 'pan-y' }}
@@ -1257,6 +1369,7 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
               </>
             )}
           </motion.div>
+          </div>
         </div>
 
         <footer className="flex h-16 shrink-0 items-center gap-4 pb-[env(safe-area-inset-bottom)]">

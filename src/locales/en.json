@@ -4472,14 +4472,6 @@
       "howTitle": "How the code is formed",
       "guide": "See the 84 personalities in the studio guide"
     },
-    "always": {
-      "lead_one": "The studio keeps everything that was rated: {{count}} title.",
-      "lead_other": "The studio keeps everything that was rated: {{count}} titles.",
-      "lead_zero": "The studio keeps everything that gets rated. No titles yet.",
-      "trioRank": "#{{rank}} of the trio",
-      "outside_one": "Plus {{count}} title from outside the shelves, which also counts toward the level.",
-      "outside_other": "Plus {{count}} titles from outside the shelves, which also count toward the level."
-    },
     "now": {
       "stripAlways": "Always",
       "stripNow": "Now",
@@ -4501,7 +4493,7 @@
     },
     "guide": {
       "title": "Studio guide",
-      "dialogAria": "Studio guide: the evolutions, the shelves, what the studio keeps and the personalities",
+      "dialogAria": "Studio guide: the evolutions, the shelves and the personalities",
       "coverOwn": "How your studio grows and how to read the shelves",
       "coverOther": "How {{name}}'s studio grows and how to read the shelves",
       "open": "Open the guide",
@@ -4512,60 +4504,58 @@
       "cover": "Cover",
       "pageOf": "{{no}} of {{total}}",
       "pageAria": "Page {{no}} of {{total}}: {{title}}",
+      "chapters": {
+        "evolutions": "Evolutions",
+        "shelves": "Shelves",
+        "personas": "Personalities",
+        "nav": "Guide chapters"
+      },
       "evolutions": {
         "title": "The evolutions",
-        "intro": "The studio grows with your ratings: the egg, the caterpillar and ten levels. Each level brings a new object.",
-        "levels": "From level 2 to 10",
+        "first": "from the egg to level 4",
+        "second": "from level 5 to 10",
         "and": "{{a}} and {{b}}"
       },
-      "today": {
-        "labelOwn": "Where you are",
-        "labelOther": "Where {{name}} is",
-        "egg": "Egg. It hatches with the first rated title.",
-        "larva": "Caterpillar: {{counted}} of {{threshold}} shelf titles.",
-        "max": "Studio level {{level}}: {{rated}} titles rated. It is the highest level.",
-        "level_one": "Studio level {{level}}: {{rated}} titles rated. {{left}} more to reach level {{next}}.",
-        "level_other": "Studio level {{level}}: {{rated}} titles rated. {{left}} more to reach level {{next}}."
-      },
-      "needs": {
-        "egg": "Before the first rating.",
-        "larva": "Needs 1 rated title.",
-        "born": "Needs 10 shelf titles, in 3 moods.",
-        "titles": "Needs {{n}} rated titles.",
-        "short": "{{n}} titles"
-      },
-      "brings": {
+      "steps": {
+        "eggNeeds": "before the 1st rating",
+        "larvaNeeds": "1 title",
+        "bornNeeds": "10 titles, 3 moods",
+        "needs": "{{n}} titles",
         "egg": "The empty studio, with the nine shelves.",
         "larva": "One segment per shelf title.",
-        "born": "The moth is born and {{item}} arrives.",
-        "item": "Brings {{item}}."
-      },
-      "status": {
-        "past": "Done",
-        "hereOwn": "You are here",
-        "hereOther": "{{name}} is here",
-        "future": "To come",
-        "left_one": "{{left}} title to go",
-        "left_other": "{{left}} titles to go"
+        "born": "The moth is born and the projector arrives.",
+        "done": "Done",
+        "hereOwn": "You are here.",
+        "hereOther": "{{name}} is here.",
+        "eggGo": "The egg hatches with the first rated title.",
+        "larvaGo": "{{counted}} of {{threshold}} shelf titles.",
+        "toGo_one": "{{left}} title to go for level {{next}}.",
+        "toGo_other": "{{left}} titles to go for level {{next}}.",
+        "max": "This is the highest level."
       },
       "shelves": {
         "title": "The shelves",
         "caption": "The bookcase: nine shelves, one per mood.",
-        "intro": "Each rated title becomes a film on the shelf of its mood. The tone tells how many there are.",
-        "one": "Shelf color: 1 film",
-        "ten": "Light tone: 10 films",
-        "hundred": "Dark tone with a band: 100 films",
-        "lid": "Golden lid: rated 9 or 10",
+        "intro": "Each rated title becomes a film on the shelf of its mood.",
+        "captionOwn": "Your bookcase, today.",
+        "captionOther": "{{name}}'s bookcase, today.",
         "frame": "The three shelves of the code have a frame in the mood's color.",
-        "room": "Tapping the bookcase leads to the Library.",
-        "roomOther": "In your own studio, tapping the bookcase leads to the Library."
-      },
-      "kept": {
-        "title": "What the studio keeps"
+        "readTitle": "How to read the bookcase",
+        "readIntro": "Color only tells how many films there are.",
+        "one": "1 film",
+        "oneNote": "in the shelf's color",
+        "ten": "10 films",
+        "tenNote": "in the light tone",
+        "hundred": "100 films",
+        "hundredNote": "in the dark tone, with the light band",
+        "example": "{{shelf}}, the fullest: {{count}} films",
+        "exampleDemo": "An example: {{count}} films",
+        "nine": "The nine shelves"
       },
       "personas": {
         "title": "The personalities",
-        "intro": "Three shelves make a personality. There are 84. Tap three shelves to see who it is.",
+        "faceTitle": "Who it is",
+        "intro": "Three shelves make a personality. There are 84. Tap three to see who it is.",
         "keys": "The nine shelves",
         "typed": "The code typed so far",
         "slot": "Empty",
@@ -4580,7 +4570,8 @@
         "theirs": "{{name}}'s personality",
         "unknown": "This combination has no card yet.",
         "loading": "Loading the personalities…",
-        "born": "The Persona is born with 10 shelf titles, in at least 3 moods. The code is the three strongest shelves, in each person's own order.",
+        "codes": "The six codes of this personality",
+        "codesNote": "The order of the letters is the strength of each person's shelves.",
         "result": "{{code}}: {{title}} ({{character}})"
       }
     },

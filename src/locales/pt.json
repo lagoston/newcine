@@ -4471,14 +4471,6 @@
       "howTitle": "Como o código se forma",
       "guide": "Ver as 84 personalidades no guia do estúdio"
     },
-    "always": {
-      "lead_one": "O estúdio guarda tudo o que foi avaliado: {{count}} título.",
-      "lead_other": "O estúdio guarda tudo o que foi avaliado: {{count}} títulos.",
-      "lead_zero": "O estúdio guarda tudo o que for avaliado. Ainda não há nenhum título.",
-      "trioRank": "{{rank}}ª do trio",
-      "outside_one": "E mais {{count}} título de fora das prateleiras, que também conta para o nível.",
-      "outside_other": "E mais {{count}} títulos de fora das prateleiras, que também contam para o nível."
-    },
     "now": {
       "stripAlways": "Sempre",
       "stripNow": "Agora",
@@ -4500,7 +4492,7 @@
     },
     "guide": {
       "title": "Guia do estúdio",
-      "dialogAria": "Guia do estúdio: as evoluções, as prateleiras, o que o estúdio guarda e as personalidades",
+      "dialogAria": "Guia do estúdio: as evoluções, as prateleiras e as personalidades",
       "coverOwn": "Como o seu estúdio cresce e como ler as prateleiras",
       "coverOther": "Como o estúdio de {{name}} cresce e como ler as prateleiras",
       "open": "Abrir o guia",
@@ -4511,60 +4503,58 @@
       "cover": "Capa",
       "pageOf": "{{no}} de {{total}}",
       "pageAria": "Página {{no}} de {{total}}: {{title}}",
+      "chapters": {
+        "evolutions": "Evoluções",
+        "shelves": "Prateleiras",
+        "personas": "Personalidades",
+        "nav": "Capítulos do guia"
+      },
       "evolutions": {
         "title": "As evoluções",
-        "intro": "O estúdio cresce com as notas: o ovo, a lagarta e dez níveis. Cada nível traz um objeto novo.",
-        "levels": "Do nível 2 ao 10",
+        "first": "do ovo ao nível 4",
+        "second": "do nível 5 ao 10",
         "and": "{{a}} e {{b}}"
       },
-      "today": {
-        "labelOwn": "Onde você está",
-        "labelOther": "Onde {{name}} está",
-        "egg": "Ovo. Ele choca com o primeiro título avaliado.",
-        "larva": "Lagarta: {{counted}} de {{threshold}} títulos das prateleiras.",
-        "max": "Estúdio nível {{level}}: {{rated}} títulos avaliados. É o nível mais alto.",
-        "level_one": "Estúdio nível {{level}}: {{rated}} títulos avaliados. Falta {{left}} para o nível {{next}}.",
-        "level_other": "Estúdio nível {{level}}: {{rated}} títulos avaliados. Faltam {{left}} para o nível {{next}}."
-      },
-      "needs": {
-        "egg": "Antes da primeira nota.",
-        "larva": "Pede 1 título avaliado.",
-        "born": "Pede 10 títulos das prateleiras, em 3 humores.",
-        "titles": "Pede {{n}} títulos avaliados.",
-        "short": "{{n}} títulos"
-      },
-      "brings": {
+      "steps": {
+        "eggNeeds": "antes da 1ª nota",
+        "larvaNeeds": "1 título",
+        "bornNeeds": "10 títulos, 3 humores",
+        "needs": "{{n}} títulos",
         "egg": "O estúdio vazio, com as nove prateleiras.",
         "larva": "Um gomo por título das prateleiras.",
-        "born": "Nasce a mariposa e chega {{item}}.",
-        "item": "Chega {{item}}."
-      },
-      "status": {
-        "past": "Feito",
-        "hereOwn": "Você está aqui",
-        "hereOther": "{{name}} está aqui",
-        "future": "Por vir",
-        "left_one": "Falta {{left}} título",
-        "left_other": "Faltam {{left}} títulos"
+        "born": "Nasce a mariposa e chega o projetor.",
+        "done": "Feito",
+        "hereOwn": "Você está aqui.",
+        "hereOther": "{{name}} está aqui.",
+        "eggGo": "O ovo choca com o primeiro título avaliado.",
+        "larvaGo": "{{counted}} de {{threshold}} títulos das prateleiras.",
+        "toGo_one": "Falta {{left}} título para o nível {{next}}.",
+        "toGo_other": "Faltam {{left}} títulos para o nível {{next}}.",
+        "max": "É o nível mais alto."
       },
       "shelves": {
         "title": "As prateleiras",
         "caption": "A estante: nove prateleiras, uma por humor.",
-        "intro": "Cada título avaliado vira um filme na prateleira do humor dele. O tom diz quantos são.",
-        "one": "Cor da prateleira: 1 filme",
-        "ten": "Tom claro: 10 filmes",
-        "hundred": "Tom escuro com faixa: 100 filmes",
-        "lid": "Tampa dourada: nota 9 ou 10",
+        "intro": "Cada título avaliado vira um filme na prateleira do humor dele.",
+        "captionOwn": "A sua estante, hoje.",
+        "captionOther": "A estante de {{name}}, hoje.",
         "frame": "As três prateleiras do código têm a moldura na cor do humor.",
-        "room": "Tocar na estante leva à Biblioteca.",
-        "roomOther": "No seu estúdio, tocar na estante leva à Biblioteca."
-      },
-      "kept": {
-        "title": "O que o estúdio guarda"
+        "readTitle": "Como ler a estante",
+        "readIntro": "A cor só diz quantos filmes há.",
+        "one": "1 filme",
+        "oneNote": "na cor da prateleira",
+        "ten": "10 filmes",
+        "tenNote": "no tom claro",
+        "hundred": "100 filmes",
+        "hundredNote": "no tom escuro, com a faixa clara",
+        "example": "{{shelf}}, a mais cheia: {{count}} filmes",
+        "exampleDemo": "Um exemplo: {{count}} filmes",
+        "nine": "As nove prateleiras"
       },
       "personas": {
         "title": "As personalidades",
-        "intro": "Três prateleiras formam uma personalidade. São 84. Toque em três prateleiras para ver quem é.",
+        "faceTitle": "Quem é",
+        "intro": "Três prateleiras formam uma personalidade. São 84. Toque em três para ver quem é.",
         "keys": "As nove prateleiras",
         "typed": "O código digitado",
         "slot": "Vazio",
@@ -4579,7 +4569,8 @@
         "theirs": "A personalidade de {{name}}",
         "unknown": "Essa combinação ainda não tem ficha.",
         "loading": "Buscando as personalidades…",
-        "born": "A Persona nasce com 10 títulos das prateleiras, em pelo menos 3 humores. O código são as três prateleiras mais fortes, na ordem de cada pessoa.",
+        "codes": "As seis siglas desta personalidade",
+        "codesNote": "A ordem das letras é a força das prateleiras de cada pessoa.",
         "result": "{{code}}: {{title}} ({{character}})"
       }
     },

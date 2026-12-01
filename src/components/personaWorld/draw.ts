@@ -39,8 +39,8 @@ import {
 //     peça é um filme (até 30/11/2026 chamávamos de "lata"; o Bruno: "são
 //     filmes"). Na cor da prateleira = 1 filme; no tom claro dela = 10; no tom
 //     escuro, com a faixa clara = 100 (filmTones; até 30/11/2026 as de 10 e de
-//     100 eram douradas). Tampa dourada = nota 9 ou 10. As três prateleiras do
-//     código ficam acesas;
+//     100 eram douradas). A cor só diz QUANTOS são: a tampa dourada de nota
+//     9 ou 10 saiu em 01/12/2026. As três prateleiras do código ficam acesas;
 //   • tela (parede esquerda): a capa do filme da Persona (reduzida a 38 × 29
 //     pixels; sem imagem, um vulto);
 //   • néon: as três letras do código;
@@ -427,7 +427,6 @@ export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: 
     const hundreds = Math.floor(n / 100);
     const tens = Math.floor((n % 100) / 10);
     const units = n % 10;
-    const lids = units ? (world.recent[letter] ?? []).slice(-units) : [];
     for (let item = 0; item < hundreds + tens + units && item < 18; item += 1) {
       const sx = u0 + 1 + (item % 6) * 3;
       const sv = v0 + 1 + Math.floor(item / 6) * 4;
@@ -436,18 +435,21 @@ export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: 
         // centenas, vamos apenas utilizar a mesma tonalidade da prateleira
         // acentuando com cores claras e escuras"): 10 filmes = o tom CLARO da
         // prateleira; 100 = o tom ESCURO, com a faixa clara no meio. (Eram
-        // douradas: 10; douradas com fita creme: 100.) O dourado fica só na
-        // tampa de quem levou nota 9 ou 10. As mesmas cores na legenda do
-        // guia (StudioGuide.tsx, filmTones).
+        // douradas: 10; douradas com fita creme: 100.) As mesmas cores na
+        // legenda do guia (StudioGuide.tsx, filmTones).
         const tones = filmTones(c, item < hundreds ? 'hundred' : 'ten');
         wallRect(ctx, 'R', sx, sv, 2, 3, tones.body);
         wallRect(ctx, 'R', sx, sv, 2, 1, tones.base);
         wallRect(ctx, 'R', sx, sv + 2, 2, 1, tones.lid);
       } else {
-        const rating = lids[item - hundreds - tens];
-        wallRect(ctx, 'R', sx, sv, 2, 3, c);
-        wallRect(ctx, 'R', sx, sv + 2, 2, 1, rating >= 9 ? GOLD : light(c, 0.4));
-        wallRect(ctx, 'R', sx, sv, 2, 1, dark(c, 0.35));
+        // 01/12/2026 (Bruno: "remova o 'tampa dourada' para notas 9 e 10, as
+        // diferenças de cores devem ser apenas quantitativas para representar
+        // os filmes nas prateleiras do estúdio e não qualitativas"): saiu a
+        // tampa dourada de quem levou 9 ou 10. Todo filme sozinho é igual.
+        const one = filmTones(c, 'one');
+        wallRect(ctx, 'R', sx, sv, 2, 3, one.body);
+        wallRect(ctx, 'R', sx, sv + 2, 2, 1, one.lid);
+        wallRect(ctx, 'R', sx, sv, 2, 1, one.base);
       }
     }
   });
