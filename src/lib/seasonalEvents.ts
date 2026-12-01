@@ -147,6 +147,9 @@ export const stepTextKey = (step: Pick<SeasonalStep, 'tag' | 'base_tag'>): strin
 // A âncora da prateleira "Lista de Natal" da home (28/11/2026): o painel de
 // Natal rola até ela quando a missão pede um filme da lista.
 export const CHRISTMAS_LIST_ANCHOR = 'lista-de-natal';
+// 01/12/2026: e a do Halloween, que ganhou o mesmo painel e a mesma prateleira
+export const HALLOWEEN_LIST_ANCHOR = 'lista-de-halloween';
+export const EVENT_LIST_ANCHOR: Record<SeasonalEventId, string> = { christmas: CHRISTMAS_LIST_ANCHOR, halloween: HALLOWEEN_LIST_ANCHOR };
 
 // Etapa em andamento: a primeira ainda não conquistada (null = tudo feito).
 export const currentStep = (state: SeasonalEventState): SeasonalStep | null => state.steps.find((step) => !step.unlocked) ?? null;

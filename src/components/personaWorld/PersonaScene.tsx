@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import type { PersonaWorld, WorldState, WorldTitle } from '../../lib/personaWorld';
 import { FOCUS_RING, NIGHT, PAPER } from '../../lib/oracleTheme';
 import { drawLarva, drawMoth, drawRoom, mothSpec, paintFrame, studioArrange, studioPick, studioSpots, NO_IMAGES, RH, RW, type EyeHit, type SceneImages } from './draw';
+import { useFestArtReady } from './festArtSlot';
 import { loadSceneImages, sceneImagesKey } from './sceneImages';
 import { NO_EXTRAS, type ItemId, type SpotKind, type StudioExtras } from './studio';
 import { ambientInterval } from '../../lib/motion';
@@ -154,6 +155,9 @@ export const PersonaScene: React.FC<{
   const spec = useMemo(() => mothSpec(state, world), [state, world]);
   // 28/11/2026: e o presente do dia 25 ao pé da árvore de latinha
   const { jackpot, poker, treeGift = false } = extras;
+  // 01/12/2026: os desenhos II e III da árvore e do portal chegam sob demanda
+  // (festArtSlot.ts); quando chegam, a sala se redesenha
+  const festReady = useFestArtReady();
   // o que brilha: tudo o que é tocável, menos o que pediu para não brilhar
   const glowKey = Object.entries(hotspots ?? {})
     .filter(([, hotspot]) => hotspot && hotspot.glow !== false)
@@ -185,11 +189,15 @@ export const PersonaScene: React.FC<{
     paint();
     if (still) return;
     return runFrames(canvas, tickRef, paint);
-  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, treeGift, glowKey, arranging, picked, carrying]);
+  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, treeGift, glowKey, arranging, picked, carrying, festReady]);
 
   // os objetos tocáveis: um botão (ou link) de verdade por cima de cada um,
   // para o teclado e o leitor de tela também chegarem neles
-  const spots = useMemo(() => (hotspots && !arranging ? studioSpots(world, state, { jackpot, poker, treeGift }).filter((spot) => hotspots[spot.kind]) : []), [hotspots, arranging, world, state, jackpot, poker, treeGift]);
+  const spots = useMemo(
+    () => (hotspots && !arranging ? studioSpots(world, state, { jackpot, poker, treeGift }).filter((spot) => hotspots[spot.kind]) : []),
+    // festReady: o retângulo de toque da árvore e do portal muda com o desenho
+    [hotspots, arranging, world, state, jackpot, poker, treeGift, festReady],
+  );
   // arrumando: os lugares do chão e, por cima, os objetos (de trás para a frente)
   const targets = useMemo(() => (arranging ? studioArrange(world, state, { jackpot, poker }) : null), [arranging, world, state, jackpot, poker]);
 

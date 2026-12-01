@@ -201,29 +201,6 @@
     "guestDailySubtitle": "Filmes selecionados para o seu perfil, renovados diariamente",
     "guestDailyLockText": "Crie sua conta para receber recomendações personalizadas todos os dias",
     "guestDailySignUpBtn": "Criar conta gratuita",
-    "panels": {
-      "welcomeBack": "Bem-vindo de volta",
-      "openLibrary": "Abrir Biblioteca",
-      "openOracleHub": "Abrir Central dos Oráculos",
-      "yourLibrary": "Sua Biblioteca",
-      "films": "filmes",
-      "film": "filme",
-      "nextTag": "Próxima Tag",
-      "allTagsUnlocked": "Todas as tags desbloqueadas!",
-      "dailyRecommendation": "Recomendações do Dia",
-      "noRecommendationToday": "Nenhuma recomendação disponível hoje",
-      "anotherRecommendation": "Outras Recomendações...",
-      "yourLists": "Suas listas",
-      "openLists": "Abrir",
-      "watchlistDuel": "Duelo de Watchlist",
-      "watchlistDuelHint": "Não consegue decidir? Coloque dois filmes um contra o outro",
-      "matchWithFriends": "Match com amigos",
-      "matchWithFriendsHint": "Descubra o que vocês dois adorariam assistir",
-      "openCommunity": "Encontrar amigos",
-      "yourPersona": "Sua Persona",
-      "yourPersonaHint": "Veja seu espectro E/I/C/S/R completo",
-      "openWatchlistDuel": "Começar duelo"
-    },
     "desk": {
       "greetingMorning": "Bom dia,",
       "greetingAfternoon": "Boa tarde,",
@@ -266,7 +243,9 @@
       "hintEmpty": "Avalie {{count}} títulos das prateleiras e o Oráculo revela quem você é como espectador.",
       "open": "Abrir",
       "discover": "Descobrir"
-    }
+    },
+    "halloweenList": "Lista de Halloween",
+    "halloweenListSubtitle": "Os filmes do ritual de outubro. A prateleira Sombrio e Assustador dos oráculos também conta."
   },
   "compatibility": {
     "buttonLabel": "Compatibilidade",
@@ -2093,15 +2072,11 @@
     }
   },
   "events": {
-    "switchLabel": "Escolher as recomendações",
-    "dailyTab": "Do dia",
     "preview": "Prévia",
     "previewWindow": "no ar de {{start}} a {{end}}",
-    "previewNote": "Prévia do evento: as tags só podem ser conquistadas de {{start}} a {{end}}.",
     "endsIn_one": "termina em {{count}} dia",
     "endsIn_other": "termina em {{count}} dias",
     "endsToday": "termina hoje",
-    "next": "Próxima etapa",
     "conquered": "Conquistada",
     "gifted": "De presente",
     "locked": "Bloqueada",
@@ -2110,7 +2085,6 @@
     "bonusMoodLink": "Ver {{mood}}",
     "curatedBy": "Curadoria de {{name}}",
     "viewProfile": "Ver meu perfil",
-    "loadError": "Não foi possível carregar a seleção agora. Tente de novo em instantes.",
     "celebration": {
       "eyebrow_one": "Tag especial desbloqueada",
       "eyebrow_other": "{{count}} tags especiais desbloqueadas",
@@ -2123,67 +2097,58 @@
       "continue": "Continuar"
     },
     "halloween": {
-      "tab": "Halloween",
-      "eyebrow": "Evento de outubro",
-      "title": "Recomendações de Halloween",
       "trackTitle": "Ritual de Halloween",
       "summary": "{{done}} de {{total}} filmes avaliados em outubro",
       "doneTitle": "Ritual completo",
       "doneText": "Use a {{tag}} no perfil e ele se veste de Halloween o ano inteiro, com a contagem para o próximo 31/10.",
       "steps": {
         "scary-clown": {
-          "label": "1º filme",
-          "task": "Avalie 1 filme da seleção ou de Sombrio e Assustador",
-          "hint": "Abra um filme abaixo, ou qualquer um da prateleira Sombrio e Assustador dos oráculos, e dê a sua nota.",
-          "reward": "O palhaço já sabe onde você mora. Primeira tag do ritual conquistada."
+          "task": "Avalie 1 filme da Lista de Halloween ou de Sombrio e Assustador",
+          "reward": "O palhaço já sabe onde você mora. Primeira tag do ritual conquistada.",
+          "gives": "Usando a tag 🤡 Scary Clown no perfil, você ganha 3 fichas especiais do Jackpot em toda sexta-feira 13.",
+          "done": "A Scary Clown é sua"
         },
         "deadly-sleeping": {
-          "label": "2º filme",
-          "task": "Avalie 2 filmes da seleção ou de Sombrio e Assustador",
-          "hint": "Mais um filme e o caixão se abre.",
-          "reward": "Você dormiu num caixão e acordou mais forte. Falta só uma."
+          "task": "Avalie 2 filmes da Lista de Halloween ou de Sombrio e Assustador",
+          "reward": "Você dormiu num caixão e acordou mais forte. Falta só uma.",
+          "gives": "Você ganha o portal do Clube do Terror para o seu estúdio e a entrada no Clube.",
+          "done": "O portal do Clube está no seu estúdio"
         },
         "pumpkin-head": {
-          "label": "3º filme · decora o perfil",
-          "task": "Avalie 3 filmes da seleção ou de Sombrio e Assustador",
-          "hint": "O último chama o Cavaleiro Sem Cabeça e decora o seu perfil.",
-          "reward": "O Cavaleiro Sem Cabeça cavalga com você: o ritual está completo."
+          "task": "Avalie 3 filmes da Lista de Halloween ou de Sombrio e Assustador",
+          "reward": "O Cavaleiro Sem Cabeça cavalga com você: o ritual está completo.",
+          "gives": "Usando a tag 🎃 Headless Horseman, seu perfil se veste de Halloween, com a contagem para o 31/10.",
+          "done": "Seu perfil pode se vestir de Halloween"
         }
       },
       "decorationHint": "Use a {{tag}} no perfil e ele se veste de Halloween o ano inteiro, com a contagem regressiva para o próximo 31/10.",
       "countdown_one": "Day for next Halloween",
       "countdown_other": "Days for next Halloween",
-      "countdownToday": "Happy Halloween!"
+      "countdownToday": "Happy Halloween!",
+      "missions": "{{done}} de {{total}} missões",
+      "panel": {
+        "listAction": "Ver a Lista de Halloween"
+      }
     },
     "christmas": {
-      "tab": "Natal",
-      "eyebrow": "Evento de dezembro",
-      "title": "Recomendações de Natal",
-      "subtitle": "A ceia de filmes dos três oráculos: {{count}} títulos para dezembro, com algumas surpresas embrulhadas no meio.",
       "trackTitle": "Noite de Natal",
       "summary": "{{done}} de {{total}} missões",
       "doneTitle": "Natal completo",
       "doneText": "Use a {{tag}} no perfil e ele se veste de Natal o ano inteiro, com a contagem para o próximo 25/12.",
       "steps": {
         "secret-friend": {
-          "label": "Amigo secreto",
           "task": "Dê a raspadinha de Natal a um amigo",
-          "hint": "Ele só descobre quem deu depois de raspar.",
           "gives": "Seu amigo ganha no mínimo 2 fichas do Jackpot, e pode ganhar até 3 fichas especiais.",
           "reward": "Sua raspadinha foi entregue. Agora, avalie um filme da Lista de Natal."
         },
         "spark-of-grace": {
-          "label": "Avalie um filme",
           "task": "Avalie 1 filme da Lista de Natal",
-          "hint": "Assista a um filme da lista e dê a sua nota.",
-          "gives": "Você ganha a árvore de latinha para o seu estúdio. Todo dia 25 ela deixa uma raspadinha para você.",
-          "done": "A árvore de latinha está no seu estúdio",
-          "reward": "A árvore de latinha chegou ao seu estúdio. Falta só a resenha."
+          "gives": "Você ganha {{tree}} para o seu estúdio. Todo dia 25 ela deixa uma raspadinha para você.",
+          "done": "Você tem {{tree}} no seu estúdio",
+          "reward": "A árvore de Natal chegou ao seu estúdio. Falta só a resenha."
         },
         "ho-ho-ho": {
-          "label": "Resenha · decora o perfil",
           "task": "Escreva uma resenha do filme que você avaliou",
-          "hint": "Abra o filme da lista que você avaliou e publique a sua resenha.",
           "gives": "Usando a tag 🎅 Ho Ho Ho, seu perfil se veste de Natal, com a contagem para o 25/12.",
           "done": "Seu perfil pode se vestir de Natal",
           "reward": "O Papai Noel passou por aqui: o Natal está completo."
@@ -2254,7 +2219,12 @@
       "decorationHint": "Use a {{tag}} no perfil e ele se veste de Natal o ano inteiro, com a contagem regressiva para o próximo 25/12.",
       "countdown_one": "Day for next Christmas",
       "countdown_other": "Days for next Christmas",
-      "countdownToday": "Merry Christmas!"
+      "countdownToday": "Merry Christmas!",
+      "treeNames": {
+        "1": "a árvore de latinha",
+        "2": "a árvore de pisca-pisca",
+        "3": "a árvore de gala"
+      }
     },
     "giftedNote_one": "Você já tinha visto {{seen}} dos {{size}} filmes desta lista antes do evento, então {{count}} missão veio de presente.",
     "giftedNote_other": "Você já tinha visto {{seen}} dos {{size}} filmes desta lista antes do evento, então {{count}} missões vieram de presente."
@@ -2558,10 +2528,6 @@
       "enter": "Entrar",
       "progress": "{{progress}} de {{count}} filmes",
       "how": "Como entrar"
-    },
-    "portal": {
-      "enterAria": "Entrar no Clube do Terror",
-      "enterViaAria": "Atravessar o portal de @{{username}} para o Clube do Terror"
     },
     "locked": {
       "needTag": "O Clube do Terror é só para quem dormiu no caixão: conquiste a {{tag}}, a 2ª tag do ritual de Halloween, e a porta abre.",
@@ -4352,7 +4318,7 @@
       "turntable": "Toca-discos",
       "rifle": "Rifle de parede",
       "tree": "Árvore de latinha",
-      "treeGift": "Árvore de latinha: tem um presente esperando"
+      "treeGift": "{{name}}: tem um presente esperando"
     },
     "treeGift": {
       "next": "A árvore deixa um presente todo dia 25. Quem não raspa no dia perde o daquele mês."
@@ -4377,7 +4343,7 @@
       "fort": "a cabana de cobertor",
       "fridge": "o frigobar",
       "turntable": "o toca-discos",
-      "tree": "a árvore de latinha"
+      "tree": "a árvore de Natal"
     },
     "arrange": {
       "start": "Arrumar o estúdio",
@@ -4438,7 +4404,7 @@
         "marquee": "letreiro de lâmpadas",
         "frog": "o sapo (anda solto)",
         "rifle": "rifle de parede",
-        "tree": "Árvore de latinha"
+        "tree": "Árvore de Natal"
       }
     },
     "moodCard": {
@@ -4468,6 +4434,11 @@
       "pickError": "Não deu para carregar os seus títulos. Feche e tente de novo.",
       "saved": "Recomendação salva.",
       "saveError": "Não deu para salvar a recomendação. Tente de novo."
+    },
+    "treeNames": {
+      "1": "Árvore de latinha",
+      "2": "Árvore de pisca-pisca",
+      "3": "Árvore de gala"
     }
   },
   "personaWorld": {

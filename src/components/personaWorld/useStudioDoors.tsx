@@ -13,6 +13,7 @@ import { pokeItem } from './pixel';
 import MoodObjectCard from './MoodObjectCardLazy';
 import { overlays } from '../../overlays';
 import { useTreeGift } from '../../lib/treeGift';
+import { TREE_TAG, clampFestLevel, festLevel } from './festLevel';
 import { useSeasonalEvent } from '../../contexts/SeasonalEventContext';
 import { useDirector } from '../../contexts/DirectorContext';
 
@@ -188,7 +189,7 @@ export function useStudioDoors(options: {
     hotspots.tree = treeGift
       ? {
           // dia 25: o presente ao pé da árvore abre a raspadinha
-          label: t('studio.spots.treeGift'),
+          label: t('studio.spots.treeGift', { name: t(`studio.treeNames.${world ? clampFestLevel(festLevel(world, TREE_TAG)) : 1}`) }),
           badge: 1,
           onClick: () => {
             pokeItem('tree');
@@ -196,7 +197,8 @@ export function useStudioDoors(options: {
           },
         }
       : {
-          label: t('studio.spots.tree'),
+          // 01/12/2026: o nome da árvore do nível que a pessoa tem (latinha, pisca-pisca, gala)
+          label: t(`studio.treeNames.${world ? clampFestLevel(festLevel(world, TREE_TAG)) : 1}`),
           onClick: () => {
             pokeItem('tree');
             document.getElementById('natal')?.scrollIntoView({ behavior: 'smooth', block: 'start' });

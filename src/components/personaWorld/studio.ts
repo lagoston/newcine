@@ -2,8 +2,10 @@ import { PET_ORACLE, type PersonaWorld, type PetId, type WorldState } from '../.
 import { GLOW_GOLD, GLOW_SOFT, glowAlphas, glowOf, paintGlow, silhouette } from './glow';
 import { disc, faceX, faceY, sprite, type Ctx, type Pt } from './pixel';
 import { MOOD_ITEMS, hasMoodItem, isMoodItem, type MoodItemId } from './moodItems';
-import { TERROR_PORTAL, drawTerrorPortal, paintTerrorPortal } from './terrorPortal';
-import { CHRISTMAS_TREE, drawStudioTree, paintStudioTree } from './christmasTree';
+import { TERROR_PORTAL, TERROR_SIZE, drawTerrorPortal, paintTerrorPortal, terrorLevelOf } from './terrorPortal';
+import { CHRISTMAS_TREE, TREE_SIZE, drawStudioTree, paintStudioTree, treeLevelOf } from './christmasTree';
+import { TERROR_TAG, TREE_TAG } from './festLevel';
+import { drawableFestLevel } from './festArtSlot';
 import { COBRA_TURNTABLE, TURNTABLE, drawTurntable, hasCobraItem, paintTurntable } from './cobraItems';
 
 // O estúdio (14/11/2026): os objetos da sala, os lugares do chão e os bichinhos.
@@ -217,7 +219,13 @@ interface ItemDef {
   // ele ocupa). É pintada antes de todos os objetos, por baixo deles: não
   // entra no retrato do inventário, no toque nem no brilho.
   floor?: (k: Kit, ctx: Ctx, cx: number, cy: number) => void;
+  // 01/12/2026: o chão e a altura que mudam com o nível do objeto (a árvore e
+  // o portal crescem a cada edição da festa; festLevel.ts). Sem isto, valem
+  // w, d e h de cima.
+  size?: (env: ItemEnv) => { w: number; d: number; h: number };
 }
+// a definição com o tamanho que o objeto tem para esta pessoa
+const sized = (def: ItemDef, env: ItemEnv): ItemDef => (def.size ? { ...def, ...def.size(env) } : def);
 
 // O portal do Clube do Terror (até 17/11/2026, a caixa) aparece para quem tem a Deadly Sleeping (qualquer edição).
 export const hasTerrorBox = (world: PersonaWorld): boolean => world.tags.some((tag) => /^deadly-sleeping(-[0-9]+)?$/.test(tag.id));
@@ -763,9 +771,10 @@ const ITEMS: ItemDef[] = [
   { id: 'slot', ...SLOT, home: 1, owned: (env) => env.extras.jackpot !== 'off', draw: drawSlot, paint: paintSlot, spot: 'jackpot', pad: 2 },
   { id: 'book', w: BOOKCASE.w, d: BOOKCASE.d, h: BOOKCASE.h + 9, home: 2, owned: () => true, draw: drawBookcase, paint: paintBookcase, spot: 'book' },
   { id: 'table', w: TABLE.r * 2, d: TABLE.r * 2, h: TABLE.h + 2, home: 8, owned: (env) => env.extras.poker, draw: drawTable, spot: 'poker', pad: 0 },
-  { id: 'terror', ...TERROR_PORTAL, home: 11, owned: (env) => hasTerrorBox(env.world), draw: drawTerrorPortal, paint: paintTerrorPortal, spot: 'terror', pad: 3 },
+  // 01/12/2026: o portal e a árvore têm três níveis, um por edição da festa (terrorPortal.ts, christmasTree.ts)
+  { id: 'terror', ...TERROR_PORTAL, size: (env) => TERROR_SIZE[terrorLevelOf(env)], home: 11, owned: (env) => hasTerrorBox(env.world), draw: drawTerrorPortal, paint: paintTerrorPortal, spot: 'terror', pad: 3 },
   // a árvore de latinha do Natal (28/11/2026; christmasTree.ts)
-  { id: 'tree', ...CHRISTMAS_TREE, home: 8, owned: (env) => hasChristmasTree(env.world), draw: drawStudioTree, paint: paintStudioTree, spot: 'tree', pad: 2 },
+  { id: 'tree', ...CHRISTMAS_TREE, size: (env) => TREE_SIZE[treeLevelOf(env)], home: 8, owned: (env) => hasChristmasTree(env.world), draw: drawStudioTree, paint: paintStudioTree, spot: 'tree', pad: 2 },
   { id: 'armchair', w: 1.2, d: 1.3, h: 16, home: 6, owned: (env) => levelOf(env) >= 2, draw: drawArmchair },
   // 30/11/2026: a planta passou para o nível 5 e a pipoqueira para o 6 (lib/personaWorld.ts, FURNITURE)
   { id: 'plant', w: 0.7, d: 0.7, h: 17, home: 7, owned: (env) => levelOf(env) >= 5, draw: drawPlant, pad: 3 },
@@ -908,7 +917,9 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
     .map((item) => item.letter)
     .join('');
   // 30/11/2026: e o conjunto de cartas e as cores dos bichinhos do dono (saiu a caixa do Arquivo)
-  const variant = `${st.stage}|${looksKey(world)}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}`;
+  // 01/12/2026: e o nível da árvore e do portal que dá para desenhar agora (o
+  // desenho e o brilho mudam com ele; o II e o III chegam sob demanda)
+  const variant = `${st.stage}|${looksKey(world)}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}|${drawableFestLevel(world, TREE_TAG)}${drawableFestLevel(world, TERROR_TAG)}`;
   let byVariant = layouts.get(world);
   if (!byVariant) {
     byVariant = new Map();
@@ -918,7 +929,7 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
   if (hit) return hit;
 
   const env: ItemEnv = { world, st, extras, tints };
-  const owned = ITEMS.filter((item) => item.owned(env));
+  const owned = ITEMS.filter((item) => item.owned(env)).map((item) => sized(item, env));
   const movable = owned.filter((item) => item.home !== undefined).map((item) => item.id as ItemId);
   const stored = movable.filter((id) => world.stored.includes(id) && canStore(id));
   const at = resolvePlaces(movable, world.layout, stored);
@@ -1358,8 +1369,9 @@ export function pickAt(k: Kit, layout: StudioLayout, px: number, py: number): { 
 // O desenho de um objeto sozinho, para o inventário (17/11/2026): feito num
 // lugar do meio da sala, parado, e recortado nos pixels que ele pinta.
 export function itemPortrait(k: Kit, layout: StudioLayout, id: ItemId, turned: boolean): HTMLCanvasElement | null {
-  const def = ITEMS.find((item) => item.id === id);
-  if (!def || typeof document === 'undefined') return null;
+  const found = ITEMS.find((item) => item.id === id);
+  if (!found || typeof document === 'undefined') return null;
+  const def = sized(found, layout.env);
   const fw = turned ? def.d : def.w;
   const fd = turned ? def.w : def.d;
   const x = 4.5 - fw / 2;

@@ -24,6 +24,8 @@ import {
 } from '../../lib/seasonalEvents';
 import { prizeText, scratchSecretFriend, secretFriendPreview, useSecretFriend } from '../../lib/secretFriend';
 import { ROOM_H, STOCKING_COLORS, drawChristmasRoom, roomLayout } from './christmasArt';
+import { clampFestLevel } from '../personaWorld/festLevel';
+import { useFestArtReady } from '../personaWorld/festArtSlot';
 import { GiftIcon, ScratchTicketIcon } from './PixelChristmas';
 import { TrialBadge, TrialMarkButton, TrialNote } from './DirectorTrialBar';
 
@@ -47,7 +49,7 @@ import { TrialBadge, TrialMarkButton, TrialNote } from './DirectorTrialBar';
 // A lista de filmes saiu daqui: é a prateleira "Lista de Natal" da home
 // (pages/Home.tsx, âncora #lista-de-natal), logo abaixo.
 //
-// O Halloween continua no painel antigo (SeasonalEventPanel).
+// 01/12/2026: o Halloween ganhou o painel no mesmo molde (HalloweenPanel).
 
 const SecretFriendSheet = lazy(() => import('./SecretFriendSheet'));
 const ScratchCardSheet = lazy(() => import('./ScratchCardSheet'));
@@ -81,6 +83,7 @@ const ChristmasPanel: React.FC<Props> = ({ event, theme, userId }) => {
 
   const steps = event.steps;
   const step = currentStep(event);
+  const treeName = t(`events.christmas.treeNames.${clampFestLevel(event.level)}`);
   const unlockedCount = steps.filter((s) => s.unlocked).length;
   const giftedCount = steps.filter((s) => s.credited).length;
   const last = steps[steps.length - 1];
@@ -102,21 +105,23 @@ const ChristmasPanel: React.FC<Props> = ({ event, theme, userId }) => {
   // ---------------------------------------------------------------------
   // A sala
   // ---------------------------------------------------------------------
-  const scene = useRef({ done: [false, false, false] as [boolean, boolean, boolean], current: -1, ticket: false, spec: patronus.spec, settled: patronus.settled });
+  const scene = useRef({ done: [false, false, false] as [boolean, boolean, boolean], current: -1, ticket: false, level: 1, spec: patronus.spec, settled: patronus.settled });
   scene.current = {
     done: [Boolean(steps[0]?.unlocked), Boolean(steps[1]?.unlocked), Boolean(steps[2]?.unlocked)],
     current: step ? steps.indexOf(step) : -1,
     ticket: waiting,
+    // 01/12/2026: a árvore da sala é a do nível da edição
+    level: event.level,
     spec: patronus.spec,
     settled: patronus.settled,
   };
   const wisps = useRef<Partial<Record<'on' | 'off', ReturnType<typeof wispSprite>>>>({});
   const paint = useCallback((ctx: CanvasRenderingContext2D, width: number, tick: number, still: boolean) => {
     const now = scene.current;
-    drawChristmasRoom(ctx, width, { done: now.done, current: now.current, ticket: now.ticket, tick });
+    drawChristmasRoom(ctx, width, { done: now.done, current: now.current, ticket: now.ticket, tick, level: now.level });
     if (!now.settled) return;
     // a mariposa da pessoa paira acima da lareira
-    const at = roomLayout(width);
+    const at = roomLayout(width, now.level);
     const y = at.mothY + (still ? 0 : Math.round(Math.sin(tick / 3) * 1.2));
     if (now.spec) {
       const flap = still ? 1 : [1, 0.75, 0.5, 0.75][Math.floor(tick / 2) % 4];
@@ -128,7 +133,9 @@ const ChristmasPanel: React.FC<Props> = ({ event, theme, userId }) => {
       ctx.drawImage(sprite.canvas, at.mothX - sprite.ax, y - sprite.ay);
     }
   }, []);
-  const sceneKey = `${scene.current.done.join()}|${scene.current.current}|${waiting}|${patronus.settled}|${patronus.spec ? JSON.stringify(patronus.spec) : ''}`;
+  // 01/12/2026: festReady = chegaram os desenhos II e III (sob demanda; festArtSlot.ts)
+  const festReady = useFestArtReady();
+  const sceneKey = `${scene.current.done.join()}|${scene.current.current}|${waiting}|${event.level}${festReady ? '+' : ''}|${patronus.settled}|${patronus.spec ? JSON.stringify(patronus.spec) : ''}`;
 
   // ---------------------------------------------------------------------
   // As missões
@@ -181,7 +188,8 @@ const ChristmasPanel: React.FC<Props> = ({ event, theme, userId }) => {
     const key = stepTextKey(s);
     const color = STOCKING_COLORS[index % STOCKING_COLORS.length];
     const isGift = s.kind === 'whisper';
-    const doneLine = (isGift && sentLine()) || (s.credited ? t('events.gifted') : t(`events.christmas.steps.${key}.done`, { defaultValue: t('events.conquered') }));
+    // 01/12/2026: a árvore do texto é a da edição (latinha, pisca-pisca, gala)
+    const doneLine = (isGift && sentLine()) || (s.credited ? t('events.gifted') : t(`events.christmas.steps.${key}.done`, { defaultValue: t('events.conquered'), tree: treeName }));
     return (
       <li
         key={s.tag}
@@ -228,7 +236,7 @@ const ChristmasPanel: React.FC<Props> = ({ event, theme, userId }) => {
         {state === 'current' && (
           <div className="mt-2.5 pl-14">
             <p className="text-xs leading-snug" style={{ color: PAPER }}>
-              {t(`events.christmas.steps.${key}.gives`)}
+              {t(`events.christmas.steps.${key}.gives`, { tree: treeName })}
             </p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">
               {isGift ? (

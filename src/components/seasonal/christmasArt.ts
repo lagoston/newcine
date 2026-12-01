@@ -1,4 +1,4 @@
-import { TREE_H, TREE_W, blitTree, paintTreeFx } from '../personaWorld/christmasTree';
+import { blitTree, paintTreeFx, treeArt } from '../personaWorld/christmasTree';
 
 // A sala de Natal em pixels (28/11/2026): a cena do painel de Natal da home.
 //
@@ -11,6 +11,8 @@ import { TREE_H, TREE_W, blitTree, paintTreeFx } from '../personaWorld/christmas
 //   • a árvore de latinha (a mesma que vai para o estúdio) acende quando a 2ª
 //     missão é cumprida;
 //   • um bilhete dourado encostado na lareira = há uma raspadinha esperando.
+// 01/12/2026: a árvore da sala é a do nível da edição (latinha em 2026,
+// pisca-pisca em 2027, gala em 2028; personaWorld/christmasTree.ts).
 // Só retângulos de 1 pixel (fillStyle, globalAlpha, fillRect), como o salão.
 
 export interface PixelCtx {
@@ -104,17 +106,21 @@ export interface ChristmasRoomState {
   ticket: boolean;
   // o relógio da cena (anda 1 por quadro); 0 = parada
   tick: number;
+  // o nível da edição (I, II, III): o desenho da árvore
+  level?: number;
 }
 
 // onde ficam as coisas numa cena de `width` pixels (quem desenha a mariposa precisa saber)
-export function roomLayout(width: number) {
+export function roomLayout(width: number, level = 1) {
   const hearth = Math.round(width / 2);
   const mantelY = FLOOR_Y - 30;
+  const tree = treeArt(level);
   return {
     hearth,
     mantelY,
-    treeX: Math.max(5, Math.round(width * 0.13) - 7),
-    treeY: FLOOR_Y + 1 - TREE_H,
+    treeX: Math.max(5, Math.round(width * 0.13) - Math.round(tree.w / 2)),
+    treeY: FLOOR_Y + 1 - tree.h,
+    treeW: tree.w,
     windowX: Math.min(width - 28, Math.round(width * 0.84) - 12),
     // onde a mariposa paira: acima da lareira, à direita da guirlanda
     mothX: hearth + 17,
@@ -125,7 +131,8 @@ export function roomLayout(width: number) {
 export function drawChristmasRoom(ctx: PixelCtx, width: number, state: ChristmasRoomState): void {
   const { tick } = state;
   const moving = tick > 0;
-  const at = roomLayout(width);
+  const level = state.level ?? 1;
+  const at = roomLayout(width, level);
   ctx.globalAlpha = 1;
 
   // ---- a parede, o lambri e o chão ----
@@ -218,10 +225,10 @@ export function drawChristmasRoom(ctx: PixelCtx, width: number, state: Christmas
 
   // ---- a árvore de latinha e os presentes ----
   const treeLit = state.done[1];
-  blitTree(ctx as unknown as CanvasRenderingContext2D, at.treeX, at.treeY, treeLit);
-  paintTreeFx(ctx as unknown as CanvasRenderingContext2D, at.treeX, at.treeY, tick, !moving, treeLit);
-  rows(ctx, at.treeX + TREE_W + 1, FLOOR_Y - 6, BOX_A, { R: RED, Y: GOLD });
-  rows(ctx, at.treeX + TREE_W + 7, FLOOR_Y - 3, BOX_B, { G: GREEN, W: CREAM });
+  blitTree(ctx as unknown as CanvasRenderingContext2D, at.treeX, at.treeY, treeLit, level);
+  paintTreeFx(ctx as unknown as CanvasRenderingContext2D, at.treeX, at.treeY, tick, !moving, treeLit, -1, level);
+  rows(ctx, at.treeX + at.treeW + 1, FLOOR_Y - 6, BOX_A, { R: RED, Y: GOLD });
+  rows(ctx, at.treeX + at.treeW + 7, FLOOR_Y - 3, BOX_B, { G: GREEN, W: CREAM });
 
   // ---- a raspadinha esperando ----
   if (state.ticket) {

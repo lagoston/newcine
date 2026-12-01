@@ -17,7 +17,7 @@ import { NIGHT, PAPER, MIST, PIXEL } from '../lib/oracleTheme';
 // Halloween vinha junto com a home o ano inteiro; saiu para o Natal caber no
 // limite de tamanho da abertura (npm run check:size).
 const ChristmasPanel = lazy(() => import('./seasonal/ChristmasPanel'));
-const SeasonalEventPanel = lazy(() => import('./seasonal/SeasonalEventPanel'));
+const HalloweenPanel = lazy(() => import('./seasonal/HalloweenPanel'));
 
 // Topo da home de quem está logado.
 //   1. Os stories dos amigos.
@@ -180,15 +180,19 @@ const HomeUserPanels: React.FC<Props> = ({ userId, username, visible = true, onR
       {/* ---------- O evento sazonal ---------- */}
       {/* 28/11/2026: o Natal tem o seu painel em pixel (a sala de Natal, as
           missões e a raspadinha); a lista de filmes dele virou a primeira
-          prateleira da home. O Halloween segue no painel de sempre. */}
+          prateleira da home. 01/12/2026: o Halloween ganhou o mesmo padrão
+          (HalloweenPanel: a sala de Halloween, as missões e o Clube do
+          Terror; a lista virou a prateleira "Lista de Halloween"). O painel
+          antigo (SeasonalEventPanel) saiu: cada festa nova ganha o seu, no
+          mesmo molde. */}
       {seasonal && seasonalTheme && (
         <section className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 sm:pt-8">
           <Suspense fallback={<div className="rounded-2xl bg-white/5 min-h-[420px]" aria-hidden />}>
             {seasonal.id === 'christmas' ? (
               <ChristmasPanel event={seasonal} theme={seasonalTheme} userId={userId} />
-            ) : (
-              <SeasonalEventPanel event={seasonal} theme={seasonalTheme} onMovieClick={onMovieClick} />
-            )}
+            ) : seasonal.id === 'halloween' ? (
+              <HalloweenPanel event={seasonal} theme={seasonalTheme} userId={userId} />
+            ) : null}
           </Suspense>
         </section>
       )}

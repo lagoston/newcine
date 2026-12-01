@@ -201,29 +201,6 @@
     "guestDailySubtitle": "Films selected for your profile, renewed daily",
     "guestDailyLockText": "Create your account to receive personalized recommendations every day",
     "guestDailySignUpBtn": "Create free account",
-    "panels": {
-      "welcomeBack": "Welcome back",
-      "openLibrary": "Open Library",
-      "openOracleHub": "Open Oracles Hub",
-      "openWatchlistDuel": "Start Duel",
-      "yourLibrary": "Your Library",
-      "films": "films",
-      "film": "film",
-      "nextTag": "Next Tag",
-      "allTagsUnlocked": "All tags unlocked!",
-      "dailyRecommendation": "Daily Recommendations",
-      "noRecommendationToday": "No recommendations available today",
-      "anotherRecommendation": "Another Recommendation...",
-      "yourLists": "Your lists",
-      "openLists": "Open",
-      "watchlistDuel": "Watchlist Duel",
-      "watchlistDuelHint": "Can't decide? Pit two movies against each other",
-      "matchWithFriends": "Match with friends",
-      "matchWithFriendsHint": "Find what you'd both love to watch",
-      "openCommunity": "Find friends",
-      "yourPersona": "Your Persona",
-      "yourPersonaHint": "See your full E/I/C/S/R spectrum"
-    },
     "desk": {
       "greetingMorning": "Good morning,",
       "greetingAfternoon": "Good afternoon,",
@@ -264,7 +241,9 @@
       "hintEmpty": "Rate {{count}} titles from the shelves and the Oracle reveals who you are as a viewer.",
       "open": "Open",
       "discover": "Discover"
-    }
+    },
+    "halloweenList": "Halloween List",
+    "halloweenListSubtitle": "The films of the October ritual. The oracles' Dark & Scary shelf counts too."
   },
   "compatibility": {
     "buttonLabel": "Compatibility",
@@ -2088,15 +2067,11 @@
     }
   },
   "events": {
-    "switchLabel": "Choose recommendations",
-    "dailyTab": "Daily",
     "preview": "Preview",
     "previewWindow": "live from {{start}} to {{end}}",
-    "previewNote": "Event preview: the tags can only be earned from {{start}} to {{end}}.",
     "endsIn_one": "ends in {{count}} day",
     "endsIn_other": "ends in {{count}} days",
     "endsToday": "ends today",
-    "next": "Next step",
     "conquered": "Earned",
     "gifted": "Gifted",
     "locked": "Locked",
@@ -2105,7 +2080,6 @@
     "bonusMoodLink": "See {{mood}}",
     "curatedBy": "Curated by {{name}}",
     "viewProfile": "View my profile",
-    "loadError": "Couldn't load the selection right now. Please try again in a moment.",
     "celebration": {
       "eyebrow_one": "Special tag unlocked",
       "eyebrow_other": "{{count}} special tags unlocked",
@@ -2118,67 +2092,58 @@
       "continue": "Continue"
     },
     "halloween": {
-      "tab": "Halloween",
-      "eyebrow": "October event",
-      "title": "Halloween Recommendations",
       "trackTitle": "Halloween Ritual",
       "summary": "{{done}} of {{total}} films rated in October",
       "doneTitle": "Ritual complete",
       "doneText": "Wear {{tag}} on your profile and it dresses up for Halloween all year, with a countdown to the next Oct 31.",
       "steps": {
         "scary-clown": {
-          "label": "1st film",
-          "task": "Rate 1 film from the selection or Dark & Scary",
-          "hint": "Open a film below, or any film from the oracles' Dark & Scary shelf, and give it your rating.",
-          "reward": "The clown knows where you live now. First ritual tag earned."
+          "task": "Rate 1 film from the Halloween List or Dark & Scary",
+          "reward": "The clown knows where you live now. First ritual tag earned.",
+          "gives": "Wearing the 🤡 Scary Clown tag on your profile, you get 3 special Jackpot chips every Friday the 13th.",
+          "done": "The Scary Clown is yours"
         },
         "deadly-sleeping": {
-          "label": "2nd film",
-          "task": "Rate 2 films from the selection or Dark & Scary",
-          "hint": "One more film and the coffin opens.",
-          "reward": "You slept in a coffin and woke up stronger. Just one to go."
+          "task": "Rate 2 films from the Halloween List or Dark & Scary",
+          "reward": "You slept in a coffin and woke up stronger. Just one to go.",
+          "gives": "You get the Terror Club portal for your studio, and entry to the Club.",
+          "done": "The Club portal is in your studio"
         },
         "pumpkin-head": {
-          "label": "3rd film · decorates your profile",
-          "task": "Rate 3 films from the selection or Dark & Scary",
-          "hint": "The last one summons the Headless Horseman and decorates your profile.",
-          "reward": "The Headless Horseman rides with you: the ritual is complete."
+          "task": "Rate 3 films from the Halloween List or Dark & Scary",
+          "reward": "The Headless Horseman rides with you: the ritual is complete.",
+          "gives": "Wearing the 🎃 Headless Horseman tag, your profile dresses up for Halloween, with the countdown to 10/31.",
+          "done": "Your profile can dress up for Halloween"
         }
       },
       "decorationHint": "Wear {{tag}} on your profile and it dresses up for Halloween all year, with a countdown to the next Oct 31.",
       "countdown_one": "Day for next Halloween",
       "countdown_other": "Days for next Halloween",
-      "countdownToday": "Happy Halloween!"
+      "countdownToday": "Happy Halloween!",
+      "missions": "{{done}} of {{total}} missions",
+      "panel": {
+        "listAction": "See the Halloween List"
+      }
     },
     "christmas": {
-      "tab": "Christmas",
-      "eyebrow": "December event",
-      "title": "Christmas Recommendations",
-      "subtitle": "The oracles' holiday feast: {{count}} titles for December, with a few surprises wrapped in the mix.",
       "trackTitle": "Christmas Night",
       "summary": "{{done}} of {{total}} missions",
       "doneTitle": "Christmas complete",
       "doneText": "Wear {{tag}} on your profile and it dresses up for Christmas all year, with a countdown to the next Dec 25.",
       "steps": {
         "secret-friend": {
-          "label": "Secret friend",
           "task": "Give the Christmas scratch card to a friend",
-          "hint": "They only find out who gave it after scratching.",
           "gives": "Your friend gets at least 2 Jackpot chips, and may get up to 3 special chips.",
           "reward": "Your scratch card was delivered. Now rate a film from the Christmas List."
         },
         "spark-of-grace": {
-          "label": "Rate a film",
           "task": "Rate 1 film from the Christmas List",
-          "hint": "Watch a film from the list and give it your rating.",
-          "gives": "You get the soda can tree for your studio. Every 25th it leaves you a scratch card.",
-          "done": "The soda can tree is in your studio",
-          "reward": "The soda can tree has arrived in your studio. Only the review is left."
+          "gives": "You get {{tree}} for your studio. Every 25th it leaves a scratch card for you.",
+          "done": "You have {{tree}} in your studio",
+          "reward": "The Christmas tree arrived in your studio. Only the review is left."
         },
         "ho-ho-ho": {
-          "label": "Review · decorates your profile",
           "task": "Write a review of the film you rated",
-          "hint": "Open the film from the list you rated and post your review.",
           "gives": "While you wear the 🎅 Ho Ho Ho tag, your profile dresses up for Christmas, with a countdown to Dec 25.",
           "done": "Your profile can dress up for Christmas",
           "reward": "Santa stopped by: Christmas is complete."
@@ -2249,7 +2214,12 @@
       "decorationHint": "Wear {{tag}} on your profile and it dresses up for Christmas all year, with a countdown to the next Dec 25.",
       "countdown_one": "Day for next Christmas",
       "countdown_other": "Days for next Christmas",
-      "countdownToday": "Merry Christmas!"
+      "countdownToday": "Merry Christmas!",
+      "treeNames": {
+        "1": "the soda can tree",
+        "2": "the twinkle-light tree",
+        "3": "the gala tree"
+      }
     },
     "giftedNote_one": "You had already seen {{seen}} of the {{size}} films on this list before the event, so {{count}} mission came as a gift.",
     "giftedNote_other": "You had already seen {{seen}} of the {{size}} films on this list before the event, so {{count}} missions came as a gift."
@@ -2553,10 +2523,6 @@
       "enter": "Enter",
       "progress": "{{progress}} of {{count}} films",
       "how": "How to get in"
-    },
-    "portal": {
-      "enterAria": "Enter the Terror Club",
-      "enterViaAria": "Step through @{{username}}'s portal into the Terror Club"
     },
     "locked": {
       "needTag": "The Terror Club is only for those who slept in the coffin: earn {{tag}}, the 2nd tag of the Halloween ritual, and the door opens.",
@@ -4353,7 +4319,7 @@
       "turntable": "Record player",
       "rifle": "Wall rifle",
       "tree": "Soda can tree",
-      "treeGift": "Soda can tree: a gift is waiting"
+      "treeGift": "{{name}}: a gift is waiting"
     },
     "treeGift": {
       "next": "The tree leaves a gift every 25th. If you don't scratch it that day, that month's gift is gone."
@@ -4378,7 +4344,7 @@
       "fort": "the blanket fort",
       "fridge": "the mini fridge",
       "turntable": "the record player",
-      "tree": "the soda can tree"
+      "tree": "the Christmas tree"
     },
     "arrange": {
       "start": "Arrange the studio",
@@ -4439,7 +4405,7 @@
         "marquee": "light-bulb marquee",
         "frog": "the frog (roams free)",
         "rifle": "wall rifle",
-        "tree": "Soda can tree"
+        "tree": "Christmas tree"
       }
     },
     "moodCard": {
@@ -4469,6 +4435,11 @@
       "pickError": "Couldn't load your titles. Close and try again.",
       "saved": "Recommendation saved.",
       "saveError": "Couldn't save the recommendation. Try again."
+    },
+    "treeNames": {
+      "1": "Soda can tree",
+      "2": "Twinkle-light tree",
+      "3": "Gala tree"
     }
   },
   "personaWorld": {

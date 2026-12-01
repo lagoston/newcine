@@ -20,7 +20,7 @@ import HomeUserPanels from '../components/HomeUserPanels';
 import GlassLoader from '../components/GlassLoader';
 import GuestLanding from '../components/GuestLanding';
 import { requestSeasonalRefresh, useSeasonalEvent } from '../contexts/SeasonalEventContext';
-import { CHRISTMAS_LIST_ANCHOR } from '../lib/seasonalEvents';
+import { EVENT_LIST_ANCHOR } from '../lib/seasonalEvents';
 import { useSeasonalList } from '../lib/seasonalList';
 import { VELVET, PAPER, MIST, INK, PIXEL, POSTER_TITLE, ORACLE_BY_ID } from '../lib/oracleTheme';
 import { MOOD_BY_KEY } from '../lib/moods';
@@ -336,27 +336,30 @@ const Home = () => {
   // 28/11/2026: a Lista de Natal. Pedido do Bruno: a lista de filmes do painel
   // de Natal "vai ser transportada como uma lista extra e por primeiro, acima
   // de popular agora". Só existe com o Natal no ar (ou no ensaio do diretor).
+  // 01/12/2026: o Halloween entrou no mesmo padrão ("Atualize o modal de
+  // halloween seguindo o novo padrão que você consolidou para o evento de
+  // natal"): a Lista de Halloween ocupa o mesmo lugar em outubro.
   const { event: seasonal, theme: seasonalTheme } = useSeasonalEvent();
   // (só para quem tem conta: o visitante vê outra home e não busca a lista)
-  const christmas = session && seasonal?.id === 'christmas' ? seasonal : null;
-  const christmasList = useSeasonalList(christmas);
-  const christmasInfo = useMemo(() => {
+  const festa = session && (seasonal?.id === 'christmas' || seasonal?.id === 'halloween') ? seasonal : null;
+  const festaList = useSeasonalList(festa);
+  const festaInfo = useMemo(() => {
     const info: Record<string, ShelfInfo> = {};
-    (christmas?.items ?? []).forEach((item) => {
+    (festa?.items ?? []).forEach((item) => {
       // quem já avaliou ou guardou o filme vê o selo no lugar da nota prevista
-      const predicted = christmasList.own.has(item.id) ? null : (christmasList.predictions[item.id] ?? null);
+      const predicted = festaList.own.has(item.id) ? null : (festaList.predictions[item.id] ?? null);
       info[`movie:${item.id}`] = { predicted: typeof predicted === 'number' ? predicted : null, oracle: item.oracle, moodKey: '' };
     });
     return info;
-  }, [christmas, christmasList.own, christmasList.predictions]);
+  }, [festa, festaList.own, festaList.predictions]);
   // filmes da lista que já contaram para alguma missão deste Natal
-  const christmasCounted = useMemo(() => {
-    const kinds = new Set((christmas?.steps ?? []).map((step) => step.kind));
-    return new Set<number>([...kinds].flatMap((kind) => christmas?.actions[kind] ?? []));
-  }, [christmas]);
-  const christmasBadge = useCallback(
+  const festaCounted = useMemo(() => {
+    const kinds = new Set((festa?.steps ?? []).map((step) => step.kind));
+    return new Set<number>([...kinds].flatMap((kind) => festa?.actions[kind] ?? []));
+  }, [festa]);
+  const festaBadge = useCallback(
     (movie: Movie) => {
-      const mine = christmasList.own.get(movie.id);
+      const mine = festaList.own.get(movie.id);
       const accent = seasonalTheme?.accent ?? '#E5484D';
       return (
         <>
@@ -378,7 +381,7 @@ const Home = () => {
               </span>
             )
           )}
-          {christmasCounted.has(movie.id) && (
+          {festaCounted.has(movie.id) && (
             <span className="absolute top-1.5 right-1.5 grid place-items-center w-6 h-6 rounded-full shadow-lg" style={{ background: accent, color: '#fff' }} title={t('events.counted')}>
               <Check className="w-3.5 h-3.5" strokeWidth={3} aria-hidden />
               <span className="sr-only">{t('events.counted')}</span>
@@ -387,7 +390,7 @@ const Home = () => {
         </>
       );
     },
-    [christmasList.own, christmasCounted, seasonalTheme, t],
+    [festaList.own, festaCounted, seasonalTheme, t],
   );
 
   // Rede de segurança: se o topo demorar demais, a página abre mesmo assim
@@ -475,14 +478,14 @@ const Home = () => {
 
   const allShelfMovies = useMemo(
     () => [
-      ...(christmasList.movies ?? []),
+      ...(festaList.movies ?? []),
       ...(forYouMovies?.movies ?? []),
       ...(forYouSeries?.movies ?? []),
       ...(shelves.trending ?? []),
       ...(shelves.comingSoon ?? []),
       ...(shelves.bestOfYear ?? []),
     ],
-    [shelves, forYouMovies, forYouSeries, christmasList.movies]
+    [shelves, forYouMovies, forYouSeries, festaList.movies]
   );
   const friendActivity = useFriendActivity(userId, allShelfMovies);
 
@@ -564,18 +567,18 @@ const Home = () => {
           />
         )}
 
-        {christmas && (
+        {festa && (
           <Shelf
-            anchorId={CHRISTMAS_LIST_ANCHOR}
-            title={t('home.christmasList')}
-            subtitle={t('home.christmasListSubtitle')}
-            movies={christmasList.movies ?? undefined}
+            anchorId={EVENT_LIST_ANCHOR[festa.id]}
+            title={t(`home.${festa.id}List`)}
+            subtitle={t(`home.${festa.id}ListSubtitle`)}
+            movies={festaList.movies ?? undefined}
             meta="forYou"
-            forYouInfo={christmasInfo}
-            badge={christmasBadge}
+            forYouInfo={festaInfo}
+            badge={festaBadge}
             friendActivity={friendActivity}
             onMovieClick={handleMovieClick}
-            onViewAll={() => openAll(t('home.christmasList'), christmasList.movies ?? [])}
+            onViewAll={() => openAll(t(`home.${festa.id}List`), festaList.movies ?? [])}
           />
         )}
         <Shelf
