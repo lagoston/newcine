@@ -2728,7 +2728,11 @@
       "savedHint": "It's already in your collection.",
       "soundOn": "Turn sound on",
       "soundOff": "Turn sound off",
-      "revealAria": "You won: {{title}}, {{rarity}}"
+      "revealAria": "You won: {{title}}, {{rarity}}",
+      "legendTagline": "Legendary chip: this spin always brings a legendary poster.",
+      "legendHint": "The legendary chip always brings a legendary you don't have yet.",
+      "legendComplete": "You already have every legendary. Keep the chip: new posters are coming to the roulette.",
+      "noLegend": "No legendary chips. They come from the Snake's legendary contract, on the Black Market."
     },
     "collection": {
       "empty": "Your collection is empty",
@@ -2770,8 +2774,6 @@
       "effectsRule": "When an effect comes up: holographic {{holo}}%, negative {{negative}}%, ultra red {{ultra}}%.",
       "specialSaved_one": "You also have {{count}} saved special chip, which never expires.",
       "specialSaved_other": "You also have {{count}} saved special chips, which never expire.",
-      "friday13Next": "With Scary Clown on your profile, you get 3 special chips every Friday the 13th. The next one is {{date}}.",
-      "friday13Today": "It's Friday the 13th: with Scary Clown on your profile, you get 3 special chips.",
       "luckyRule": "Every {{count}} spins with chips, the luck meter fills and your next chip spin (regular or special) becomes a Lucky Spin: 20% rare, 50% epic, 30% legendary."
     },
     "library": {
@@ -2800,7 +2802,18 @@
       "normalAria_one": "{{count}} chip",
       "normalAria_other": "{{count}} chips",
       "specialAria_one": "{{count}} special chip",
-      "specialAria_other": "{{count}} special chips"
+      "specialAria_other": "{{count}} special chips",
+      "legend_one": "legendary",
+      "legend_other": "legendary",
+      "legendAria_one": "{{count}} legendary chip",
+      "legendAria_other": "{{count}} legendary chips",
+      "legendName": "Legendary chip",
+      "swapTo": {
+        "special_one": "Switch to the special chip ({{count}})",
+        "special_other": "Switch to the special chips ({{count}})",
+        "legend_one": "Switch to the legendary chip ({{count}})",
+        "legend_other": "Switch to the legendary chips ({{count}})"
+      }
     },
     "lucky": {
       "title": "Lucky Spin",
@@ -2946,6 +2959,49 @@
         "sealing": "Shhh… don't watch while I stitch.",
         "signed": "Deal's done. Don't tell the Frog.",
         "closed": "Counter's closed, creature. Even snakes take an intermission."
+      },
+      "legend": {
+        "name": "Legendary contract",
+        "offer": "{{count}} legendaries for a Snake item",
+        "offerAria": "Legendary contract: {{count}} legendary posters for a Snake item",
+        "paperTitle": "Legendary contract",
+        "give_one": "{{count}} legendary",
+        "give_other": "{{count}} legendaries",
+        "get": "1 Snake item",
+        "prizesTitle": "What the Snake hands over",
+        "prizeKit": "Snake kit",
+        "prizeKitHint": "A frame and banner you don't have yet",
+        "prizeChip": "Legendary chip",
+        "prizeChipHint": "A spin that always gives a legendary",
+        "allKits": "You already have every kit: you get the legendary chip.",
+        "finePrint": "One item per contract. More items will enter the Snake's vault over time.",
+        "slotEmpty": "Slot for a legendary",
+        "pickTitle": "Your legendaries",
+        "pickHint": "Tap {{count}} legendaries to put them in the contract.",
+        "short": "This contract asks for {{need}} free ones and you have {{have}}.",
+        "pickEmpty": "You don't have a legendary poster yet. They come from the roulette and from epic contracts.",
+        "fullToast": "The legendary contract takes {{count}} posters. Remove one to swap.",
+        "progressAria": "{{count}} of {{size}} legendaries in the contract",
+        "barHint": "for a Snake item",
+        "confirmBody": "You hand over {{give}} and get a Snake item: a kit you don't have yet or a legendary chip.",
+        "ribbon": "Legendary contract",
+        "chipTitle": "Legendary chip",
+        "chipLead": "Two legendaries on the table. The Snake paid with one of her own chips.",
+        "chipBody": "Good for one roulette spin that always brings a legendary poster you don't have yet.",
+        "chipCount_one": "You have {{count}} legendary chip.",
+        "chipCount_other": "You have {{count}} legendary chips.",
+        "spinNow": "Spin with it",
+        "cobra": {
+          "idle": "Two legendaries on the table and I open the vault. Fine goods, creature.",
+          "short": "Legendaries don't grow on trees. Come back with two.",
+          "partial_one": "1 to go. The vault doesn't open halfway.",
+          "partial_other": "{{count}} to go. The vault doesn't open halfway.",
+          "full": "Two legendaries. Sign and I show you what I keep in the vault.",
+          "sealing": "Shhh… the vault lock is old.",
+          "kit": "One of my kits. Wear it with class.",
+          "chip": "One of my chips. The roulette doesn't argue with it."
+        },
+        "rule": "Legendary contract, also on the Black Market: {{count}} legendary posters become a Snake item: a kit you don't have yet or a legendary chip, which always gives a legendary."
       }
     },
     "kits": {
@@ -2963,8 +3019,9 @@
       "chanceHint": "Plus a {{pct}}% chance the Snake leaves a kit (frame and banner) with it.",
       "shelfTitle": "Snake's kits",
       "count": "{{owned}} of {{total}}",
-      "shelfHint": "The frame and banner of one show. Only from the special chip, in {{pct}}% of spins, along with the poster.",
-      "lockedChip": "Special chip"
+      "shelfHint": "A frame and a banner from one title. They come from the Snake's legendary contract, on the Black Market: two legendary posters for one item.",
+      "lockedChip": "Legendary contract",
+      "revealLeadContract": "Two legendaries on the table. The Snake opened the vault and pulled out a kit."
     }
   },
   "invite": {

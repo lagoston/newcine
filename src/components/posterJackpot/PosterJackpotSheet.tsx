@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import toast from 'react-hot-toast';
 import { Check, Copy, Crown, Gift, Loader2, Share2, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
@@ -29,7 +28,6 @@ import {
   getContractBoard,
   loadJackpotFont,
   loadMyPosters,
-  nextFriday13,
   notifyPostersChanged,
   pullErrorCode,
   pullJackpot,
@@ -53,6 +51,8 @@ import PosterTradesPanel from './PosterTradesPanel';
 import PosterInfoSheet from './PosterInfoSheet';
 import { DailyChipReward } from './DailyChip';
 import TablePrizeSeal from '../poker/jackpot/TablePrizeSeal';
+import '../../styles/pixelSheet.css';
+import '../../styles/pixelUi.css';
 import '../../styles/posterJackpot.css';
 
 // O menu expandido do título mora na PosterInfoSheet desde 15/11/2026.
@@ -100,7 +100,9 @@ const makeFiller = (catalog: CatalogPoster[], owned: Set<string>, kind: ChipKind
   const open = (item: CatalogPoster) => versions.filter((effect) => !owned.has(`${item.id}:${effect}`));
   const obtainable = catalog.filter((item) => open(item).length > 0);
   const lucky = luckyBonus ? obtainable.filter((item) => LUCKY_ODDS[item.rarity]) : [];
-  const pool = lucky.length ? lucky : obtainable.length ? obtainable : catalog;
+  // A ficha lendária (01/12/2026): a fita só mostra lendários.
+  const legend = kind === 'legend' ? obtainable.filter((item) => item.rarity === 'legendary') : [];
+  const pool = legend.length ? legend : lucky.length ? lucky : obtainable.length ? obtainable : catalog;
   const odds = (r: PosterRarity) => (luckyBonus && LUCKY_ODDS[r]) || RARITY_META[r].odds;
   return (want?: PosterRarity): ReelCard | null => {
     if (!pool.length) return null;
@@ -180,13 +182,15 @@ const Machine: React.FC<{
   // A fita parada guardada entre as trocas de aba (ver JackpotReel).
   reelParkId: number;
 }> = ({ state, owned, onState, onCollectionChanged, onInvite, reelParkId }) => {
+  // (A ficha lendária, 01/12/2026, entra aqui como mais um tipo de ficha: ver
+  // Chips.tsx. Ela sai por jackpot_pull_legend e não usa o Giro da Sorte.)
   const { t, i18n } = useTranslation();
   const isPt = i18n.language.startsWith('pt');
   const reduceMotion = !!useReducedMotion();
   const reelRef = useRef<JackpotReelHandle>(null);
   const [catalog, setCatalog] = useState<CatalogPoster[] | null>(() => peekJackpotCatalog());
   // A ficha escolhida no porta-fichas.
-  const [kind, setKind] = useState<ChipKind>(state.tickets > 0 || !state.specialAvailable ? 'normal' : 'special');
+  const [kind, setKind] = useState<ChipKind>(state.legendTickets > 0 ? 'legend' : state.tickets > 0 || !state.specialAvailable ? 'normal' : 'special');
   // Um giro com o bônus do Giro da Sorte em andamento (do toque em girar até
   // fechar a revelação).
   const [luckyRun, setLuckyRun] = useState(false);
@@ -199,9 +203,13 @@ const Machine: React.FC<{
   // A casa da barra que acabou de acender.
   const [freshCell, setFreshCell] = useState<number | null>(null);
   const busyRef = useRef(false);
-  // Kits da Cobra (11/11/2026): 20% dos giros com ficha especial trazem um
-  // kit (moldura + banner) JUNTO com o pôster. A revelação do kit vem depois
-  // que a pessoa fecha a do pôster.
+  // Kits da Cobra (11/11/2026): 20% dos giros com ficha especial traziam um
+  // kit (moldura + banner) JUNTO com o pôster. 01/12/2026, pedido do Bruno:
+  // "Vamos remover os 'kits da cobra' de serem ganhos com fichas especiais em
+  // 20% dos lançamentos" — os kits agora vêm do contrato lendário da Cobra
+  // (aba Contrato) e a chance no banco é 0. O letreiro e a pergunta ao banco
+  // depois do giro só voltam se a chance voltar a ser maior que zero; a
+  // revelação pendente (um kit ganho antes e ainda não visto) continua.
   const cobra = useCobraKits();
   const [kitDrop, setKitDrop] = useState<CobraKitDrop | null>(null);
   const [showKit, setShowKit] = useState(false);
@@ -209,7 +217,8 @@ const Machine: React.FC<{
   const [kitEquipped, setKitEquipped] = useState(false);
   const kitOf = (drop: CobraKitDrop | null): CobraKit | null => (drop && cobra.state?.kits.find((k) => k.id === drop.kit_id)) || null;
   const kitsMissing = cobra.state ? cobra.state.kits.some((k) => !k.owned) : false;
-  const kitPct = Math.round((cobra.state?.chance ?? 0.2) * 100);
+  const kitPct = Math.round((cobra.state?.chance ?? 0) * 100);
+  const kitOnSpin = kitsMissing && kitPct > 0;
   // Uma revelação que ficou para trás (a gaveta fechou antes de ver) aparece
   // uma vez, quando a roleta abre de novo.
   const pendingCheckedRef = useRef(false);
@@ -272,14 +281,26 @@ const Machine: React.FC<{
   // chances dele e gasta a ficha; o banco aplica sozinho. Parada, a máquina já
   // fica dourada e mostra as chances do Giro da Sorte ("armada"); durante o
   // giro e a revelação vale o que era na hora de girar (luckyRun).
-  const armed = state.luckySpins > 0;
+  const armed = state.luckySpins > 0 && kind !== 'legend';
   const luckyMode = luckyRun || (phase === 'idle' && armed);
+  // Com a ficha lendária escolhida a máquina também fica dourada, mas o
+  // letreiro é o dela (sempre um lendário).
+  const legendMode = kind === 'legend' && !luckyRun;
   const ownedSet = useMemo(() => new Set((owned || []).map((p) => `${p.id}:${p.effect}`)), [owned]);
   const filler = useMemo(() => makeFiller(catalog || [], ownedSet, kind, luckyMode), [catalog, ownedSet, kind, luckyMode]);
 
-  const left = kind === 'special' ? state.remainingSpecial : state.remaining;
+  // Lendários que ainda podem sair (qualquer versão), para a ficha lendária.
+  const legendLeft = useMemo(
+    () => (catalog || []).filter((item) => item.rarity === 'legendary' && (['none', ...EFFECTS] as PosterEffect[]).some((effect) => !ownedSet.has(`${item.id}:${effect}`))).length,
+    [catalog, ownedSet]
+  );
+  const left = kind === 'special' ? state.remainingSpecial : kind === 'legend' ? legendLeft : state.remaining;
   const complete = state.remaining <= 0;
-  const hasChip = kind === 'special' ? state.specialAvailable : state.tickets > 0;
+  const hasChip = kind === 'special' ? state.specialAvailable : kind === 'legend' ? state.legendTickets > 0 : state.tickets > 0;
+  // A ficha lendária acabou (aqui ou em outro aparelho): volta para a comum.
+  useEffect(() => {
+    if (kind === 'legend' && state.legendTickets <= 0 && phase === 'idle') setKind(state.tickets > 0 || !state.specialAvailable ? 'normal' : 'special');
+  }, [kind, state.legendTickets, state.tickets, state.specialAvailable, phase]);
   const canSpin = hasChip && left > 0;
   const spinning = phase === 'spinning';
 
@@ -291,11 +312,11 @@ const Machine: React.FC<{
     }
     const pullKind = kind;
     if (!hasChip) {
-      toast(pullKind === 'special' ? t('jackpot.machine.noSpecial') : t('jackpot.machine.noTickets'));
+      toast(pullKind === 'special' ? t('jackpot.machine.noSpecial') : pullKind === 'legend' ? t('jackpot.machine.noLegend') : t('jackpot.machine.noTickets'));
       return;
     }
     if (left <= 0) {
-      toast(t('jackpot.machine.specialComplete'));
+      toast(pullKind === 'legend' ? t('jackpot.machine.legendComplete') : t('jackpot.machine.specialComplete'));
       return;
     }
     busyRef.current = true;
@@ -312,17 +333,20 @@ const Machine: React.FC<{
     } catch (error) {
       const code = pullErrorCode(error);
       console.error('Poster Jackpot pull:', error);
-      if (code === 'collection_complete') onState(pullKind === 'special' ? { remainingSpecial: 0 } : { remaining: 0, remainingSpecial: 0 });
+      if (code === 'collection_complete' && pullKind !== 'legend') onState(pullKind === 'special' ? { remainingSpecial: 0 } : { remaining: 0, remainingSpecial: 0 });
       if (code === 'no_tickets') onState({ tickets: 0 });
       if (code === 'no_special') onState(specialFields(false, 0));
+      if (code === 'no_legend') onState({ legendTickets: 0 });
       if (code === 'no_lucky') onState({ luckySpins: 0 });
       toast.error(
         code === 'collection_complete'
-          ? t(pullKind === 'special' ? 'jackpot.machine.specialComplete' : 'jackpot.machine.complete')
+          ? t(pullKind === 'special' ? 'jackpot.machine.specialComplete' : pullKind === 'legend' ? 'jackpot.machine.legendComplete' : 'jackpot.machine.complete')
           : code === 'no_tickets'
             ? t('jackpot.machine.noTickets')
             : code === 'no_special'
               ? t('jackpot.machine.noSpecial')
+              : code === 'no_legend'
+                ? t('jackpot.machine.noLegend')
               : code === 'no_lucky'
                 ? t('jackpot.lucky.none')
                 : t('jackpot.machine.error')
@@ -336,7 +360,7 @@ const Machine: React.FC<{
     setLuckyRun(res.lucky);
     // Giro com ficha especial: o banco já decidiu se veio kit; a pergunta
     // corre junto com a fita.
-    const kitsAfter = pullKind === 'special' ? cobra.reload() : Promise.resolve(null);
+    const kitsAfter = pullKind === 'special' && kitOnSpin ? cobra.reload() : Promise.resolve(null);
     const prize: ReelCard = {
       key: reelKey(),
       item: { id: res.item.id, rarity: res.item.rarity, serial: res.item.serial, file_path: res.item.file_path, media_type: res.item.media_type, tmdb_id: res.item.tmdb_id },
@@ -348,6 +372,7 @@ const Machine: React.FC<{
     onState({
       tickets: res.tickets,
       ...specialFields(res.specialWeekly, res.specialTickets),
+      ...(res.legendTickets != null ? { legendTickets: res.legendTickets } : {}),
       owned: state.owned + 1,
       remaining: Math.max(0, state.remaining - 1),
       remainingSpecial: Math.max(0, state.remainingSpecial - (res.effect !== 'none' ? 1 : 0)),
@@ -361,7 +386,8 @@ const Machine: React.FC<{
     playReveal(res.item.rarity, res.effect !== 'none');
     // Todo giro gasta ficha, então todo giro anda a barra (inclusive o que usou o bônus).
     onState({ luckyProgress: res.luckyProgress, luckySpins: res.luckySpins });
-    setFreshCell(res.luckyEarned ? null : res.luckyProgress - 1);
+    // (a ficha lendária não anda a barra: nenhuma casa acende)
+    setFreshCell(res.luckyEarned || pullKind === 'legend' ? null : res.luckyProgress - 1);
     try {
       if (res.item.rarity === 'legendary') navigator.vibrate?.([30, 40, 60]);
       else if (res.item.rarity === 'epic' || res.luckyEarned) navigator.vibrate?.(40);
@@ -369,6 +395,7 @@ const Machine: React.FC<{
       // sem vibração
     }
     if (pullKind === 'special' && !res.specialWeekly && res.specialTickets <= 0) setKind('normal');
+    if (pullKind === 'legend' && (res.legendTickets ?? 0) <= 0) setKind(res.tickets > 0 || !(res.specialWeekly || res.specialTickets > 0) ? 'normal' : 'special');
     window.setTimeout(
       () => {
         setPhase('revealed');
@@ -405,14 +432,21 @@ const Machine: React.FC<{
     ? t('jackpot.machine.complete')
     : kind === 'special'
       ? state.remainingSpecial > 0
-        ? `${t('jackpot.machine.specialHint')}${kitsMissing ? ` ${t('jackpot.kits.chanceHint', { pct: kitPct })}` : ''}`
+        ? `${t('jackpot.machine.specialHint')}${kitOnSpin ? ` ${t('jackpot.kits.chanceHint', { pct: kitPct })}` : ''}`
         : t('jackpot.machine.specialComplete')
-      : '';
+      : kind === 'legend'
+        ? catalog && legendLeft <= 0
+          ? t('jackpot.machine.legendComplete')
+          : t('jackpot.machine.legendHint')
+        : '';
 
   // As chances no letreiro: as do giro com ficha ou, com o bônus, as do Giro da Sorte.
-  const odds: { rarity: PosterRarity; odds: number }[] = luckyMode
-    ? (['rare', 'epic', 'legendary'] as PosterRarity[]).map((rarity) => ({ rarity, odds: LUCKY_ODDS[rarity] || 0 }))
-    : RARITY_ASC.map((rarity) => ({ rarity, odds: RARITY_META[rarity].odds }));
+  const odds: { rarity: PosterRarity; odds: number }[] = legendMode
+    ? [{ rarity: 'legendary', odds: 100 }]
+    : luckyMode
+      ? (['rare', 'epic', 'legendary'] as PosterRarity[]).map((rarity) => ({ rarity, odds: LUCKY_ODDS[rarity] || 0 }))
+      : RARITY_ASC.map((rarity) => ({ rarity, odds: RARITY_META[rarity].odds }));
+  const golden = luckyMode || legendMode;
 
   return (
     <div className="relative mx-auto max-w-xl">
@@ -427,9 +461,9 @@ const Machine: React.FC<{
       </button>
 
       <div className="pj-stage-frame" style={{ borderRadius: '50% 50% 30px 30px / 70px 70px 30px 30px' }}>
-        <div className={`pj-stage ${luckyMode ? 'pj-lucky' : ''} px-3 sm:px-5 pt-[64px] sm:pt-[66px] pb-8`} style={{ borderRadius: '50% 50% 27px 27px / 67px 67px 27px 27px' }}>
+        <div className={`pj-stage ${golden ? 'pj-lucky' : ''} px-3 sm:px-5 pt-[64px] sm:pt-[66px] pb-8`} style={{ borderRadius: '50% 50% 27px 27px / 67px 67px 27px 27px' }}>
           <span className="pj-stars" aria-hidden />
-          {luckyMode && <span className="pj-lucky-wash" aria-hidden />}
+          {golden && <span className="pj-lucky-wash" aria-hidden />}
           <Marquee fast={spinning} />
 
           <div className="relative text-center">
@@ -439,7 +473,7 @@ const Machine: React.FC<{
               <Twinkle className="w-3.5 h-3.5 sm:w-4 sm:h-4" color="#8FE9FF" />
             </div>
             <p className="mt-1.5 text-[12.5px] sm:text-[13px]" style={{ color: '#CFC6EC' }}>
-              {luckyMode ? t('jackpot.lucky.tagline') : t('jackpot.machine.tagline')}
+              {legendMode ? t('jackpot.machine.legendTagline') : luckyMode ? t('jackpot.lucky.tagline') : t('jackpot.machine.tagline')}
             </p>
             <ul className="mt-3 flex flex-wrap justify-center gap-x-2 sm:gap-x-3.5 gap-y-1">
               {odds.map(({ rarity, odds: chance }) => (
@@ -450,7 +484,7 @@ const Machine: React.FC<{
                 </li>
               ))}
               {/* Com a ficha especial, a chance do kit da Cobra (enquanto faltar algum). */}
-              {kind === 'special' && kitsMissing && (
+              {kind === 'special' && kitOnSpin && (
                 <li className="inline-flex items-center gap-[3px] sm:gap-1.5 text-[10.5px] sm:text-[12px]" style={{ color: '#CFE9DA' }}>
                   <img src="/avatar-cobra.webp" alt="" className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full" />
                   {t('jackpot.kits.oddsLabel')}
@@ -486,7 +520,7 @@ const Machine: React.FC<{
             goal={state.luckyGoal}
             fresh={freshCell}
             active={luckyRun}
-            hasChip={hasChip}
+            hasChip={hasChip && kind !== 'legend'}
             disabled={phase !== 'idle' || complete || !catalog?.length}
             onUse={run}
           />
@@ -500,6 +534,7 @@ const Machine: React.FC<{
           normal={state.tickets}
           special={state.specialCount}
           specialAvailable={state.specialAvailable}
+          legend={state.legendTickets}
           kind={kind}
           onKind={setKind}
           disabled={phase !== 'idle'}
@@ -547,7 +582,7 @@ const Machine: React.FC<{
             onEquip={equip}
             backLabel={t('jackpot.machine.back')}
             ribbon={
-              result.lucky ? (
+              result.lucky || result.kind === 'legend' ? (
                 <motion.span
                   initial={reduceMotion ? false : { opacity: 0, y: -8, scale: 0.9 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -555,7 +590,7 @@ const Machine: React.FC<{
                   className="pj-lucky-ribbon mb-3 shrink-0"
                 >
                   <Twinkle className="w-3 h-3" color="#7A4A00" />
-                  {t('jackpot.lucky.title')}
+                  {result.kind === 'legend' ? t('jackpot.chips.legendName') : t('jackpot.lucky.title')}
                   <Twinkle className="w-3 h-3" color="#7A4A00" />
                 </motion.span>
               ) : null
@@ -575,7 +610,7 @@ const Machine: React.FC<{
               setPhase('idle');
               setLuckyRun(false);
               setFreshCell(null);
-              if (state.tickets <= 0 && state.specialAvailable && state.remainingSpecial > 0) setKind('special');
+              if (kind !== 'legend' && state.tickets <= 0 && state.specialAvailable && state.remainingSpecial > 0) setKind('special');
               // veio kit junto: a revelação dele entra agora
               if (kitDrop) setShowKit(true);
             }}
@@ -843,20 +878,6 @@ const InviteCard: React.FC = () => {
 // As missões
 // ---------------------------------------------------------------------------
 
-// "A próxima é 13 de novembro" / "Hoje é sexta-feira 13…" (com o ano quando
-// a próxima cai em outro ano).
-const friday13Line = (t: TFunction, lang: string) => {
-  const today = new Date();
-  const next = nextFriday13(today);
-  if (next.toDateString() === today.toDateString()) return t('jackpot.missions.friday13Today');
-  const date = next.toLocaleDateString(lang, {
-    day: 'numeric',
-    month: 'long',
-    ...(next.getFullYear() !== today.getFullYear() ? { year: 'numeric' as const } : {}),
-  });
-  return t('jackpot.missions.friday13Next', { date });
-};
-
 const Missions: React.FC<{
   state: JackpotState;
   onState: (patch: Partial<JackpotState>) => void;
@@ -865,7 +886,7 @@ const Missions: React.FC<{
   // aparece com o contrato aberto e usa os números do servidor.
   contract?: ContractBoard | null;
 }> = ({ state, onState, dailyReward = null, contract = null }) => {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [claiming, setClaiming] = useState<string | null>(null);
 
   const label = (mission: JackpotMission) => {
@@ -976,16 +997,11 @@ const Missions: React.FC<{
               : t('jackpot.missions.specialPremiumOnly')}
             {state.specialTickets > 0 && <> {t('jackpot.missions.specialSaved', { count: state.specialTickets })}</>}
           </p>
-          {/* Quem tem a Scary Clown ganha 3 fichas especiais em toda
-              sexta-feira 13 (02/11/2026): a gaveta lembra quando é a próxima.
-              13/11/2026: só ganha quem está USANDO a tag no perfil (o texto
-              diz isso; a regra mora em jackpot_grant_friday13_on). */}
-          {state.friday13Perk && (
-            <p className="mt-1.5 flex items-start gap-1.5" style={{ color: '#FDE68A' }}>
-              <span aria-hidden>🤡</span>
-              <span>{friday13Line(t, i18n.language)}</span>
-            </p>
-          )}
+          {/* 01/12/2026, pedido do Bruno: "Na aba das missões remova o texto
+              referente a Scary Clown que aparece". Saiu a linha que lembrava a
+              próxima sexta-feira 13 a quem usa a tag; o presente das 3 fichas
+              especiais continua (jackpot_grant_friday13_on) e chega pelo aviso
+              de presente. */}
           {!state.premium && (
             <Link to="/premium" className={`mt-1.5 inline-flex items-center gap-1 rounded text-[13px] font-semibold text-amber-200 ${FOCUS_RING}`}>
               {t('jackpot.missions.seePremium')}
@@ -1015,6 +1031,12 @@ const Missions: React.FC<{
           <p className="flex items-start gap-2">
             <RarityGem rarity="epic" className="w-4 h-4 shrink-0 mt-0.5" />
             {t('jackpot.contract.rule', { count: contract.size, step: contract.effectStep, cap: contract.effectCap })}
+          </p>
+        )}
+        {contract?.open && contract.legend.open && (
+          <p className="flex items-start gap-2">
+            <ChipFace kind="legend" className="w-4 h-4 shrink-0 mt-0.5" />
+            {t('jackpot.contract.legend.rule', { count: contract.legend.size })}
           </p>
         )}
       </div>
@@ -1110,6 +1132,9 @@ const PosterJackpotSheet: React.FC<{
       title={t('jackpot.title')}
       subtitle={state ? t('jackpot.subtitle', { count: state.tickets }) : undefined}
       size="lg"
+      // 01/12/2026: a gaveta no traço de pixel do site (ver "O traço de pixel
+      // no Poster Jackpot", em styles/posterJackpot.css).
+      skin="pixel"
       contentKey={tab}
       escapeEnabled={!layerOpen}
       // 04/11/2026: no desktop, sem a barra de rolagem parada quando a aba
@@ -1130,7 +1155,10 @@ const PosterJackpotSheet: React.FC<{
               (trocas recebidas, missões para resgatar) vira um selo pendurado
               no canto de cima da aba, acima do rótulo, sem ocupar a linha
               dele. 44 px de altura (e de largura mínima): o alvo de toque. */}
-          <div className="mb-5 flex gap-1 rounded-xl p-1" style={{ background: VELVET }} role="tablist">
+          {/* 01/12/2026: as abas viraram botões de pixel (px-btn), a aba
+              escolhida acesa em papel; o contador é um selo quadrado no canto. */}
+          <div className="pj-sheet">
+          <div className="pj-tabs mb-5" role="tablist">
             {tabs.map((item) => {
               const active = tab === item.key;
               return (
@@ -1140,15 +1168,11 @@ const PosterJackpotSheet: React.FC<{
                   role="tab"
                   aria-selected={active}
                   onClick={() => setTab(item.key)}
-                  className={`relative flex-auto min-w-[44px] h-11 px-1 sm:px-2 rounded-lg text-[12.5px] sm:text-sm font-semibold whitespace-nowrap transition ${FOCUS_RING}`}
-                  style={active ? { background: PAPER, color: '#221B36' } : { color: MIST }}
+                  className="px-btn px-btn--quiet pj-tab"
                 >
                   {item.label}
                   {item.badge ? (
-                    <span
-                      className="absolute -top-1.5 -right-1 sm:static sm:ml-1 inline-grid place-items-center min-w-[1rem] sm:min-w-[1.1rem] h-4 sm:h-[18px] px-1 rounded-full text-[10px] sm:text-[10.5px] leading-none tabular-nums"
-                      style={{ background: '#FDE68A', color: '#221B36' }}
-                    >
+                    <span className="pj-tab-badge">
                       {item.badge}
                     </span>
                   ) : null}
@@ -1178,6 +1202,8 @@ const PosterJackpotSheet: React.FC<{
                   onReload();
                 }}
                 onLayer={setLayerOpen}
+                onLegendTickets={(count) => onState({ legendTickets: count })}
+                onSpinLegend={() => setTab('machine')}
               />
             )}
             {tab === 'trades' && (
@@ -1193,6 +1219,7 @@ const PosterJackpotSheet: React.FC<{
             )}
             {tab === 'missions' && <Missions state={state} onState={onState} dailyReward={dailyReward} contract={board && board !== 'failed' ? board : null} />}
           </SheetFade>
+          </div>
         </>
       )}
     </OracleSheet>

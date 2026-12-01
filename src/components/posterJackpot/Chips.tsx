@@ -1,4 +1,4 @@
-import React, { useEffect, useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { FOCUS_RING } from '../../lib/oracleTheme';
@@ -9,13 +9,21 @@ import '../../styles/posterJackpot.css';
 // de cassino: a comum é azul-royal com encaixes marfim; a especial é
 // orquídea com encaixes dourados. O saldo aparece em fichas de verdade,
 // empilhadas num porta-fichas de dois compartimentos.
+//
+// 01/12/2026, a ficha lendária (pedido do Bruno: "uma ficha lendária (que deve
+// ocupar o mesmo lugar da ficha especial, porém é amarela e tem 100% de chance
+// de dar um poster lendário"). Ela vem do contrato lendário da Cobra e fica no
+// compartimento da direita, na frente das especiais. Quem tem as duas troca a
+// da frente pela fichinha pendurada no canto (ou tocando de novo no
+// compartimento): a especial não fica presa atrás da lendária.
 
-export type ChipKind = 'normal' | 'special';
+export type ChipKind = 'normal' | 'special' | 'legend';
 
 // Cores das fichas: corpo, encaixes da borda e o miolo.
 export const CHIP_COLORS: Record<ChipKind, { body: string; insert: string; inlay: string; ring: string }> = {
   normal: { body: '#2D4FD8', insert: '#F3EAD3', inlay: '#142066', ring: '#F4C454' },
   special: { body: '#B23AAE', insert: '#FFC83D', inlay: '#4B1F7A', ring: '#FFE8A3' },
+  legend: { body: '#F2B705', insert: '#FFF8DC', inlay: '#6B3F00', ring: '#FFF2A8' },
 };
 
 // A ficha vista de cima: ícone para botões, porta do Hub, missões e
@@ -39,6 +47,9 @@ export const ChipFace: React.FC<{ kind?: ChipKind; className?: string; title?: s
       <circle cx="12" cy="12" r="7.4" fill={c.inlay} stroke={c.ring} strokeWidth="1" />
       {kind === 'special' ? (
         <path d="M12 7.6 C12.4 10.6 13.4 11.6 16.4 12 C13.4 12.4 12.4 13.4 12 16.4 C11.6 13.4 10.6 12.4 7.6 12 C10.6 11.6 11.6 10.6 12 7.6Z" fill={c.ring} />
+      ) : kind === 'legend' ? (
+        // a coroa do lendário
+        <path d="M7.6 15.4 L7 9.6 L9.9 11.9 L12 8.2 L14.1 11.9 L17 9.6 L16.4 15.4Z" fill={c.ring} />
       ) : (
         <circle cx="12" cy="12" r="3" fill="none" stroke={c.ring} strokeWidth="1.1" strokeDasharray="1.6 1.2" />
       )}
@@ -122,20 +133,39 @@ const Compartment: React.FC<{
 };
 
 // O porta-fichas: as fichas comuns à esquerda e as especiais à direita. Tocar
-// num compartimento escolhe com qual ficha girar.
+// num compartimento escolhe com qual ficha girar. Com ficha lendária, ela
+// ocupa o compartimento da direita (ver o comentário do topo).
 const ChipRack: React.FC<{
   normal: number;
   special: number;
   specialAvailable: boolean;
+  legend?: number;
   kind: ChipKind;
   onKind: (kind: ChipKind) => void;
   disabled?: boolean;
   className?: string;
-}> = ({ normal, special, specialAvailable, kind, onKind, disabled = false, className = '' }) => {
+}> = ({ normal, special, specialAvailable, legend = 0, kind, onKind, disabled = false, className = '' }) => {
   const { t } = useTranslation();
   useEffect(() => {
     loadJackpotFont();
   }, []);
+  // A ficha que está na frente no compartimento da direita. A escolhida manda;
+  // com a comum escolhida, vale a última que esteve na frente (a lendária, se
+  // a pessoa não trocou).
+  const [front, setFront] = useState<'legend' | 'special'>('legend');
+  const right: 'legend' | 'special' = legend <= 0 ? 'special' : kind === 'legend' ? 'legend' : kind === 'special' ? 'special' : front;
+  const other: 'legend' | 'special' = right === 'legend' ? 'special' : 'legend';
+  const both = legend > 0 && specialAvailable;
+  const swap = () => {
+    setFront(other);
+    onKind(other);
+  };
+  const pickRight = () => {
+    if (kind === right && both) swap();
+    else onKind(right);
+  };
+  const rightCount = right === 'legend' ? legend : special;
+  const otherCount = other === 'legend' ? legend : special;
   return (
     <div className={`pj-rack ${className}`} role="radiogroup" aria-label={t('jackpot.chips.kind')}>
       <Compartment
@@ -151,18 +181,34 @@ const ChipRack: React.FC<{
         className="flex-[1.65]"
       />
       <span className="pj-rack-divider" aria-hidden />
-      <Compartment
-        kind="special"
-        count={special}
-        stacks={3}
-        selected={kind === 'special'}
-        available={specialAvailable}
-        disabled={disabled}
-        onSelect={() => onKind('special')}
-        label={t('jackpot.chips.specialAria', { count: special })}
-        plate={t('jackpot.chips.special', { count: special })}
-        className="flex-1"
-      />
+      <span className="pj-rack-right flex-1">
+        <Compartment
+          kind={right}
+          count={rightCount}
+          stacks={3}
+          selected={kind === right}
+          available={right === 'legend' ? legend > 0 : specialAvailable}
+          disabled={disabled}
+          onSelect={pickRight}
+          label={t(`jackpot.chips.${right}Aria`, { count: rightCount })}
+          plate={t(`jackpot.chips.${right}`, { count: rightCount })}
+          className="w-full h-full"
+        />
+        {both && (
+          <button
+            type="button"
+            onClick={swap}
+            disabled={disabled}
+            aria-label={t(`jackpot.chips.swapTo.${other}`, { count: otherCount })}
+            className={`pj-rack-swap ${FOCUS_RING}`}
+          >
+            <ChipFace kind={other} className="w-[18px] h-[18px]" />
+            <span className="pj-rack-swap-num" aria-hidden>
+              {otherCount}
+            </span>
+          </button>
+        )}
+      </span>
     </div>
   );
 };

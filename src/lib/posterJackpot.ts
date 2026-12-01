@@ -130,6 +130,9 @@ export interface JackpotState {
   specialTickets: number;
   specialAvailable: boolean;
   specialCount: number;
+  // Fichas lendárias (01/12/2026): vêm do contrato lendário da Cobra e sempre
+  // dão um pôster lendário. Ficam no lugar da ficha especial no porta-fichas.
+  legendTickets: number;
   // A barra da sorte: a cada LUCKY_GOAL giros com ficha, um Giro da Sorte
   // guardado. Desde 18/11/2026 ele é um bônus, não um giro grátis: o próximo
   // giro com ficha (comum ou especial) sai com as chances do Giro da Sorte
@@ -181,8 +184,10 @@ export interface CatalogPoster {
 // grátis, que o banco recusa desde 18/11/2026 (o Giro da Sorte virou o bônus
 // do próximo giro com ficha); fica no tipo porque o banco ainda devolve
 // kind = 'lucky' num giro que veio com o bônus.
-export type PullKind = 'normal' | 'special' | 'lucky';
-export type PullChip = 'normal' | 'special';
+// 'legend' (01/12/2026) é a ficha lendária do contrato lendário da Cobra: sai
+// por outra função do banco (jackpot_pull_legend) e sempre dá um lendário.
+export type PullKind = 'normal' | 'special' | 'lucky' | 'legend';
+export type PullChip = 'normal' | 'special' | 'legend';
 
 export const LUCKY_GOAL = 10;
 // O Giro da Sorte (16/11/2026, pedido do Bruno): raro 20%, épico 50%, lendário
@@ -199,6 +204,8 @@ export interface PullResult {
   tickets: number;
   specialTickets: number;
   specialWeekly: boolean;
+  // Só vem no giro com ficha lendária (null = o banco não disse; não mexer).
+  legendTickets: number | null;
   luckyProgress: number;
   luckySpins: number;
   // Este giro completou a barra (ganhou um Giro da Sorte).
@@ -293,6 +300,7 @@ async function loadJackpotState(): Promise<JackpotState> {
     tickets: num(raw.tickets),
     premium: raw.premium === true,
     ...specialFields(raw.special_weekly === true, num(raw.special_tickets)),
+    legendTickets: Math.max(0, num(raw.legend_tickets)),
     luckyProgress: num(raw.lucky_progress),
     luckySpins: num(raw.lucky_spins),
     luckyGoal: num(raw.lucky_goal) || LUCKY_GOAL,
@@ -423,11 +431,13 @@ export function notifyPostersChanged() {
 // O motivo de um giro recusado pelo banco (mensagem da exceção).
 export const pullErrorCode = (error: unknown): string => {
   const message = (error as { message?: string })?.message || '';
-  return ['no_tickets', 'no_special', 'no_lucky', 'collection_complete', 'jackpot_closed'].find((code) => message.includes(code)) || 'error';
+  return ['no_tickets', 'no_special', 'no_legend', 'no_lucky', 'collection_complete', 'jackpot_closed'].find((code) => message.includes(code)) || 'error';
 };
 
+// A ficha lendária gira por uma função à parte (jackpot_pull_legend); a comum
+// e a especial seguem em jackpot_pull, que não mudou.
 export async function pullJackpot(chip: PullChip): Promise<PullResult> {
-  const { data, error } = await supabase.rpc('jackpot_pull', { p_kind: chip });
+  const { data, error } = chip === 'legend' ? await supabase.rpc('jackpot_pull_legend') : await supabase.rpc('jackpot_pull', { p_kind: chip });
   if (error) throw error;
   const raw = data as Row;
   notifyPostersChanged();
@@ -435,11 +445,12 @@ export async function pullJackpot(chip: PullChip): Promise<PullResult> {
     item: raw.item as PosterItem,
     effect: raw.effect as PosterEffect,
     kind: raw.kind as PullKind,
-    chip: raw.chip === 'special' || raw.chip === 'normal' ? raw.chip : chip,
+    chip: raw.chip === 'special' || raw.chip === 'normal' || raw.chip === 'legend' ? raw.chip : chip,
     lucky: raw.lucky === true || raw.kind === 'lucky',
     tickets: num(raw.tickets),
     specialTickets: num(raw.special_tickets),
     specialWeekly: raw.special_weekly === true,
+    legendTickets: raw.legend_tickets == null ? null : Math.max(0, num(raw.legend_tickets)),
     luckyProgress: num(raw.lucky_progress),
     luckySpins: num(raw.lucky_spins),
     luckyEarned: raw.lucky_earned === true,
@@ -532,6 +543,16 @@ export interface ContractTier {
   left: number;
 }
 
+// O contrato lendário da Cobra (01/12/2026): dois pôsteres lendários por um
+// item da Cobra (um kit que a pessoa não tem ou uma ficha lendária).
+export interface LegendContractInfo {
+  open: boolean;
+  size: number;
+  // De 0 a 1: a chance de vir um kit enquanto faltar algum.
+  kitChance: number;
+  kitsLeft: number;
+}
+
 export interface ContractBoard {
   // false = contrato fechado para esta pessoa (a aba mostra "em breve").
   open: boolean;
@@ -541,6 +562,9 @@ export interface ContractBoard {
   effectFloor: number;
   tiers: ContractTier[];
   posters: ContractPoster[];
+  legend: LegendContractInfo;
+  // Os lendários da pessoa (só entram no contrato lendário).
+  legendPosters: ContractPoster[];
 }
 
 export interface ContractResult {
@@ -569,18 +593,18 @@ export async function getContractBoard(): Promise<ContractBoard> {
     const row = tierRows.find((tier) => tier && tier.from === from);
     return { from, to: CONTRACT_TO[from], left: row ? Math.max(0, num(row.left)) : 0 };
   });
-  const posters = (Array.isArray(raw.posters) ? (raw.posters as Row[]) : [])
-    .filter((p) => p && CONTRACT_FROM.includes(p.rarity as ContractRarity) && CONTRACT_EFFECTS.has(p.effect as PosterEffect))
-    .map(
-      (p): ContractPoster => ({
-        ...(p as unknown as PosterItem),
-        effect: p.effect as PosterEffect,
-        first_pulled_at: typeof p.first_pulled_at === 'string' ? p.first_pulled_at : '',
-        equipped: p.equipped === true,
-        in_trade: p.in_trade === true,
-        lock: p.lock === 'prize' || p.lock === 'staked' ? p.lock : null,
-      })
-    );
+  const rows = (Array.isArray(raw.posters) ? (raw.posters as Row[]) : []).filter((p) => p && CONTRACT_EFFECTS.has(p.effect as PosterEffect));
+  const toPoster = (p: Row): ContractPoster => ({
+    ...(p as unknown as PosterItem),
+    effect: p.effect as PosterEffect,
+    first_pulled_at: typeof p.first_pulled_at === 'string' ? p.first_pulled_at : '',
+    equipped: p.equipped === true,
+    in_trade: p.in_trade === true,
+    lock: p.lock === 'prize' || p.lock === 'staked' ? p.lock : null,
+  });
+  const posters = rows.filter((p) => CONTRACT_FROM.includes(p.rarity as ContractRarity)).map(toPoster);
+  const legendPosters = rows.filter((p) => p.rarity === 'legendary').map(toPoster);
+  const legendRaw = (raw.legend && typeof raw.legend === 'object' ? raw.legend : {}) as Row;
   const size = num(raw.size) || 6;
   return {
     open: raw.open === true,
@@ -590,6 +614,13 @@ export async function getContractBoard(): Promise<ContractBoard> {
     effectFloor: raw.effect_floor == null ? 5 : num(raw.effect_floor),
     tiers,
     posters,
+    legend: {
+      open: legendRaw.open === true,
+      size: num(legendRaw.size) || 2,
+      kitChance: Math.min(1, Math.max(0, num(legendRaw.kit_chance))),
+      kitsLeft: Math.max(0, num(legendRaw.kits_left)),
+    },
+    legendPosters,
   };
 }
 
@@ -632,5 +663,49 @@ export async function signContract(rarity: ContractRarity, items: { item_id: num
     effectChance: num(raw.effect_chance),
     effectRolled: raw.effect_rolled === true,
     left: num(raw.left),
+  };
+}
+
+// O que a Cobra devolve no contrato lendário (01/12/2026): um kit (moldura +
+// banner) ou uma ficha lendária. Mais prêmios podem entrar depois: um prêmio
+// que esta versão da tela não conhece é tratado como ficha (o saldo vem junto).
+export interface LegendContractKit {
+  id: string;
+  name_pt: string;
+  name_en: string;
+  frame_id: string;
+  banner_id: string;
+}
+export interface LegendContractResult {
+  contractId: number;
+  prize: 'kit' | 'legend_chip';
+  kit: LegendContractKit | null;
+  legendTickets: number;
+  kitsLeft: number;
+}
+
+// Fecha o contrato lendário: os dois lendários saem da coleção (avisa quem
+// mostra pôsteres) e a Cobra entrega o item.
+export async function signLegendContract(items: { item_id: number; effect: PosterEffect }[]): Promise<LegendContractResult> {
+  const { data, error } = await supabase.rpc('jackpot_contract_legend', { p_items: items });
+  if (error) throw error;
+  const raw = (data || {}) as Row;
+  notifyPostersChanged();
+  const kit = raw.kit && typeof raw.kit === 'object' ? (raw.kit as Row) : null;
+  const hasKit = raw.prize === 'kit' && !!kit && typeof kit.id === 'string';
+  return {
+    contractId: num(raw.contract_id),
+    prize: hasKit ? 'kit' : 'legend_chip',
+    kit: hasKit
+      ? {
+          id: String(kit.id),
+          name_pt: String(kit.name_pt || ''),
+          name_en: String(kit.name_en || ''),
+          frame_id: String(kit.frame_id || ''),
+          banner_id: String(kit.banner_id || ''),
+        }
+      : null,
+    legendTickets: Math.max(0, num(raw.legend_tickets)),
+    kitsLeft: Math.max(0, num(raw.kits_left)),
   };
 }

@@ -24,7 +24,7 @@ export interface CobraKitDrop {
 }
 
 export interface CobraKitsState {
-  // 0.2 = 20%
+  // 0.2 = 20%. Desde 01/12/2026 é 0: a ficha especial não traz mais kit.
   chance: number;
   kits: CobraKit[];
   // revelações que a pessoa ainda não viu
@@ -40,7 +40,9 @@ export async function fetchCobraKits(): Promise<CobraKitsState> {
   const kits = (Array.isArray(raw.kits) ? raw.kits : []) as Row[];
   const unseen = (Array.isArray(raw.unseen) ? raw.unseen : []) as Row[];
   return {
-    chance: typeof raw.chance === 'number' ? raw.chance : Number(raw.chance ?? 0.2) || 0.2,
+    // 01/12/2026: 0 é 0 (os kits saíram da ficha especial e vêm do contrato
+    // lendário). Antes o zero virava 0,2 e o letreiro continuava dizendo 20%.
+    chance: Math.min(1, Math.max(0, Number(raw.chance ?? 0) || 0)),
     kits: kits.map((k) => ({
       id: String(k.id),
       name_pt: String(k.name_pt ?? ''),

@@ -9,6 +9,7 @@ import PosterArt from './PosterArt';
 import { RarityGem } from './CollectorMark';
 import JackpotReveal from './JackpotReveal';
 import WaxSeal from './WaxSeal';
+import { LegendOffer, LegendPaper, LegendReveal } from './LegendContract';
 import { JACKPOT_TOAST_STYLE } from './jackpotToast';
 import { PAPER, MIST, FOCUS_RING } from '../../lib/oracleTheme';
 import { cardArt } from '../../lib/poker/client/cosmetics';
@@ -20,6 +21,7 @@ import {
   equipPoster,
   loadJackpotFont,
   signContract,
+  signLegendContract,
   titleOf,
   type ContractBoard,
   type ContractErrorCode,
@@ -27,8 +29,10 @@ import {
   type ContractRarity,
   type ContractResult,
   type ContractTier,
+  type LegendContractResult,
   type PosterEffect,
 } from '../../lib/posterJackpot';
+import { equipCobraKit, kitName } from '../../lib/cobraKits';
 import { playReveal, primeJackpotAudio } from '../../lib/jackpotSound';
 import '../../styles/posterJackpot.css';
 
@@ -57,6 +61,14 @@ import '../../styles/posterJackpot.css';
 //   • Depois de assinar: os pôsteres voam para dentro do pôster misterioso,
 //     o selo carimba e vem a MESMA revelação da roleta (JackpotReveal), com a
 //     faixa "Contrato da Cobra". Com "reduzir movimento", nada se move.
+//
+// 01/12/2026, o contrato lendário (pedido do Bruno: "contrato de dois pôsteres
+// lendários pode dar um dos kits, uma ficha lendária"). É a mesma aba: uma
+// oferta numa faixa embaixo dos três degraus troca o papel do contrato pelo
+// do contrato lendário (duas vagas, o cofre e a lista do que a Cobra entrega)
+// e a grade passa a mostrar os lendários da pessoa. As peças próprias dele
+// estão em LegendContract.tsx; os números (quantos entram, a chance do kit,
+// quantos kits faltam) vêm do servidor, em board.legend.
 // ===========================================================================
 
 type Phase = 'idle' | 'sealing' | 'revealed';
@@ -94,9 +106,9 @@ const splitPercents = (counts: Partial<Record<PosterEffect, number>>) => {
 // O texto de cada recusa do servidor, na voz da interface (não da Cobra):
 // o que aconteceu e o que fazer. Toda recusa desfaz tudo no banco, então
 // nenhum pôster saiu da coleção.
-const errorText = (t: TFunction, code: ContractErrorCode, board: ContractBoard | null, tier: ContractTier | null) =>
+const errorText = (t: TFunction, code: ContractErrorCode, board: ContractBoard | null, tier: ContractTier | null, count?: number) =>
   t(`jackpot.contract.errors.${code}`, {
-    count: board?.size ?? 0,
+    count: count ?? board?.size ?? 0,
     plural: tier ? t(`jackpot.contract.plural.${tier.to}`) : '',
     defaultValue: t('jackpot.contract.errors.error'),
   });
@@ -160,12 +172,15 @@ const CobraCounter: React.FC<{ cardStyle: string; line: string; lineKey: string;
 // contrato diz que está completo ao tocar nele. O leitor de tela também
 // deixa de ouvir a contagem (fica igual ao que a tela mostra); o "completo"
 // continua no rótulo, porque a tela ainda sinaliza (apagado).
+// 01/12/2026: `value` nulo = o contrato lendário está escolhido (nenhum degrau
+// aceso); `extra` é a oferta dele, dentro do mesmo grupo de escolha.
 const TierPicker: React.FC<{
   tiers: ContractTier[];
-  value: ContractRarity;
+  value: ContractRarity | null;
   onChange: (rarity: ContractRarity) => void;
   disabled: boolean;
-}> = ({ tiers, value, onChange, disabled }) => {
+  extra?: React.ReactNode;
+}> = ({ tiers, value, onChange, disabled, extra = null }) => {
   const { t } = useTranslation();
   return (
     <div className="pj-contract-tiers" role="radiogroup" aria-label={t('jackpot.contract.tiersAria')}>
@@ -193,6 +208,7 @@ const TierPicker: React.FC<{
           </button>
         );
       })}
+      {extra}
     </div>
   );
 };
@@ -496,11 +512,24 @@ const ContractPanel: React.FC<{
   // Uma camada por cima (confirmação, assinatura, revelação): o Esc da gaveta
   // espera, e cada Esc fecha uma camada só.
   onLayer?: (open: boolean) => void;
-}> = ({ board, failed = false, onReloadBoard, onCollectionChanged, onLayer }) => {
+  // O contrato lendário pagou com ficha lendária: o saldo novo (a gaveta
+  // atualiza o porta-fichas na hora) e o atalho para girar com ela.
+  onLegendTickets?: (count: number) => void;
+  onSpinLegend?: () => void;
+}> = ({ board, failed = false, onReloadBoard, onCollectionChanged, onLayer, onLegendTickets, onSpinLegend }) => {
   const { t, i18n } = useTranslation();
   const isPt = i18n.language.startsWith('pt');
   const reduceMotion = !!useReducedMotion();
   const cardStyle = useCardStyle();
+  const me = useMyProfile().data;
+  // O contrato lendário (01/12/2026): escolhido no lugar de um degrau; os
+  // lendários no contrato; o que saiu do cofre; a fala da Cobra depois dele.
+  const [legendOn, setLegendOn] = useState(false);
+  const [legendPicked, setLegendPicked] = useState<string[]>([]);
+  const [legendResult, setLegendResult] = useState<LegendContractResult | null>(null);
+  const [legendSaid, setLegendSaid] = useState<'kit' | 'chip' | null>(null);
+  const [kitEquipping, setKitEquipping] = useState(false);
+  const [kitEquipped, setKitEquipped] = useState(false);
   // O degrau que a pessoa escolheu (null = ainda não escolheu: vale o
   // degrau inicial, calculado logo abaixo).
   const [chosenTier, setChosenTier] = useState<ContractRarity | null>(null);
@@ -587,6 +616,27 @@ const ContractPanel: React.FC<{
     });
   }, [byKey]);
 
+  // --- O contrato lendário: os lendários da pessoa e os que estão no contrato ---
+  const legendInfo = board?.legend ?? null;
+  const legendOpen = !!board?.open && !!legendInfo?.open;
+  const legendSize = legendInfo?.size ?? 2;
+  const legendMode = legendOn && legendOpen;
+  const legendList = useMemo(() => {
+    const list = board?.legendPosters ?? [];
+    return [...list.filter((p) => !p.lock), ...list.filter((p) => p.lock)];
+  }, [board]);
+  const legendEligible = useMemo(() => legendList.filter((p) => !p.lock), [legendList]);
+  const legendByKey = useMemo(() => new Map(legendEligible.map((p) => [keyOf(p), p])), [legendEligible]);
+  const legendPosters = useMemo(() => legendPicked.map((key) => legendByKey.get(key)).filter(Boolean) as ContractPoster[], [legendPicked, legendByKey]);
+  const legendSet = useMemo(() => new Set(legendPicked), [legendPicked]);
+  const legendFull = legendPosters.length >= legendSize;
+  useEffect(() => {
+    setLegendPicked((prev) => {
+      const next = prev.filter((key) => legendByKey.has(key));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [legendByKey]);
+
   const fxCount = pickedPosters.filter((p) => p.effect !== 'none').length;
   const cells = board && board.effectStep > 0 ? Math.ceil(board.effectCap / board.effectStep) : 0;
   const chance = board ? Math.min(board.effectCap, Math.max(board.effectFloor, fxCount * board.effectStep)) : 0;
@@ -611,13 +661,47 @@ const ContractPanel: React.FC<{
                 : fxCount > 0
                   ? 'fullFx'
                   : 'full';
-  const cobraLine = t(`jackpot.contract.cobra.${mood}`, { count: mood === 'partial' ? size - pickedPosters.length : size });
+  // A fala da Cobra no contrato lendário (as do contrato de sempre não servem:
+  // falam de "mesmo quilate" e de chance de efeito).
+  const legendMood = phase === 'sealing' ? 'sealing' : legendSaid ? legendSaid : legendPosters.length === 0 ? (legendEligible.length < legendSize ? 'short' : 'idle') : legendFull ? 'full' : 'partial';
+  const cobraLine = legendMode
+    ? t(`jackpot.contract.legend.cobra.${legendMood}`, { count: legendSize - legendPosters.length })
+    : t(`jackpot.contract.cobra.${mood}`, { count: mood === 'partial' ? size - pickedPosters.length : size });
+  const cobraKey = legendMode ? `legend:${legendMood}:${legendPosters.length}` : `${mood}:${mood === 'partial' ? pickedPosters.length : ''}`;
 
   const chooseTier = (rarity: ContractRarity) => {
-    if (rarity === tierFrom) return;
-    setChosenTier(rarity);
+    if (rarity === tierFrom && !legendOn) return;
+    setLegendOn(false);
+    setLegendPicked([]);
+    setLegendSaid(null);
+    if (rarity !== tierFrom) {
+      setChosenTier(rarity);
+      setPicked([]);
+    }
+    setJustSigned(false);
+  };
+
+  const chooseLegend = () => {
+    if (legendOn) return;
+    setLegendOn(true);
     setPicked([]);
     setJustSigned(false);
+    setLegendSaid(null);
+  };
+
+  const toggleLegend = (poster: ContractPoster) => {
+    if (phase !== 'idle' || poster.lock) return;
+    const key = keyOf(poster);
+    setLegendSaid(null);
+    if (legendSet.has(key)) {
+      setLegendPicked((prev) => prev.filter((k) => k !== key));
+      return;
+    }
+    if (legendPosters.length >= legendSize) {
+      toast(t('jackpot.contract.legend.fullToast', { count: legendSize }), { id: 'pj-contract-full', style: JACKPOT_TOAST_STYLE });
+      return;
+    }
+    setLegendPicked((prev) => [...prev, key]);
   };
 
   const toggle = (poster: ContractPoster) => {
@@ -707,12 +791,70 @@ const ContractPanel: React.FC<{
     busyRef.current = false;
   };
 
+  // Assina o contrato lendário: os lendários saem e a Cobra abre o cofre.
+  const signLegend = async () => {
+    if (busyRef.current || !board || !legendMode || !legendFull) return;
+    busyRef.current = true;
+    primeJackpotAudio();
+    setConfirmOpen(false);
+    setPhase('sealing');
+    setLegendSaid(null);
+    window.requestAnimationFrame(() => paperRef.current?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' }));
+    const items = legendPosters.slice(0, legendSize).map((p) => ({ item_id: p.id, effect: p.effect }));
+    let res: LegendContractResult;
+    try {
+      [res] = await Promise.all([signLegendContract(items), wait(reduceMotion ? 250 : 1300)]);
+    } catch (error) {
+      const code = contractErrorCode(error);
+      console.error('Poster Jackpot legendary contract:', error);
+      toast.error(errorText(t, code, board, null, legendSize), { id: 'pj-contract-error', duration: 7000, style: JACKPOT_TOAST_STYLE });
+      setPhase('idle');
+      busyRef.current = false;
+      onReloadBoard();
+      return;
+    }
+    setLegendResult(res);
+    setKitEquipped(false);
+    setLegendPicked([]);
+    if (res.prize === 'legend_chip') onLegendTickets?.(res.legendTickets);
+    onCollectionChanged();
+    setPhase('revealed');
+    window.requestAnimationFrame(() => rootRef.current?.scrollIntoView({ block: 'start' }));
+    playReveal('legendary', true);
+    try {
+      navigator.vibrate?.([30, 40, 60]);
+    } catch {
+      // sem vibração
+    }
+    busyRef.current = false;
+  };
+
+  const equipLegendKit = async () => {
+    const kit = legendResult?.kit;
+    if (!kit) return;
+    setKitEquipping(true);
+    try {
+      await equipCobraKit(kit.id);
+      setKitEquipped(true);
+      toast.success(t('jackpot.kits.usedToast', { name: kitName(kit, isPt) }), { style: JACKPOT_TOAST_STYLE });
+    } catch (error) {
+      console.error('Kits da Cobra (usar):', error);
+      toast.error(t('jackpot.kits.useError'), { style: JACKPOT_TOAST_STYLE });
+    } finally {
+      setKitEquipping(false);
+    }
+  };
+
   // De volta ao balcão: a mesa já veio nova do servidor; a gaveta volta ao
   // topo, onde a Cobra comenta o negócio.
   const closeReveal = useCallback(() => {
     setPhase('idle');
     setResult(null);
-    setJustSigned(true);
+    setLegendResult((prev) => {
+      if (prev) setLegendSaid(prev.prize === 'kit' ? 'kit' : 'chip');
+      else setJustSigned(true);
+      return null;
+    });
     window.requestAnimationFrame(scrollToTop);
   }, [scrollToTop]);
 
@@ -795,6 +937,24 @@ const ContractPanel: React.FC<{
     );
   }
 
+  if (phase === 'revealed' && legendResult) {
+    return (
+      <div ref={rootRef}>
+        <LegendReveal
+          result={legendResult}
+          avatarUrl={me?.avatar_url ?? null}
+          username={me?.username ?? ''}
+          reduceMotion={reduceMotion}
+          equipping={kitEquipping}
+          equipped={kitEquipped}
+          onEquip={equipLegendKit}
+          onClose={closeReveal}
+          onSpin={onSpinLegend}
+        />
+      </div>
+    );
+  }
+
   if (phase === 'revealed' && result) {
     return (
       <div ref={rootRef}>
@@ -831,11 +991,13 @@ const ContractPanel: React.FC<{
 
   // --- O balcão ---------------------------------------------------------------
 
+  const confirmList = legendMode ? legendPosters : pickedPosters;
   const confirmWarnings = {
-    equipped: pickedPosters.filter((p) => p.equipped).length,
-    trade: pickedPosters.filter((p) => p.in_trade).length,
+    equipped: confirmList.filter((p) => p.equipped).length,
+    trade: confirmList.filter((p) => p.in_trade).length,
   };
-  const giveText = tier ? t(`jackpot.contract.give.${tier.from}`, { count: size }) : '';
+  const legendGive = t('jackpot.contract.legend.give', { count: legendSize });
+  const giveText = legendMode ? legendGive : tier ? t(`jackpot.contract.give.${tier.from}`, { count: size }) : '';
   const getText = tier ? t(`jackpot.contract.get.${tier.to}`) : '';
 
   return (
@@ -844,10 +1006,18 @@ const ContractPanel: React.FC<{
         <span className="pj-contract-smoke" aria-hidden />
         <span className="pj-stars" aria-hidden />
         <div className="relative">
-          <CobraCounter cardStyle={cardStyle} line={cobraLine} lineKey={`${mood}:${mood === 'partial' ? pickedPosters.length : ''}`} reduceMotion={reduceMotion} />
-          <TierPicker tiers={tiers} value={tierFrom ?? 'common'} onChange={chooseTier} disabled={phase !== 'idle'} />
+          <CobraCounter cardStyle={cardStyle} line={cobraLine} lineKey={cobraKey} reduceMotion={reduceMotion} />
+          <TierPicker
+            tiers={tiers}
+            value={legendMode ? null : (tierFrom ?? 'common')}
+            onChange={chooseTier}
+            disabled={phase !== 'idle'}
+            extra={legendOpen ? <LegendOffer on={legendMode} disabled={phase !== 'idle'} size={legendSize} onPick={chooseLegend} /> : null}
+          />
 
-          {tier && complete ? (
+          {legendMode && legendInfo ? (
+            <LegendPaper ref={paperRef} info={legendInfo} picked={legendPosters} sealing={phase === 'sealing'} reduceMotion={reduceMotion} onRemove={toggleLegend} />
+          ) : tier && complete ? (
             <div className="pj-contract-paper is-complete">
               <span className="pj-contract-complete-gem" style={{ ['--pj-gem-glow' as string]: RARITY_META[tier.to].glow }}>
                 <RarityGem rarity={tier.to} glint={tier.to === 'legendary'} className="w-9 h-9" />
@@ -861,7 +1031,54 @@ const ContractPanel: React.FC<{
         </div>
       </section>
 
-      {tier && !complete && (
+      {legendMode && (
+        <section className="mt-5" aria-labelledby="pj-legend-pick-title">
+          <div className="min-w-0">
+            <h4 id="pj-legend-pick-title" className="text-[14px] font-semibold" style={{ color: PAPER }}>
+              {t('jackpot.contract.legend.pickTitle')}
+              <span className="ml-1.5 font-normal tabular-nums" style={{ color: MIST }}>
+                {legendEligible.length}
+              </span>
+            </h4>
+            <p className="mt-0.5 text-[12.5px]" style={{ color: MIST }}>
+              {legendList.length === 0
+                ? t('jackpot.contract.legend.pickEmpty')
+                : legendEligible.length < legendSize
+                  ? t('jackpot.contract.legend.short', { need: legendGive, have: legendEligible.length })
+                  : t('jackpot.contract.legend.pickHint', { count: legendSize })}
+            </p>
+          </div>
+          {legendList.length > 0 && (
+            <div className="mt-3">
+              <PickGrid posters={legendList} picked={legendSet} disabled={phase !== 'idle'} onToggle={toggleLegend} />
+            </div>
+          )}
+          <div className="sticky bottom-0 -mx-1 mt-5 px-1 pt-3 pb-1" style={{ background: 'linear-gradient(180deg, transparent, rgba(18,13,34,0.96) 22%)' }}>
+            <div className="pj-contract-bar">
+              <span className="pj-contract-count" role="status" aria-label={t('jackpot.contract.legend.progressAria', { count: legendPosters.length, size: legendSize })}>
+                <span className="pj-contract-count-num pj-display" aria-hidden>
+                  {legendPosters.length}
+                  <span className="pj-contract-count-of">/{legendSize}</span>
+                </span>
+                <span className="pj-contract-count-fx" aria-hidden>
+                  {t('jackpot.contract.legend.barHint')}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => legendFull && setConfirmOpen(true)}
+                disabled={!legendFull || phase !== 'idle'}
+                className={`pj-spin flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 h-12 rounded-full text-[15px] font-bold disabled:opacity-60 ${FOCUS_RING}`}
+              >
+                {phase === 'sealing' ? <Loader2 className="relative w-4 h-4 animate-spin" aria-hidden /> : <PenLine className="relative w-4 h-4" aria-hidden />}
+                <span className="relative truncate">{phase === 'sealing' ? t('jackpot.contract.sealing') : t('jackpot.contract.sign')}</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {!legendMode && tier && !complete && (
         <section className="mt-5" aria-labelledby="pj-contract-pick-title">
           <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
             <div className="min-w-0">
@@ -938,21 +1155,21 @@ const ContractPanel: React.FC<{
       )}
 
       {/* A confirmação: o que sai, o que pode acontecer, e assinar. */}
-      <OracleSheet open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t('jackpot.contract.confirm.title')} size="md" zIndexClass="z-[10005]">
-        {tier && (
-          <div>
+      <OracleSheet open={confirmOpen} onClose={() => setConfirmOpen(false)} title={t('jackpot.contract.confirm.title')} size="md" zIndexClass="z-[10005]" skin="pixel">
+        {(legendMode || tier) && (
+          <div className="pj-sheet">
             <ul className="grid grid-cols-6 gap-1.5" aria-label={giveText}>
-              {pickedPosters.map((poster) => (
+              {confirmList.map((poster) => (
                 <li key={keyOf(poster)}>
                   <PosterArt filePath={poster.file_path} effect={poster.effect} alt={titleOf(poster, isPt)} size="w185" animated={false} className="aspect-[2/3] rounded-md" />
                 </li>
               ))}
             </ul>
             <p className="mt-4 text-[15px] leading-relaxed" style={{ color: PAPER }}>
-              {t('jackpot.contract.confirm.body', { give: giveText, get: getText })}
+              {legendMode ? t('jackpot.contract.legend.confirmBody', { give: giveText }) : t('jackpot.contract.confirm.body', { give: giveText, get: getText })}
             </p>
             <p className="mt-2 text-[13.5px] leading-relaxed" style={{ color: MIST }}>
-              {t('jackpot.contract.confirm.leave', { count: size })}
+              {t('jackpot.contract.confirm.leave', { count: legendMode ? legendSize : size })}
             </p>
             {(confirmWarnings.equipped > 0 || confirmWarnings.trade > 0) && (
               <ul className="mt-3 space-y-1.5">
@@ -970,11 +1187,13 @@ const ContractPanel: React.FC<{
                 )}
               </ul>
             )}
-            <p className="mt-3 text-[13.5px] font-semibold" style={{ color: '#A7F3D0' }}>
-              {t('jackpot.contract.confirm.chance', { value: chance })}
-            </p>
+            {!legendMode && (
+              <p className="mt-3 text-[13.5px] font-semibold" style={{ color: '#A7F3D0' }}>
+                {t('jackpot.contract.confirm.chance', { value: chance })}
+              </p>
+            )}
             <div className="mt-5 flex flex-col gap-2">
-              <button type="button" onClick={sign} className={`pj-spin inline-flex items-center justify-center gap-1.5 h-12 rounded-full text-[15px] font-bold ${FOCUS_RING}`}>
+              <button type="button" onClick={legendMode ? signLegend : sign} className={`pj-spin inline-flex items-center justify-center gap-1.5 h-12 rounded-full text-[15px] font-bold ${FOCUS_RING}`}>
                 <PenLine className="relative w-4 h-4" aria-hidden />
                 <span className="relative">{t('jackpot.contract.confirm.sign')}</span>
               </button>

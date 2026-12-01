@@ -2733,7 +2733,11 @@
       "savedHint": "Já está na sua coleção.",
       "soundOn": "Ligar o som",
       "soundOff": "Desligar o som",
-      "revealAria": "Você ganhou: {{title}}, {{rarity}}"
+      "revealAria": "Você ganhou: {{title}}, {{rarity}}",
+      "legendTagline": "Ficha lendária: este giro sempre traz um pôster lendário.",
+      "legendHint": "A ficha lendária sempre traz um lendário que você ainda não tem.",
+      "legendComplete": "Você já tem todos os lendários. Guarde a ficha: novos pôsteres chegam à roleta.",
+      "noLegend": "Sem fichas lendárias. Elas vêm do contrato lendário da Cobra, no Mercado Negro."
     },
     "collection": {
       "empty": "Sua coleção está vazia",
@@ -2775,8 +2779,6 @@
       "effectsRule": "Quando sai efeito: holográfico {{holo}}%, negativo {{negative}}%, ultra vermelho {{ultra}}%.",
       "specialSaved_one": "Você também tem {{count}} ficha especial guardada, que não vence.",
       "specialSaved_other": "Você também tem {{count}} fichas especiais guardadas, que não vencem.",
-      "friday13Next": "Usando a Scary Clown no perfil, você ganha 3 fichas especiais em toda sexta-feira 13. A próxima é {{date}}.",
-      "friday13Today": "Hoje é sexta-feira 13: com a Scary Clown no perfil, você ganha 3 fichas especiais.",
       "luckyRule": "A cada {{count}} giros com fichas, a barra da sorte enche e o próximo giro com ficha (comum ou especial) vira um Giro da Sorte: raro 20%, épico 50%, lendário 30%."
     },
     "library": {
@@ -2805,7 +2807,18 @@
       "normalAria_one": "{{count}} ficha",
       "normalAria_other": "{{count}} fichas",
       "specialAria_one": "{{count}} ficha especial",
-      "specialAria_other": "{{count}} fichas especiais"
+      "specialAria_other": "{{count}} fichas especiais",
+      "legend_one": "lendária",
+      "legend_other": "lendárias",
+      "legendAria_one": "{{count}} ficha lendária",
+      "legendAria_other": "{{count}} fichas lendárias",
+      "legendName": "Ficha lendária",
+      "swapTo": {
+        "special_one": "Trocar pela ficha especial ({{count}})",
+        "special_other": "Trocar pelas fichas especiais ({{count}})",
+        "legend_one": "Trocar pela ficha lendária ({{count}})",
+        "legend_other": "Trocar pelas fichas lendárias ({{count}})"
+      }
     },
     "lucky": {
       "title": "Giro da Sorte",
@@ -2951,6 +2964,49 @@
         "sealing": "Shhh… não olhe enquanto eu costuro.",
         "signed": "Negócio fechado. Não conte para o Sapo.",
         "closed": "Balcão fechado, criatura. Até a Cobra tira intervalo."
+      },
+      "legend": {
+        "name": "Contrato lendário",
+        "offer": "{{count}} lendários por um item da Cobra",
+        "offerAria": "Contrato lendário: {{count}} pôsteres lendários por um item da Cobra",
+        "paperTitle": "Contrato lendário",
+        "give_one": "{{count}} lendário",
+        "give_other": "{{count}} lendários",
+        "get": "1 item da Cobra",
+        "prizesTitle": "O que a Cobra entrega",
+        "prizeKit": "Kit da Cobra",
+        "prizeKitHint": "Moldura e banner que você ainda não tem",
+        "prizeChip": "Ficha lendária",
+        "prizeChipHint": "Um giro que sempre dá um lendário",
+        "allKits": "Você já tem todos os kits: vem a ficha lendária.",
+        "finePrint": "Um item por contrato. Outros itens entram no cofre da Cobra com o tempo.",
+        "slotEmpty": "Vaga para um lendário",
+        "pickTitle": "Seus lendários",
+        "pickHint": "Toque em {{count}} lendários para pôr no contrato.",
+        "short": "Este contrato pede {{need}} livres e você tem {{have}}.",
+        "pickEmpty": "Você ainda não tem pôster lendário. Eles saem na roleta e nos contratos de épicos.",
+        "fullToast": "O contrato lendário leva {{count}} pôsteres. Tire um para trocar.",
+        "progressAria": "{{count}} de {{size}} lendários no contrato",
+        "barHint": "por um item da Cobra",
+        "confirmBody": "Você entrega {{give}} e recebe um item da Cobra: um kit que ainda não tem ou uma ficha lendária.",
+        "ribbon": "Contrato lendário",
+        "chipTitle": "Ficha lendária",
+        "chipLead": "Dois lendários na mesa. A Cobra pagou com uma ficha das dela.",
+        "chipBody": "Vale um giro na roleta que sempre traz um pôster lendário que você ainda não tem.",
+        "chipCount_one": "Você tem {{count}} ficha lendária.",
+        "chipCount_other": "Você tem {{count}} fichas lendárias.",
+        "spinNow": "Girar com ela",
+        "cobra": {
+          "idle": "Dois lendários na mesa e eu abro o cofre. Coisa fina, criatura.",
+          "short": "Lendário não dá em árvore. Volte quando tiver dois.",
+          "partial_one": "Falta 1. O cofre não abre pela metade.",
+          "partial_other": "Faltam {{count}}. O cofre não abre pela metade.",
+          "full": "Dois lendários. Assine e eu mostro o que guardo no cofre.",
+          "sealing": "Shhh… a tranca do cofre é velha.",
+          "kit": "Um kit dos meus. Use com classe.",
+          "chip": "Uma ficha das minhas. A roleta não discute com ela."
+        },
+        "rule": "Contrato lendário, também no Mercado Negro: {{count}} pôsteres lendários viram um item da Cobra: um kit que você ainda não tem ou uma ficha lendária, que sempre dá um lendário."
       }
     },
     "kits": {
@@ -2968,8 +3024,9 @@
       "chanceHint": "E {{pct}}% de chance de a Cobra deixar um kit (moldura e banner) junto.",
       "shelfTitle": "Kits da Cobra",
       "count": "{{owned}} de {{total}}",
-      "shelfHint": "Moldura e banner de uma obra. Só saem com a ficha especial, em {{pct}}% dos giros, junto com o pôster.",
-      "lockedChip": "Ficha especial"
+      "shelfHint": "Moldura e banner de uma obra. Vêm do contrato lendário da Cobra, no Mercado Negro: dois pôsteres lendários por um item.",
+      "lockedChip": "Contrato lendário",
+      "revealLeadContract": "Dois lendários na mesa. A Cobra abriu o cofre e tirou um kit."
     }
   },
   "invite": {

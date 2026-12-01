@@ -2054,3 +2054,620 @@
     animation: none !important;
   }
 }
+
+/* ======================================================================
+   A ficha lendária e o contrato lendário da Cobra (01/12/2026)
+   Pedido do Bruno: "contrato de dois pôsteres lendários pode dar um dos kits,
+   uma ficha lendária (que deve ocupar o mesmo lugar da ficha especial, porém
+   é amarela e tem 100% de chance de dar um poster lendário".
+   A ficha é amarelo-ouro com encaixes marfim e uma coroa no miolo. No
+   porta-fichas ela fica no compartimento da direita; quem tem também a
+   especial troca a da frente pela fichinha pendurada no canto.
+   ====================================================================== */
+
+.pj-chip--legend {
+  --body: #f2b705;
+  --ins: #fff8dc;
+  --inlay: #6b3f00;
+  --ring: #fff2a8;
+}
+.pj-chip-ghost--legend {
+  border-color: rgba(255, 214, 64, 0.7);
+}
+.pj-rack-right {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+/* A outra ficha, atrás: um toque traz para a frente. O alvo de toque é maior
+   que a etiqueta (o ::after), sem cobrir o número do compartimento. */
+.pj-rack-swap {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 0;
+  height: 26px;
+  padding: 0 6px 0 4px;
+  background: #120d22;
+  box-shadow: inset 0 0 0 2px rgba(243, 234, 211, 0.55), 3px 3px 0 rgba(0, 0, 0, 0.45);
+  color: #f3ead3;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  line-height: 1;
+}
+.pj-rack-swap::after {
+  content: '';
+  position: absolute;
+  inset: -9px -8px -9px -10px;
+}
+.pj-rack-swap:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.pj-rack-swap-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- A oferta: uma faixa só dela embaixo dos três degraus ---------------- */
+.pj-legend-offer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 12px;
+  text-align: left;
+  background: #241c08;
+  box-shadow: inset 0 0 0 2px #8a6a14;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pj-legend-offer:not(:disabled):hover {
+  background: #2e2409;
+  box-shadow: inset 0 0 0 2px #c9a24a;
+}
+.pj-legend-offer.is-on,
+.pj-legend-offer.is-on:hover {
+  background: #3b2d07;
+  box-shadow: inset 0 0 0 2px #ffd640, inset 0 -4px 0 rgba(0, 0, 0, 0.3), inset 0 4px 0 rgba(255, 244, 190, 0.1);
+}
+.pj-legend-offer:disabled {
+  cursor: default;
+}
+.pj-legend-offer-gems {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #e9d08a;
+}
+.pj-legend-offer-gems .pj-gem {
+  width: 17px;
+  height: 17px;
+}
+.pj-legend-offer-cobra {
+  width: 28px;
+  height: 28px;
+  margin-left: 2px;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px #3ddc97;
+}
+.pj-legend-offer-name {
+  display: block;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #fff4d6;
+}
+.pj-legend-offer-sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: #d9cfa6;
+}
+
+/* --- O contrato lendário: duas vagas, o cofre e o que a Cobra entrega ---- */
+.pj-legend-deal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.pj-legend-slots {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pj-legend-slots > li {
+  width: 78px;
+}
+.pj-legend-slot {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 2px dashed rgba(70, 48, 18, 0.5);
+  background: rgba(70, 48, 18, 0.07);
+}
+.pj-legend-slot.is-filled {
+  display: block;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  box-shadow: 0 0 0 2px #2b2113, 4px 4px 0 rgba(43, 33, 19, 0.35);
+}
+.pj-legend-arrow {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ink-2);
+}
+.pj-legend-vault {
+  flex: none;
+  width: 78px;
+}
+/* A porta do cofre: verde da Cobra, friso de ouro velho, em faixas duras. */
+.pj-legend-vault-door {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  background: linear-gradient(180deg, #145036 0 34%, #0f3d2a 34% 68%, #0a2b1e 68% 100%);
+  box-shadow: inset 0 0 0 2px #e9d08a, inset 0 0 0 4px #082117, inset 0 0 0 6px #1d6b4a, 4px 4px 0 rgba(43, 33, 19, 0.35);
+}
+.pj-legend-vault-q {
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffe8a3;
+  text-shadow: 2px 2px 0 #06140f;
+}
+.pj-legend-prizes {
+  position: relative;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(60, 40, 15, 0.3);
+}
+.pj-legend-prizes-title {
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 14px;
+  line-height: 1.1;
+  color: var(--ink-2);
+}
+.pj-legend-prizes ul {
+  display: grid;
+  gap: 6px;
+  margin: 7px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pj-legend-prize {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 6px 8px;
+  background: rgba(255, 250, 235, 0.6);
+  box-shadow: inset 0 0 0 2px rgba(90, 74, 44, 0.32);
+}
+.pj-legend-prize-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.pj-legend-prize-name {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.pj-legend-prize-hint {
+  display: block;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.pj-legend-prize-pct {
+  flex: none;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- O que saiu do cofre ------------------------------------------------- */
+.pj-legend-reveal {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 26px 16px 24px;
+  background: linear-gradient(180deg, #0d3024 0 90px, #0a2420 90px 210px, #08171c 210px 360px, #100a26 360px);
+  box-shadow: inset 0 0 0 2px #c9a24a;
+}
+.pj-legend-chip-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 156px;
+  height: 156px;
+}
+/* Os raios atrás da ficha: faixas duras que giram devagar. */
+.pj-legend-chip-rays {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 214, 64, 0.36) 0 10deg, transparent 10deg 30deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 34%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 34%, transparent 100%);
+  animation: pj-legend-rays 16s linear infinite;
+}
+@keyframes pj-legend-rays {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pj-legend-chip-rays {
+    animation: none;
+  }
+}
+
+/* ======================================================================
+   O traço de pixel no Poster Jackpot (01/12/2026)
+   Pedido do Bruno: "Revise o design do modal jackpot também, principalmente
+   na parte do mercado negro para seguirmos a estética habbo."
+   A gaveta nasceu (31/10) como um cassino art déco: letra de letreiro
+   (Cinzel), ouro em degradê, cantos redondos, luz borrada. Como no Pôster
+   Poker (30/11), a estrutura fica e o traço passa a ser o do resto do
+   CineOracle em pixel:
+   - a gaveta usa a pele de pixel (OracleSheet skin="pixel") e as abas são
+     botões de pixel (px-btn);
+   - os títulos usam a letra de pixel do site; o ouro é em faixas duras, com
+     sombra cheia e deslocada;
+   - o Mercado Negro inteiro: a toca em faixas chapadas (sem fumaça borrada),
+     canto em degrau, o balão da Cobra quadrado, os degraus como botões de
+     pixel, o contrato num papel com sombra cheia, a barra de assinar e o
+     botão com o relevo de pixel;
+   - na roleta: o porta-fichas, a janela da fita e os botões dourados de
+     canto vivo. O arco do palco e as lâmpadas ficam (são o letreiro da
+     máquina).
+   Tudo preso a .pj-sheet (o miolo da gaveta e o da confirmação do contrato):
+   a porta do Hub, o balão da home e os stories, que usam as mesmas classes
+   fora da gaveta, não mudam. (Não se usa aqui a classe da pele das gavetas:
+   ela é de styles/pixelSheet.css, e o check:css avisa de nome repetido.)
+   ====================================================================== */
+
+.pj-sheet {
+  --pj-px: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* o canto em degrau de 4 px */
+  --pj-steps: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 4px,
+    100% 4px,
+    100% calc(100% - 4px),
+    calc(100% - 4px) calc(100% - 4px),
+    calc(100% - 4px) 100%,
+    4px 100%,
+    4px calc(100% - 4px),
+    0 calc(100% - 4px),
+    0 4px,
+    4px 4px
+  );
+}
+.pj-sheet .pj-display,
+.pj-sheet .pj-rack-num,
+.pj-sheet .pj-contract-tier-name,
+.pj-sheet .pj-contract-ribbon,
+.pj-sheet .pj-lucky-ribbon {
+  font-family: var(--pj-px);
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-ligatures: none;
+}
+/* O ouro em quatro faixas e a sombra cheia, deslocada. */
+.pj-sheet .pj-gold-text {
+  background: linear-gradient(180deg, #fff6d6 0 30%, #ffd866 30% 58%, #e3a52f 58% 82%, #a86a14 82% 100%);
+  background-size: auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: none;
+  filter: drop-shadow(2px 2px 0 #2a1304);
+}
+
+/* --- Os botões dourados (assinar, usar, equipar): o relevo de pixel ------ */
+.pj-sheet .pj-spin:not(.pj-spin-round) {
+  border-radius: 0;
+  background: #f4c454;
+  box-shadow: inset 0 3px 0 #fff1bf, inset 0 -5px 0 #b8841f;
+  clip-path: var(--pj-steps);
+  font-family: var(--pj-px);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.pj-sheet .pj-spin:not(.pj-spin-round)::after {
+  display: none;
+}
+.pj-sheet .pj-spin:not(.pj-spin-round):not(:disabled):active {
+  box-shadow: inset 0 4px 0 #b8841f;
+}
+
+/* --- O porta-fichas e a janela da fita ----------------------------------- */
+/* (sem corte de canto: a fichinha de trocar fica pendurada para fora) */
+.pj-sheet .pj-rack {
+  border: 0;
+  border-radius: 0;
+  background: #0f1547;
+  box-shadow: inset 0 0 0 2px #f4c454, inset 0 0 0 4px #0b0f36, 4px 4px 0 rgba(0, 0, 0, 0.45);
+}
+.pj-sheet .pj-rack-slot {
+  border-radius: 0;
+}
+.pj-sheet .pj-rack-slot.is-on,
+.pj-sheet .pj-rack-slot.is-on:hover {
+  background: #1b2370;
+  box-shadow: inset 0 0 0 2px #f4c454;
+}
+.pj-sheet .pj-rack-slot--legend.is-on,
+.pj-sheet .pj-rack-slot--legend.is-on:hover {
+  background: #3b2d07;
+  box-shadow: inset 0 0 0 2px #ffd640;
+}
+.pj-sheet .pj-rack-well {
+  border-radius: 0;
+  background: #060a26;
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.6);
+}
+.pj-sheet .pj-rack-divider {
+  border-radius: 0;
+  background: repeating-linear-gradient(180deg, rgba(244, 196, 84, 0.7) 0 4px, transparent 4px 8px);
+}
+.pj-sheet .pj-rack-slot.is-on .pj-rack-num,
+.pj-sheet .pj-rack-slot.is-on .pj-rack-label {
+  text-shadow: none;
+}
+.pj-sheet .pj-reel-window {
+  border-radius: 0;
+}
+/* a barra da sorte: caixa e casas de canto vivo */
+.pj-sheet .pj-meter {
+  border-radius: 0;
+}
+.pj-sheet .pj-cell {
+  border-radius: 0;
+}
+.pj-sheet .pj-meter-cta {
+  border-radius: 0;
+  font-family: var(--pj-px);
+}
+.pj-sheet .pj-reel-card {
+  border-radius: 3px;
+}
+
+/* --- O Mercado Negro ------------------------------------------------------ */
+/* A caixa de pixel: duas camadas com o canto em degrau (o fio por fora e a
+   face por dentro), como o px-btn. O corte fica nas camadas e não na caixa,
+   para o fio acompanhar o degrau e o anel de foco não ser cortado. */
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer) {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::before,
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  clip-path: var(--pj-steps);
+}
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--pjb-edge);
+}
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::after {
+  inset: 2px;
+  z-index: -1;
+  background: var(--pjb-face);
+  box-shadow: var(--pjb-relief, none);
+}
+.pj-sheet .pj-contract-den {
+  --pjb-edge: #c9a24a;
+  --pjb-face: linear-gradient(180deg, #0f3327 0 84px, #0c2a23 84px 190px, #0a2020 190px 330px, #08161d 330px 520px, #0a0d24 520px);
+  padding: 16px 14px;
+}
+/* a fumaça borrada sai: a toca é de cor chapada */
+.pj-sheet .pj-contract-smoke {
+  display: none;
+}
+.pj-sheet .pj-contract-card {
+  border-radius: 0;
+  box-shadow: 0 0 0 2px #e9d08a, 5px 5px 0 rgba(0, 0, 0, 0.5);
+}
+.pj-sheet .pj-contract-title {
+  font-size: 21px;
+  font-weight: 700;
+}
+.pj-sheet .pj-contract-bubble {
+  border-radius: 0;
+  background: #0f3a2b;
+  box-shadow: inset 0 0 0 2px #3ddc97, 4px 4px 0 rgba(0, 0, 0, 0.45);
+}
+/* o rabicho: dois degraus de pixel apontando para a carta */
+.pj-sheet .pj-contract-bubble::before {
+  left: -6px;
+  top: 14px;
+  width: 6px;
+  height: 10px;
+  border: 0;
+  border-radius: 0;
+  background: #3ddc97;
+  transform: none;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+/* os degraus: botões de pixel (borda de ouro velho; aceso, ouro novo) */
+.pj-sheet .pj-contract-tier {
+  --pjb-edge: #6f6442;
+  --pjb-face: #0b1c1c;
+  --pjb-relief: inset 0 -4px 0 rgba(0, 0, 0, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.06);
+}
+.pj-sheet .pj-contract-tier:not(:disabled):hover {
+  --pjb-edge: #c9a24a;
+  background: none;
+  box-shadow: none;
+}
+.pj-sheet .pj-contract-tier.is-on,
+.pj-sheet .pj-contract-tier.is-on:hover {
+  --pjb-edge: #f4c454;
+  --pjb-face: #1b2370;
+  background: none;
+  box-shadow: none;
+}
+.pj-sheet .pj-contract-tier-name {
+  font-size: 15px;
+}
+.pj-sheet .pj-legend-offer {
+  --pjb-edge: #8a6a14;
+  --pjb-face: #241c08;
+  --pjb-relief: inset 0 -4px 0 rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 244, 190, 0.07);
+}
+.pj-sheet .pj-legend-offer:not(:disabled):hover {
+  --pjb-edge: #c9a24a;
+  background: none;
+  box-shadow: none;
+}
+.pj-sheet .pj-legend-offer.is-on,
+.pj-sheet .pj-legend-offer.is-on:hover {
+  --pjb-edge: #ffd640;
+  --pjb-face: #3b2d07;
+  background: none;
+  box-shadow: none;
+}
+
+/* o contrato: papel chapado com reticulado, fio de tinta, sombra cheia */
+.pj-sheet .pj-contract-paper {
+  border-radius: 0;
+  background:
+    repeating-conic-gradient(rgba(120, 84, 30, 0.07) 0 25%, transparent 0 50%) 0 0 / 4px 4px,
+    linear-gradient(180deg, #f1e6c8 0 40%, #e8d8b0 40% 78%, #dfcc9d 78% 100%);
+  box-shadow: 0 0 0 2px #2b2113, 6px 6px 0 rgba(0, 0, 0, 0.5);
+}
+.pj-sheet .pj-contract-paper::before {
+  inset: 5px;
+  border: 2px solid rgba(60, 40, 15, 0.3);
+  border-radius: 0;
+}
+.pj-sheet .pj-contract-paper-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.pj-sheet .pj-contract-slot-fill,
+.pj-sheet .pj-contract-slot-empty,
+.pj-sheet .pj-contract-mystery,
+.pj-sheet .pj-contract-cell {
+  border-radius: 0;
+}
+.pj-sheet .pj-contract-slot-empty {
+  border-width: 2px;
+}
+.pj-sheet .pj-contract-flag {
+  border-radius: 0;
+}
+
+/* a barra de assinar */
+.pj-sheet .pj-contract-bar {
+  border-radius: 0;
+  background: #0b0f36;
+  box-shadow: inset 0 0 0 2px #c9a24a, 4px 4px 0 rgba(0, 0, 0, 0.5);
+}
+.pj-sheet .pj-contract-closed {
+  border-radius: 0;
+  background: #06120f;
+  box-shadow: inset 0 0 0 2px rgba(233, 208, 138, 0.35);
+}
+.pj-sheet .pj-contract-ribbon,
+.pj-sheet .pj-lucky-ribbon {
+  border-radius: 0;
+  clip-path: var(--pj-steps);
+}
+.pj-sheet .pj-contract-ribbon {
+  background: #145036;
+  box-shadow: inset 0 0 0 2px #e9d08a;
+}
+
+/* as abas da gaveta: cinco botões de pixel que cabem em 360 px.
+   (".pj-tabs > .pj-tab", com duas classes, para valer sobre o px-btn seja qual
+   for a ordem em que os dois arquivos entram na página.) */
+.pj-tabs {
+  display: flex;
+  gap: 3px;
+}
+.pj-tabs > .pj-tab {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 2px 2px;
+  /* "Contrato" é o rótulo mais largo: a letra acompanha a largura da tela */
+  font-size: clamp(10.5px, 3.4vw, 14px);
+}
+.pj-tab-badge {
+  position: absolute;
+  top: -7px;
+  right: -3px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  background: #fde68a;
+  box-shadow: 0 0 0 2px #120d22;
+  color: #221b36;
+  font-size: 12px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 640px) {
+  .pj-tabs {
+    gap: 6px;
+  }
+  .pj-tabs > .pj-tab {
+    padding: 0 10px 2px;
+    font-size: 16px;
+  }
+}
+
+/* Os botões secundários da gaveta (Voltar, Limpar, Escolher por mim, o
+   convite) eram pílulas: ficam de canto vivo, só dentro desta gaveta. As fotos e
+   as fichas redondas não são botões e não entram; o domo de girar e o botão
+   do som continuam redondos (são peças da máquina). */
+.pj-sheet :is(button, a).rounded-full:not(.pj-spin-round, .pj-sound) {
+  border-radius: 0;
+}
+.pj-sheet .pj-contract-pick,
+.pj-sheet .pj-contract-pick .rounded-lg {
+  border-radius: 0;
+}
