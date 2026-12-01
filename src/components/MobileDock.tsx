@@ -115,6 +115,7 @@ const MobileDock: React.FC<MobileDockProps> = ({ onMovieSelect, movieOpen = fals
         {!hidden && (
           <motion.nav
             key="mobile-dock"
+            data-guide-floor=""
             aria-label={t('nav.mobileLabel')}
             initial={{ y: 96, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
@@ -199,6 +200,7 @@ const MobileDock: React.FC<MobileDockProps> = ({ onMovieSelect, movieOpen = fals
                   layoutId={DOCK_SEARCH_LAYOUT_ID}
                   transition={{ type: 'spring', stiffness: 420, damping: 38 }}
                   onClick={() => setSearchOpen(true)}
+                  data-guide="lupa"
                   aria-label={t('mobileSearch.open')}
                   aria-haspopup="dialog"
                   className={`co-glass pointer-events-auto relative shrink-0 w-16 h-16 ${FOCUS_RING}`}

@@ -8,32 +8,38 @@ import '../../styles/ratingSheet.css';
 // 30/11/2026: botões no traço de pixel (pedido do Bruno: "'Adicionar a
 // biblioteca' e seu interior"; o interior é a gaveta da nota,
 // components/RatingSliderSheet.tsx).
+// 01/12/2026: "Na Biblioteca" abre a gaveta da nota (trocar a nota, mandar
+// para a Watchlist ou tirar da Biblioteca). Antes, tocar nele pedia para
+// excluir o título (achado do estudo do Guia dos Oráculos).
 
 interface TitleFooterProps {
   isInLibrary: boolean;
   onAdd: () => void;
-  onRemove: () => void;
+  onEdit: () => void;
   onReviews: () => void;
 }
 
-const TitleFooter: React.FC<TitleFooterProps> = ({ isInLibrary, onAdd, onRemove, onReviews }) => {
-  const { t } = useTranslation();
+const TitleFooter: React.FC<TitleFooterProps> = ({ isInLibrary, onAdd, onEdit, onReviews }) => {
+  const { t, i18n } = useTranslation();
+  const isPt = i18n.language.startsWith('pt');
+  const editHint = isPt ? 'Trocar a nota ou tirar da Biblioteca' : 'Change the rating or remove from Library';
 
   return (
     <div
+      data-guide-floor=""
       className="shrink-0 flex gap-2.5 px-5 sm:px-8 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/[0.07]"
       style={{ background: 'rgba(18,13,34,0.97)' }}
     >
       {!isInLibrary ? (
-        <button onClick={onAdd} className="px-btn px-btn--primary flex-1" style={{ minHeight: 48 }}>
+        <button onClick={onAdd} data-guide="adicionar" className="px-btn px-btn--primary flex-1" style={{ minHeight: 48 }}>
           <Plus aria-hidden />
           {t('library.addToLibrary')}
         </button>
       ) : (
         <button
-          onClick={onRemove}
-          aria-label={`${t('movies.inLibrary')} — ${t('movieModal.tapToRemove')}`}
-          title={t('movieModal.tapToRemove')}
+          onClick={onEdit}
+          aria-label={`${t('movies.inLibrary')} — ${editHint}`}
+          title={editHint}
           className="px-btn rs-in-library flex-1"
           style={{ minHeight: 48 }}
         >

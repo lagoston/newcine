@@ -12,6 +12,7 @@ import { LayerScope, useLayerEntry, zFromClass } from '../overlays';
 import RecommendModal from './RecommendModal';
 import ReviewsModal from './ReviewsModal';
 import QuickAddMenu from './QuickAddMenu';
+import RatingSliderSheet from './RatingSliderSheet';
 import ConfirmationModal from './ConfirmationModal';
 import PersonPageSheet, { type PersonSeed } from './PersonPageSheet';
 import OracleDnaSheet from './oracleDna/OracleDnaSheet';
@@ -107,7 +108,7 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   onReplaceMovie
 }) => {
   const { session } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const userId = session?.user?.id ?? null;
   const loggedIn = !!session?.user;
   const mediaType = mediaTypeOf(movie);
@@ -133,6 +134,8 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   const [showReviewsModal, setShowReviewsModal] = useState(false);
   const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = useState(false);
+  // 01/12/2026: a gaveta de "Na Biblioteca" (trocar a nota, Watchlist, tirar)
+  const [showEditRating, setShowEditRating] = useState(false);
   const [showTrailerModal, setShowTrailerModal] = useState(false);
   const titleId = useId();
   const seasonsTitleId = useId();
@@ -155,6 +158,7 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   // commits da abertura (80 renders de componente → 14 na prévia).
   const recommendMounted = useOpenedOnce(showRecommendModal);
   const quickAddMounted = useOpenedOnce(showQuickAdd);
+  const editRatingMounted = useOpenedOnce(showEditRating);
   const deleteConfirmMounted = useOpenedOnce(showDeleteConfirmation);
   const dnaMounted = useOpenedOnce(showDna);
   const personMounted = useOpenedOnce(!!personSheet);
@@ -183,7 +187,7 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   // trailer e as temporadas são camadas próprias (fecham antes); a ordem fica
   // aqui também, por garantia. Com um modal filho aberto (resenhas, nota,
   // indicar, confirmação, pessoa, DNA, outro filme), a camada de cima é ele.
-  const childModalOpen = showReviewsModal || showQuickAdd || showDeleteConfirmation || showRecommendModal || !!nestedMovie || !!personSheet || showDna;
+  const childModalOpen = showReviewsModal || showQuickAdd || showEditRating || showDeleteConfirmation || showRecommendModal || !!nestedMovie || !!personSheet || showDna;
   const layer = useLayerEntry(
     isOpen,
     () => {
@@ -234,7 +238,12 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   const openDna = useCallback(() => setShowDna(true), []);
   const openReviews = useCallback(() => setShowReviewsModal(true), []);
   const openQuickAdd = useCallback(() => setShowQuickAdd(true), []);
-  const openDeleteConfirmation = useCallback(() => setShowDeleteConfirmation(true), []);
+  const openEditRating = useCallback(() => setShowEditRating(true), []);
+  // "Tirar da Biblioteca" na gaveta: ela fecha e a confirmação de sempre abre
+  const openDeleteFromEdit = useCallback(() => {
+    setShowEditRating(false);
+    setShowDeleteConfirmation(true);
+  }, []);
   const openPerson = useCallback((person: PersonSeed) => setPersonSheet(person), []);
   const closeSeasons = useCallback(() => setShowSeasonsModal(false), []);
   const { ensureSeasons } = episodes;
@@ -278,7 +287,7 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   // empilhamento desse container e a navbar passava por cima dele.
   return createPortal(
     <LayerScope layer={layer}>
-    <div {...layer.rootProps} className={`fixed inset-0 ${zIndexClass}`} style={layer.style} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div {...layer.rootProps} data-guide="titulo" className={`fixed inset-0 ${zIndexClass}`} style={layer.style} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -392,7 +401,7 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
 
           {/* ---------- Rodapé fixo ---------- */}
           {session?.user && (
-            <TitleFooter isInLibrary={isInLibrary} onAdd={openQuickAdd} onRemove={openDeleteConfirmation} onReviews={openReviews} />
+            <TitleFooter isInLibrary={isInLibrary} onAdd={openQuickAdd} onEdit={openEditRating} onReviews={openReviews} />
           )}
         </motion.div>
       </div>
@@ -414,6 +423,19 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
         isOpen={showQuickAdd}
         onClose={() => setShowQuickAdd(false)}
         onAdd={relation.add}
+      />
+      )}
+
+      {editRatingMounted && (
+      <RatingSliderSheet
+        movieTitle={movie.title}
+        isOpen={showEditRating}
+        onClose={() => setShowEditRating(false)}
+        onConfirmRating={(rating) => relation.rate(rating)}
+        initialRating={userRating ?? undefined}
+        onAddToWatchlist={userRating !== null ? () => relation.rate(null) : undefined}
+        watchlistLabel={{ pt: 'Mover para Watchlist', en: 'Move to Watchlist' }}
+        extraAction={{ label: i18n.language.startsWith('pt') ? 'Tirar da Biblioteca' : 'Remove from Library', onClick: openDeleteFromEdit }}
       />
       )}
 

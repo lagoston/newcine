@@ -190,6 +190,7 @@ export default function AddMovies() {
           </Link>
           <button
             onClick={() => setShowImportModal(true)}
+            data-guide="importar"
             className={`inline-flex items-center gap-2 h-11 px-4 rounded-xl border border-white/15 hover:border-white/35 hover:bg-white/5 text-sm font-medium transition ${FOCUS_RING}`}
             style={{ color: PAPER }}
           >

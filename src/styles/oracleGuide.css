@@ -1,0 +1,156 @@
+/* ==========================================================================
+   O Guia dos Oráculos (01/12/2026): o mentor em pixel em pé acima da barra de
+   baixo, com o balão de papel crescendo para a direita, e o anel no que a dica
+   aponta. Prefixo og- (src/components/guide/OracleGuide.tsx).
+   ========================================================================== */
+
+.og-guide {
+  position: fixed;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+}
+
+/* o mentor, 21 × 23, ampliado 3 vezes sem borrar */
+.og-mascot {
+  width: 63px;
+  height: 69px;
+  flex: none;
+  image-rendering: pixelated;
+  transform: translateY(40px);
+  opacity: 0;
+  transition: transform 0.32s cubic-bezier(0.2, 1.4, 0.4, 1), opacity 0.18s;
+}
+.og-guide.is-on .og-mascot {
+  transform: none;
+  opacity: 1;
+}
+
+/* o balão: papel creme, borda de pixel, o rabicho apontando o mentor */
+.og-bubble {
+  position: relative;
+  width: min(300px, calc(100vw - 24px - 63px - 8px));
+  margin-bottom: 6px;
+  padding: 10px 12px 8px;
+  background: #f3ead3;
+  color: #2b1a4a;
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px #2b1a4a, 4px 4px 0 2px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: auto;
+}
+.og-guide.is-on .og-bubble {
+  opacity: 1;
+  transform: none;
+}
+.og-bubble::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  bottom: 18px;
+  border: 5px solid transparent;
+  border-right-color: #2b1a4a;
+}
+.og-guide:not(.is-on) .og-bubble {
+  pointer-events: none;
+}
+
+.og-who {
+  margin: 0 0 3px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Pixelify Sans', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1.1;
+}
+.og-who i {
+  width: 10px;
+  height: 10px;
+  background: var(--og-c, #7bc25a);
+  box-shadow: 0 0 0 2px #2b1a4a;
+}
+.og-say {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+.og-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.og-row button {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 3px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.og-b1 {
+  background: #2b1a4a;
+  color: #f3ead3;
+}
+.og-b2 {
+  background: transparent;
+  color: #2b1a4a;
+  box-shadow: inset 0 0 0 2px #2b1a4a;
+}
+.og-b3 {
+  margin-left: auto;
+  padding: 6px 2px !important;
+  background: none;
+  color: #6b5a86;
+  text-decoration: underline;
+  font-weight: 500 !important;
+}
+.og-row button:focus-visible {
+  outline: 2px solid var(--og-c, #7bc25a);
+  outline-offset: 2px;
+}
+
+/* o anel no alvo da dica */
+.og-ring {
+  position: fixed;
+  pointer-events: none;
+  border: 3px solid var(--og-c, #fff);
+  border-radius: 14px;
+  box-shadow: 0 0 0 3px rgba(14, 10, 28, 0.75), 0 0 18px var(--og-c, #fff);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.og-ring.is-on {
+  opacity: 1;
+}
+.og-ring.is-on.is-pulse {
+  animation: og-pulse 1.1s ease-in-out infinite;
+}
+@keyframes og-pulse {
+  50% {
+    transform: scale(1.04);
+    opacity: 0.7;
+  }
+}
+
+/* menos movimento: aparece e some sem andar */
+.og-guide.is-calm .og-mascot,
+.og-guide.is-calm .og-bubble,
+.og-ring {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-mascot,
+  .og-bubble,
+  .og-ring {
+    transition: none !important;
+    animation: none !important;
+  }
+}

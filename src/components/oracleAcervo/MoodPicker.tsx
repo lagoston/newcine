@@ -264,7 +264,8 @@ const MoodPicker: React.FC<MoodPickerProps> = ({ order, active, off, onSelect, m
 
   return (
     <div ref={wrapRef}>
-      <div className="flex flex-col gap-1.5 sm:gap-2 lg:flex-row lg:items-center">
+      {/* data-guide: o alvo da dica "as letras" do Guia dos Oráculos (01/12/2026) */}
+      <div data-guide="letras" className="flex flex-col gap-1.5 sm:gap-2 lg:flex-row lg:items-center">
         <div className="flex gap-1.5 sm:gap-2">{slots.slice(0, 5)}</div>
         <div className="flex items-center gap-1.5 sm:gap-2 lg:flex-1">
           {slots.slice(5)}

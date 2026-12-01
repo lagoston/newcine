@@ -1,5 +1,5 @@
 import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { BookmarkPlus, Loader2, Sparkles, Star, X } from 'lucide-react';
+import { BookmarkPlus, Loader2, Sparkles, Star, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PIXEL, ratingBarColor, ratingTone } from '../lib/oracleTheme';
@@ -30,6 +30,17 @@ import '../styles/ratingSheet.css';
 //   • a gaveta sobe ao abrir, na casca de pixel das outras gavetas.
 // O teclado e o leitor de tela usam um campo de verdade (type="range"),
 // escondido dentro da régua: setas mudam a nota, como antes.
+//
+// 01/12/2026: a gaveta de um título novo abre SEM nota marcada. Antes abria
+// em 5, com "Confirmar nota 5" em destaque: o novato que só queria guardar o
+// título se sentia empurrado a dar 5 (achado do estudo do Guia dos Oráculos,
+// claude/guia-dos-oraculos.md; o Bruno pediu "Não quero pressionar usuários a
+// adicionarem filmes que talvez não tenham certeza da nota" e aprovou o
+// conserto: "Faça todos os ajustes recomendados"). Agora o mostrador diz "?",
+// a régua fica apagada e "Confirmar" só acende depois do primeiro toque na
+// régua (ou de uma seta do teclado). Quem já tem nota (trocar a nota) abre
+// nela, como antes. `extraAction`: um botão a mais no pé (o "Tirar da
+// Biblioteca" do menu do título).
 
 interface RatingSliderSheetProps {
   movieTitle: string;
@@ -42,9 +53,11 @@ interface RatingSliderSheetProps {
       usado pra telas onde o filme já ESTÁ na watchlist (não faz sentido
       "adicionar à watchlist" de novo). */
   onAddToWatchlist?: () => Promise<void>;
-  /** Nota inicial do slider — 5 por padrão (novo filme), ou a nota atual
-      do filme quando o usuário está reavaliando algo já pontuado. */
+  /** A nota atual do título, quando a pessoa está trocando a nota. Sem ela
+      (título novo), a gaveta abre sem nota marcada (01/12/2026; antes, 5). */
   initialRating?: number;
+  /** Um botão a mais no pé da gaveta (ex.: "Tirar da Biblioteca"). */
+  extraAction?: { label: string; onClick: () => void };
   /** Texto do botão de watchlist, pra cada contexto poder ajustar a
       palavra ("Adicionar" vs "Mover para" Watchlist, por exemplo). */
   watchlistLabel?: { pt: string; en: string };
@@ -56,7 +69,8 @@ export const RATING_LABELS: Record<number, { pt: string; en: string }> = {
   8: { pt: 'Ótimo', en: 'Great' },
   7: { pt: 'Bom', en: 'Good' },
   6: { pt: 'Razoável', en: 'Decent' },
-  5: { pt: 'Mediano', en: 'Mediocre' },
+  // 01/12/2026: "Mediocre" soava como ofensa; "Average" é o "Mediano" do português
+  5: { pt: 'Mediano', en: 'Average' },
   4: { pt: 'Fraco', en: 'Weak' },
   3: { pt: 'Ruim', en: 'Bad' },
   2: { pt: 'Péssimo', en: 'Awful' },
@@ -72,8 +86,9 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
   onClose,
   onConfirmRating,
   onAddToWatchlist,
-  initialRating = 5,
-  watchlistLabel
+  initialRating,
+  watchlistLabel,
+  extraAction
 }) => {
   const { i18n } = useTranslation();
   const isPt = i18n.language.startsWith('pt');
@@ -81,13 +96,14 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
 
   // A nota (inteira, de 0 a 10): o que o mostrador mostra e o que é gravado.
   // Muda na hora em que o pino cruza cada nota.
-  const [rating, setRating] = useState(initialRating);
+  // null = ainda sem nota (título novo, antes do primeiro toque na régua)
+  const [rating, setRating] = useState<number | null>(initialRating ?? null);
   // O dedo está arrastando (o pino anda sem transição, colado no dedo).
   const [dragging, setDragging] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   // Onde o pino está, de 0 a 1. Fica fora do estado do React de propósito:
   // é escrito direto no elemento a cada movimento do dedo.
-  const pos = useRef(initialRating / 10);
+  const pos = useRef((initialRating ?? 5) / 10);
   const place = useCallback((p: number) => {
     pos.current = p;
     trackRef.current?.style.setProperty('--p', String(p));
@@ -143,7 +159,7 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
   };
 
   const handleConfirmRating = async () => {
-    if (loading !== null) return;
+    if (loading !== null || rating === null) return;
     setLoading('rate');
     try {
       await onConfirmRating(rating);
@@ -171,7 +187,9 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
   };
 
   const labelOf = (value: number) => (RATING_LABELS[value] ? (isPt ? RATING_LABELS[value].pt : RATING_LABELS[value].en) : '');
-  const label = labelOf(rating);
+  const unset = rating === null;
+  const shown = rating ?? 5;
+  const label = unset ? (isPt ? 'Qual é a sua nota?' : "What's your rating?") : labelOf(shown);
   const top = rating === 10;
 
   const watchlistText = watchlistLabel
@@ -200,9 +218,9 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
               <div className="px-perf my-4" aria-hidden />
 
               {/* O mostrador: a nota e o nome dela, trocando enquanto o pino anda. */}
-              <div className="rs-readout" style={{ '--rs-ink': top ? '#ff71ce' : ratingTone(rating).color } as React.CSSProperties}>
+              <div className="rs-readout" style={{ '--rs-ink': top ? '#ff71ce' : unset ? '#A99DC4' : ratingTone(shown).color } as React.CSSProperties}>
                 <span className={`rs-digits ${top ? 'is-top' : ''}`} style={PIXEL} aria-hidden>
-                  {rating}
+                  {unset ? '?' : rating}
                 </span>
                 <span className="rs-word" style={PIXEL} aria-hidden>
                   {top && <Sparkles className="inline w-4 h-4 mr-1.5 -mt-1 text-pink-300" aria-hidden />}
@@ -213,14 +231,14 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
 
               {/* A régua de arrastar. */}
               <div
-                className={`rs-rail mt-4 ${dragging ? 'is-drag' : ''} ${busy ? 'is-off' : ''}`}
+                className={`rs-rail mt-4 ${dragging ? 'is-drag' : ''} ${busy ? 'is-off' : ''} ${unset ? 'is-unset' : ''}`}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={settle}
                 onPointerCancel={settle}
                 onLostPointerCapture={settle}
               >
-                <div ref={trackRef} className="rs-track" style={{ '--rs-fill': ratingBarColor(rating) } as React.CSSProperties}>
+                <div ref={trackRef} className="rs-track" style={{ '--rs-fill': ratingBarColor(shown) } as React.CSSProperties}>
                   <div className={`rs-fill ${top ? 'is-top' : ''}`} />
                   <div className="rs-cells" />
                   <div className="rs-knob" />
@@ -230,11 +248,16 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
                   min="0"
                   max="10"
                   step="1"
-                  value={rating}
+                  value={shown}
                   onChange={onRange}
+                  onKeyDown={(e) => {
+                    // sem nota ainda: a primeira seta já marca o 5 (o range não muda
+                    // de valor se ninguém mexeu, e o onChange não viria)
+                    if (unset && /^Arrow|^Page|^Home$|^End$/.test(e.key)) setRating(shown);
+                  }}
                   disabled={busy}
                   aria-label={isPt ? `Nota para ${movieTitle}` : `Rating for ${movieTitle}`}
-                  aria-valuetext={`${rating} — ${label}`}
+                  aria-valuetext={unset ? (isPt ? 'Sem nota ainda' : 'No rating yet') : `${rating} — ${label}`}
                 />
               </div>
               <div className="rs-scale" style={PIXEL} aria-hidden>
@@ -246,15 +269,24 @@ const RatingSliderSheet: React.FC<RatingSliderSheetProps> = ({
               </div>
 
               <div className="mt-5 grid gap-2">
-                <button onClick={handleConfirmRating} disabled={busy} className="px-btn px-btn--primary w-full" style={{ minHeight: 48 }}>
+                <button onClick={handleConfirmRating} disabled={busy || unset} className="px-btn px-btn--primary w-full" style={{ minHeight: 48 }}>
                   {loading === 'rate' ? <Loader2 className="animate-spin" aria-hidden /> : <Star aria-hidden />}
-                  {isPt ? `Confirmar nota ${rating}` : `Confirm rating ${rating}`}
+                  {unset
+                    ? isPt ? 'Toque na régua para dar a nota' : 'Tap the ruler to rate'
+                    : isPt ? `Confirmar nota ${rating}` : `Confirm rating ${rating}`}
                 </button>
 
                 {onAddToWatchlist && (
                   <button onClick={handleWatchlist} disabled={busy} className="px-btn rs-later w-full">
                     {loading === 'watchlist' ? <Loader2 className="animate-spin" aria-hidden /> : <BookmarkPlus aria-hidden />}
                     {watchlistText}
+                  </button>
+                )}
+
+                {extraAction && (
+                  <button onClick={extraAction.onClick} disabled={busy} className="px-btn px-btn--quiet w-full rs-extra">
+                    <Trash2 aria-hidden />
+                    {extraAction.label}
                   </button>
                 )}
 

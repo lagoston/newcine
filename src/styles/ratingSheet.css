@@ -226,6 +226,17 @@
   color: #6ee7b7;
 }
 
+/* 01/12/2026: sem nota ainda (título novo). A régua fica vazia e o pino some
+   até o primeiro toque: nada de 5 sugerido. */
+.rs-rail.is-unset .rs-fill,
+.rs-rail.is-unset .rs-knob {
+  opacity: 0;
+}
+/* o "Tirar da Biblioteca" do menu do título, discreto e avermelhado */
+:where(.px-btn.rs-extra) {
+  color: #f4a7a7;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rs-pop,
   .rs-fill.is-top::before {

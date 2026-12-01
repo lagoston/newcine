@@ -162,7 +162,7 @@ export default function NavbarSearch({ onClose, fullWidth = false, onMovieSelect
   );
 
   return (
-    <div ref={containerRef} className={`relative ${fullWidth ? 'w-full' : 'w-36 xl:w-52 2xl:w-64'}`}>
+    <div ref={containerRef} data-guide="busca" className={`relative ${fullWidth ? 'w-full' : 'w-36 xl:w-52 2xl:w-64'}`}>
       <form onSubmit={handleSubmit} className="relative">
         <input
           ref={inputRef}

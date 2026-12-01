@@ -601,7 +601,7 @@ export default function Profile() {
                 <Tag aria-hidden />
                 {t('profile.tagPins', { defaultValue: 'Tags' })}
               </button>
-              <button onClick={() => setShowCustomizeModal(true)} className="px-btn px-btn--stack">
+              <button onClick={() => setShowCustomizeModal(true)} data-guide="personalizar" className="px-btn px-btn--stack">
                 <Palette aria-hidden />
                 {t('profile.customize')}
               </button>

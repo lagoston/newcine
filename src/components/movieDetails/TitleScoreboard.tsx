@@ -49,6 +49,8 @@ type ScoreCell = {
   pending?: boolean;
   // no lugar do número (o medidor da nota prevista)
   node?: React.ReactNode;
+  // alvo de uma dica do Guia dos Oráculos (data-guide)
+  guide?: string;
   labelIcon?: React.ReactNode;
   // depois do nome da coluna (o número da nota prevista)
   labelExtra?: React.ReactNode;
@@ -116,6 +118,8 @@ const TitleScoreboard: React.FC<TitleScoreboardProps> = ({
       labelIcon: <Wand2 className="inline-block w-3.5 h-3.5 mr-1 -mt-0.5 text-violet-300" aria-hidden />,
       color: '#C4B5FD',
       span: 2,
+      // 01/12/2026: o alvo da dica "o palpite" do Guia dos Oráculos
+      guide: !pending && predictedRating !== null ? 'palpite' : undefined,
       node: <PredictionGauge predicted={predictedRating} mu={prediction.mu} sigma={prediction.sigma} tenChance={prediction.tenChance} pending={pending} userId={userId} scope={prediction.scope} />,
       // 18/11/2026 (pedido do Bruno, a partir de um retorno de usuário: "eu
       // achava melhor quando já mostrava direto o número, agora tem um outro
@@ -167,7 +171,7 @@ const TitleScoreboard: React.FC<TitleScoreboardProps> = ({
           style={{ gridTemplateColumns: `repeat(${scoreCols}, minmax(0, 1fr))`, maxWidth: `${scoreCols * 9.75}rem` }}
         >
           {scoreCells.map((cell) => (
-            <div key={cell.key} className={`${scoreCellClass} ${cell.span === 2 ? 'col-span-2' : ''}`}>
+            <div key={cell.key} data-guide={cell.guide} className={`${scoreCellClass} ${cell.span === 2 ? 'col-span-2' : ''}`}>
               <dt className="mt-1.5 text-xs leading-snug text-center md:text-left" style={{ color: MIST }}>
                 {cell.labelIcon}
                 {cell.label}

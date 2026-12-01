@@ -35,7 +35,8 @@ const RateMenuSheet: React.FC<RateMenuSheetProps> = ({
       onClose={onClose}
       onConfirmRating={(rating) => onRate(rating)}
       onAddToWatchlist={showMoveToWatchlist ? () => onRate(null) : undefined}
-      initialRating={currentRating ?? 5}
+      // 01/12/2026: sem nota (um título da Watchlist), a gaveta abre sem nota marcada
+      initialRating={currentRating}
       watchlistLabel={{ pt: 'Mover para Watchlist', en: 'Move to Watchlist' }}
     />
   );

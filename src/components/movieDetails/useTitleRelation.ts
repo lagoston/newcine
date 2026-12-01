@@ -110,5 +110,32 @@ export function useTitleRelation(
     }
   });
 
-  return { isInLibrary, userRating, userRatingLoaded, add, remove };
+  // 01/12/2026: trocar a nota (ou mandar para a Watchlist, rating null) pelo
+  // próprio menu do título. Antes, tocar em "Na Biblioteca" só oferecia
+  // excluir: quem guardou na Watchlist não conseguia dar a nota dali, nem quem
+  // avaliou trocar a nota (achado do estudo do Guia dos Oráculos; aprovado
+  // pelo Bruno: "Faça todos os ajustes recomendados"). Mesmo caminho da
+  // Biblioteca (pages/Library.tsx, handleRate): update da linha e o aviso.
+  const rate = useEvent(async (rating: number | null) => {
+    if (!userId || !relation) return;
+    const { error } = await supabase
+      .from('user_movies')
+      .update({ rating })
+      .eq('movie_id', movieId)
+      .eq('media_type', mediaType)
+      .eq('user_id', userId);
+    if (error) throw error;
+    const changed = { id: relation.id, rating };
+    setOverride({ on: me, relation: changed });
+    patchTitleMe(userId, movieId, mediaType, { relation: changed });
+    cache.invalidate(CACHE_KEYS.USER_LIBRARY(userId));
+    cache.invalidatePattern('stats:');
+    emit('title:rated', { id: movieId, mediaType, rating });
+    toast.success(rating === null ? t('library.ratingRemoved') : t('library.ratingUpdated'));
+    if (onAddToLibrary) {
+      onAddToLibrary();
+    }
+  });
+
+  return { isInLibrary, userRating, userRatingLoaded, add, remove, rate };
 }

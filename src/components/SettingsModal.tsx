@@ -13,6 +13,7 @@ import { LANGUAGES } from '../lib/languages';
 import { VELVET, PAPER, MIST, PIXEL, FOCUS_RING } from '../lib/oracleTheme';
 import { invalidateConnections } from '../lib/connection';
 import { setEcoSetting, useMotion, type EcoSetting } from '../lib/motion';
+import GuideSettings from './guide/GuideSettings';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -469,6 +470,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           {ecoHint}
         </p>
       </section>
+
+      {/* Dicas dos oráculos (01/12/2026): desligar ou ouvir de novo o Guia dos Oráculos */}
+      <GuideSettings />
 
       {/* Suporte */}
       <section>

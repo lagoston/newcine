@@ -1,11 +1,11 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'react-hot-toast';
 import { Toaster as SonnerToaster } from 'sonner';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
-import { AuthProvider } from './lib/auth';
+import { AuthProvider, useAuth } from './lib/auth';
 import { DataProvider } from './lib/data/DataProvider';
 import { WhispersProvider } from './contexts/WhispersContext';
 import WhispersNotificationPopup from './components/WhispersNotificationPopup';
@@ -47,6 +47,7 @@ const Premium = lazy(() => import('./pages/Premium'));
 const PremiumSuccess = lazy(() => import('./pages/PremiumSuccess'));
 const CategoryMovies = lazy(() => import('./pages/CategoryMovies'));
 const FlyingChip = lazy(() => import('./components/posterJackpot/FlyingChip'));
+const OracleGuide = lazy(() => import('./components/guide/OracleGuide'));
 // Pôster Poker (03/11/2026; antes O Grande Blefe): o pôquer, carregado só em /poster-poker.
 const Blefe = lazy(() => import('./pages/Blefe'));
 // Curadoria do catálogo de pôsteres (04/11/2026): a vitrine do Poster Jackpot para
@@ -74,6 +75,39 @@ function OracleRedirect() {
 // por conta própria e, com dois abertos, um devolvia a trava do outro (a
 // página seguinte nascia sem rolar). Hoje só a pilha de camadas escreve essa
 // trava (src/overlays/stack.ts) e não há mais o que consertar depois.
+
+// O porteiro do Guia dos Oráculos (01/12/2026; claude/guia-dos-oraculos.md).
+// Só lê uma marca do aparelho: quem já se formou, desligou ou é veterano nunca
+// baixa o guia de novo. Os outros baixam o guia depois que a primeira tela
+// assentou (2,5 s); ele mesmo pergunta ao banco e decide. Os Ajustes do Perfil
+// religam (o aviso cineoracle:guide faz o porteiro olhar de novo).
+function GuideGate() {
+  const { user } = useAuth();
+  const [late, setLate] = useState(false);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const id = window.setTimeout(() => setLate(true), 2500);
+    const again = () => setRound((n) => n + 1);
+    window.addEventListener('cineoracle:guide', again);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('cineoracle:guide', again);
+    };
+  }, []);
+  if (!user || !late) return null;
+  let end: string | null = null;
+  try {
+    end = window.localStorage.getItem(`cineoracle:guide-end:${user.id}`);
+  } catch {
+    // sem armazenamento: o guia pergunta ao banco
+  }
+  if (end) return null;
+  return (
+    <Suspense fallback={null}>
+      <OracleGuide key={round} userId={user.id} createdAt={user.created_at} />
+    </Suspense>
+  );
+}
 
 function App() {
   const { t } = useTranslation();
@@ -114,6 +148,7 @@ function App() {
             <Suspense fallback={null}>
               <FlyingChip />
             </Suspense>
+            <GuideGate />
             <main>
               {/* 18/11/2026 (otimização): se uma tela quebrar ou o pedaço dela não
                   chegar (ex.: deploy com o site aberto), o aviso fica só aqui, em

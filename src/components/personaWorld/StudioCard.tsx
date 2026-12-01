@@ -184,7 +184,7 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
     // Lado a lado, a cena e a coluna do nome ficam juntas no meio do cartão: na
     // home a coluna ocupa o que sobra; no perfil, que é mais largo, ela para
     // em 340 px e o conjunto fica centrado, sem um vazio à direita.
-    <div ref={cardRef} className={`relative h-full overflow-hidden rounded-2xl max-[359px]:rounded-none ${side ? 'flex items-stretch justify-center gap-4 p-4' : ''}`} style={cardStyle}>
+    <div ref={cardRef} data-guide="estudio" className={`relative h-full overflow-hidden rounded-2xl max-[359px]:rounded-none ${side ? 'flex items-stretch justify-center gap-4 p-4' : ''}`} style={cardStyle}>
       {thread}
       {side ? (
         <>
