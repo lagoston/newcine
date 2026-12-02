@@ -7,6 +7,34 @@ import { AuthShell, AuthHeading, AuthTabs, AuthField, AuthError, AuthSubmit, Aut
 import { VELVET, PAPER, MIST } from '../lib/oracleTheme';
 import { useTranslation } from 'react-i18next';
 import { getInvitePreview, getPendingInvite, INVITE_REWARD } from '../lib/invite';
+import { supabase } from '../lib/supabase';
+
+// 02/12/2026: confirmar a conta sem sair do app. Pedido do Bruno (11h55): "Que
+// o e-mail optasse por abrir a versão PWA do app 'baixado' pelo usuário ao
+// invés de abrir no navegador". No iPhone nenhum link abre o app da tela de
+// início (a Apple não deixa; e o app da tela de início nem divide o login com
+// o Safari). Então a tela "Verifique seu e-mail" passa a aceitar o CÓDIGO do
+// e-mail (o iPhone até sugere o código no teclado), e, se a pessoa confirmar
+// pelo link em outro lugar, o app entra sozinho quando ela voltar para ele.
+// Textos aqui e não no pt.json: o pt.json vai na abertura do site.
+const CODE_COPY = {
+  pt: {
+    label: 'Código do e-mail',
+    lead: 'Digite aqui o código que chegou no e-mail, ou toque no botão do e-mail.',
+    confirm: 'Confirmar',
+    confirming: 'Confirmando…',
+    bad: 'Esse código não confere ou já venceu. Confira o e-mail mais recente ou peça outro.',
+    back: 'Confirmou pelo link? Voltando para cá, você entra sozinho.',
+  },
+  en: {
+    label: 'Code from the e-mail',
+    lead: 'Type the code from the e-mail here, or tap the button in the e-mail.',
+    confirm: 'Confirm',
+    confirming: 'Confirming…',
+    bad: "That code doesn't match or has expired. Check the latest e-mail or ask for another one.",
+    back: 'Confirmed through the link? Come back here and you are in.',
+  },
+};
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -21,7 +49,8 @@ export default function Auth() {
     user, 
     refreshSession 
   } = useAuth();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const codeCopy = CODE_COPY[i18n.language?.startsWith('pt') ? 'pt' : 'en'];
 
   // Erros do Supabase chegam crus e em inglês ("Invalid login credentials").
   // Traduz só na hora de EXIBIR — a lógica abaixo ainda compara algumas
@@ -69,6 +98,8 @@ export default function Auth() {
   // UI states
   const [error, setError] = useState('');
   const [showVerificationMessage, setShowVerificationMessage] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeBusy, setCodeBusy] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   
@@ -170,6 +201,55 @@ export default function Auth() {
     };
   }, [showVerificationMessage, refreshSession]);
   
+  // Confirmou pelo link em outro lugar (o Safari, o navegador do app de e-mail,
+  // outro aparelho)? Com a senha ainda na memória desta tela, o app tenta entrar
+  // sozinho: na volta para ele e a cada 15 s, por até 15 minutos. Enquanto o
+  // e-mail não está confirmado, o Supabase recusa em silêncio ("Email not
+  // confirmed"); nada é mostrado. (02/12/2026)
+  useEffect(() => {
+    if (!showVerificationMessage || !password || !email) return;
+    const started = Date.now();
+    let last = 0;
+    let alive = true;
+    const attempt = async () => {
+      if (!alive || document.hidden || Date.now() - last < 12_000 || Date.now() - started > 15 * 60_000) return;
+      last = Date.now();
+      const { data } = await supabase.auth.signInWithPassword({ email: email.trim(), password }).catch(() => ({ data: null }));
+      if (alive && data?.session) await refreshSession();
+    };
+    const onBack = () => {
+      if (!document.hidden) void attempt();
+    };
+    document.addEventListener('visibilitychange', onBack);
+    window.addEventListener('focus', onBack);
+    const id = window.setInterval(attempt, 15_000);
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onBack);
+      window.removeEventListener('focus', onBack);
+      window.clearInterval(id);
+    };
+  }, [showVerificationMessage, password, email, refreshSession]);
+
+  // O código do e-mail ({{ .Token }} no modelo "Confirm signup" do Supabase).
+  const confirmByCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = code.replace(/\D/g, '');
+    if (token.length < 6 || codeBusy) return;
+    setCodeBusy(true);
+    setError('');
+    try {
+      const { error: otpError } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: 'email' });
+      if (otpError) throw otpError;
+      await refreshSession();
+    } catch (otpError) {
+      console.error('Confirmar pelo código:', otpError);
+      setError(codeCopy.bad);
+    } finally {
+      setCodeBusy(false);
+    }
+  };
+
   // Redirect if user is already logged in
   useEffect(() => {
     if (user && location.pathname === '/auth') {
@@ -351,6 +431,41 @@ export default function Auth() {
           <strong className="font-semibold [overflow-wrap:anywhere]" style={{ color: PAPER }}>{email}</strong>.{' '}
           {t('auth.checkEmailInbox')}
         </p>
+        {/* o código do e-mail (02/12/2026) */}
+        <form onSubmit={confirmByCode} className="mt-6 w-full" data-confirm-code>
+          <p className="text-sm leading-relaxed" style={{ color: MIST }}>
+            {codeCopy.lead}
+          </p>
+          <label htmlFor="confirm-code" className="sr-only">
+            {codeCopy.label}
+          </label>
+          <div className="mt-3 flex gap-2">
+            <input
+              id="confirm-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^\d\s-]/g, '').slice(0, 14))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 -]*"
+              placeholder="000000"
+              aria-label={codeCopy.label}
+              className="min-w-0 flex-1 h-12 rounded-xl px-4 text-xl tracking-[0.3em] tabular-nums outline-none ring-1 ring-white/15 focus:ring-fuchsia-300"
+              style={{ background: VELVET, color: PAPER }}
+            />
+            <button
+              type="submit"
+              disabled={codeBusy || code.replace(/\D/g, '').length < 6}
+              className="shrink-0 h-12 px-5 rounded-xl text-base font-semibold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 disabled:opacity-50 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300"
+            >
+              {codeBusy ? codeCopy.confirming : codeCopy.confirm}
+            </button>
+          </div>
+          {password && (
+            <p className="mt-2 text-xs" style={{ color: MIST }}>
+              {codeCopy.back}
+            </p>
+          )}
+        </form>
         <p className="mt-6 flex items-center gap-2.5 text-sm" style={{ color: MIST }} aria-live="polite">
           <span className="relative flex w-2.5 h-2.5" aria-hidden>
             <span className="absolute inset-0 rounded-full bg-violet-400 animate-ping opacity-60" />

@@ -34,6 +34,8 @@ const UserProfile = lazy(() => import('./pages/UserProfile'));
 const Community = lazy(() => import('./pages/Community'));
 const Auth = lazy(() => import('./pages/Auth'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+// o botão do e-mail de confirmação (02/12/2026)
+const ConfirmEmail = lazy(() => import('./pages/ConfirmEmail'));
 // O Acervo dos oráculos (09/11/2026): a página única da Mesa dos Oráculos.
 // A Mesa de três cartas (05–09/11) saiu; /oracle/mesa e a rota antiga da
 // Biblioteca (/oracle/libraries) viraram redirecionadores por intenção para o
@@ -159,6 +161,7 @@ function App() {
               <Suspense fallback={<GlassLoader fullPage size="lg" label={t('common.loading')} />}>
                 <Routes>
                   <Route path="/auth" element={<Auth />} />
+                  <Route path="/auth/confirmar" element={<ConfirmEmail />} />
                   <Route path="/reset-password" element={<ResetPassword />} />
                   <Route path="/" element={<Home />} />
                   <Route path="/category/:category" element={<CategoryMovies />} />
