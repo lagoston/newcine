@@ -12,7 +12,9 @@
 // coisa secreta aqui é a chave do Resend.
 //
 // Segredos (Supabase → Edge Functions → Secrets), postos pelo Bruno:
-//   RESEND_API_KEY  a chave do Resend com acesso total (enviar e ler o recebido)
+//   resend          a chave do Resend (já estava lá desde 27/11/2025; o Bruno,
+//                   02/12/2026: "A chave está como 'resend' nos secrets").
+//                   RESEND_API_KEY também vale, e vem primeiro se existir.
 //   MAIL_FROM       opcional; padrão "CineOracle <support@cineoracle.com>"
 //
 // Ações (POST, corpo JSON):
@@ -174,7 +176,7 @@ Deno.serve(async (req) => {
     const { error: gate } = await db.rpc('director_mail_known', { p_ids: [] });
     if (gate) return json({ ok: false, error: 'not_director' }, 403);
 
-    const key = Deno.env.get('RESEND_API_KEY');
+    const key = Deno.env.get('RESEND_API_KEY') || Deno.env.get('resend');
     if (!key) return json({ ok: false, error: 'no_key' });
 
     const body = ((await req.json().catch(() => ({}))) ?? {}) as Raw;
