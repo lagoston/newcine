@@ -14,6 +14,7 @@ import { VELVET, PAPER, MIST, PIXEL, FOCUS_RING } from '../lib/oracleTheme';
 import { invalidateConnections } from '../lib/connection';
 import { setEcoSetting, useMotion, type EcoSetting } from '../lib/motion';
 import GuideSettings from './guide/GuideSettings';
+import PasswordSettings from './PasswordSettings';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -348,6 +349,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           {t('settings.manageSubscription')}
         </button>
       )}
+
+      {/* Senha (02/12/2026): trocar pelo próprio app, sem passar pelo "esqueci minha senha" */}
+      <PasswordSettings />
 
       {/* Privacidade */}
       <section>
