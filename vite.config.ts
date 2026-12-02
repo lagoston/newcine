@@ -288,19 +288,25 @@ export default defineConfig({
             // hora (até 9 vezes em 5 minutos), apesar do max-age=3600 que o
             // Supabase manda. Cada foto tem um nome único por envio
             // (<pessoa>/<hora do envio>.<ext>; trocar a foto cria outro nome),
-            // então "guardou, vale": a foto passa a sair do aparelho. As
-            // respostas de <img> de outro domínio são opacas (status 0), por
-            // isso o 0 entra nos aceitos.
+            // então "guardou, vale": a foto passa a sair do aparelho.
+            // O <img> de outro domínio pede sem CORS e a resposta seria opaca
+            // (status 0), que o Chrome conta como ~7 MB na cota do aparelho
+            // (ver claude/otimizacao/rede.md, A11). Então o service worker pede
+            // a foto COM CORS (o Supabase responde Access-Control-Allow-Origin:
+            // *): a resposta é normal, de tamanho real, e só ela é guardada. Se
+            // o pedido com CORS falhar, vai o pedido original, sem guardar.
             urlPattern: ({ url }) => /\.supabase\.co$/.test(url.hostname) && url.pathname.startsWith('/storage/v1/object/public/avatars/'),
             handler: 'CacheFirst',
             options: {
               cacheName: 'avatars',
-              cacheableResponse: { statuses: [0, 200] },
+              fetchOptions: { mode: 'cors', credentials: 'omit' },
+              cacheableResponse: { statuses: [200] },
               expiration: {
                 maxEntries: 150,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dias
                 purgeOnQuotaError: true
-              }
+              },
+              plugins: [{ handlerDidError: async ({ request }) => fetch(request) }]
             }
           },
           {
