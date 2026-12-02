@@ -3,7 +3,9 @@
   02/12/2026 — pedido do Bruno: o de alterar senha também estava "bem básico
   sem imagens e sem sal". O link continua o {{ .ConfirmationURL }} de sempre
   (passa pelo Supabase e volta para /reset-password, que já funciona): só
-  mudou a cara. Idioma e imagens: ver confirmar-cadastro.html.
+  mudou a cara. Idioma, imagens e o modo escuro do Gmail no iPhone (fundos
+  em background-image e os textos dentro de gm-s/gm-d): ver
+  confirmar-cadastro.html.
 */ -}}
 {{- $en := false -}}
 {{- with .Data }}{{ with .lang }}{{ if eq (printf "%v" .) "en" }}{{ $en = true }}{{ end }}{{ end }}{{ end -}}
@@ -20,6 +22,8 @@
   @font-face { font-family: 'Pixelify Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(https://cineoracle.com/fonts/pixelify-sans-latin-wght-normal.woff2) format('woff2'); }
   :root { color-scheme: dark; supported-color-schemes: dark; }
   body { margin: 0; padding: 0; background: #120D22; }
+  u + .body .gm-s { background: #000000; mix-blend-mode: screen; }
+  u + .body .gm-d { background: #000000; mix-blend-mode: difference; }
   a { color: #C4B5FD; }
   @media (max-width: 600px) {
     .co-px { padding-left: 22px !important; padding-right: 22px !important; }
@@ -27,11 +31,11 @@
   }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#120D22;">
+<body class="body" style="margin:0;padding:0;background-color:#120D22;background-image:linear-gradient(#120D22,#120D22);">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#120D22;font-size:1px;line-height:1px;">
   {{ if $en }}Tap the button to create a new password.{{ else }}Toque no botão para criar uma senha nova.{{ end }}
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="background:#120D22;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="background-color:#120D22;background-image:linear-gradient(#120D22,#120D22);">
   <tr>
     <td align="center" style="padding:28px 12px 40px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
@@ -46,28 +50,28 @@
           </td>
         </tr>
         <tr>
-          <td class="co-px" bgcolor="#1C1433" style="background:#1C1433;border-radius:0 0 20px 20px;padding:30px 36px 34px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-            <h1 class="co-h1" style="margin:0 0 10px;font-family:'Pixelify Sans','Trebuchet MS',Arial,sans-serif;font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">{{ if $en }}New password{{ else }}Nova senha{{ end }}</h1>
-            <p style="margin:0 0 26px;font-size:16px;line-height:1.55;color:#BDB4D6;">
+          <td class="co-px" bgcolor="#1C1433" style="background-color:#1C1433;background-image:linear-gradient(#1C1433,#1C1433);border-radius:0 0 20px 20px;padding:30px 36px 34px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <div class="gm-s"><div class="gm-d"><h1 class="co-h1" style="margin:0 0 10px;font-family:'Pixelify Sans','Trebuchet MS',Arial,sans-serif;font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">{{ if $en }}New password{{ else }}Nova senha{{ end }}</h1></div></div>
+            <div class="gm-s"><div class="gm-d"><p style="margin:0 0 26px;font-size:16px;line-height:1.55;color:#D6D0E4;">
               {{ if $en }}We got a request to change the password of{{ else }}Recebemos um pedido para trocar a senha de{{ end }} <span style="color:#F3EAD3;">{{ .Email }}</span>.
-            </p>
+            </p></div></div>
 
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
               <tr>
                 <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;background-image:linear-gradient(90deg,#7C3AED,#C026D3);">
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;">{{ if $en }}Create new password{{ else }}Criar nova senha{{ end }}</a>
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;"><span class="gm-s" style="display:inline-block;"><span class="gm-d" style="display:inline-block;">{{ if $en }}Create new password{{ else }}Criar nova senha{{ end }}</span></span></a>
                 </td>
               </tr>
             </table>
 
-            <p style="margin:26px 0 0;font-size:14px;line-height:1.55;color:#BDB4D6;text-align:center;">
+            <div class="gm-s"><div class="gm-d"><p style="margin:26px 0 0;font-size:14px;line-height:1.55;color:#D6D0E4;text-align:center;">
               {{ if $en }}Wasn’t you? Ignore this e-mail: your password stays the same.{{ else }}Não foi você? Ignore este e-mail: sua senha continua a mesma.{{ end }}
-            </p>
+            </p></div></div>
           </td>
         </tr>
         <tr>
-          <td align="center" style="padding:24px 16px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#8C82A8;">
-            <a href="https://cineoracle.com" style="color:#8C82A8;text-decoration:underline;">cineoracle.com</a>
+          <td align="center" style="padding:24px 16px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#A39BBD;">
+            <div class="gm-s"><div class="gm-d"><a href="https://cineoracle.com" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a></div></div>
           </td>
         </tr>
       </table>

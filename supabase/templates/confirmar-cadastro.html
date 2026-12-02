@@ -18,6 +18,20 @@
   Imagens em public/email/ (nome com -v1: nunca trocar o conteúdo com o mesmo
   nome; ver public/_headers). O essencial (código e botão) é texto: aparece
   mesmo com as imagens bloqueadas.
+
+  Modo escuro do Gmail no iPhone (02/12/2026, 14h01: o Bruno recebeu o e-mail
+  claro, "o fundo aparentemente não pegou a cor"). Esse Gmail inverte as cores
+  até de e-mail que já é escuro: o fundo roxo virou lilás claro e os textos
+  claros ficaram escuros. Ele não mexe em background-image (o degradê do botão
+  saiu certo). Por isso:
+    • todo fundo vai também como background-image: linear-gradient(cor, cor);
+    • todo texto claro fica dentro de <div class="gm-s"><div class="gm-d">: no
+      Gmail (só lá existe o "u + .body"), o screen e o difference sobre o
+      preto desfazem a inversão do texto. Funciona para texto claro sobre
+      fundo escuro; por isso o código do ingresso agora é claro num miolo
+      escuro, com a borda de papel em volta;
+    • <body class="body">, sem o que o "u + .body" não acha nada.
+  Nos outros apps nada disso muda o desenho.
 */ -}}
 {{- $en := false -}}
 {{- with .Data }}{{ with .lang }}{{ if eq (printf "%v" .) "en" }}{{ $en = true }}{{ end }}{{ end }}{{ end -}}
@@ -36,6 +50,8 @@
   :root { color-scheme: dark; supported-color-schemes: dark; }
   body { margin: 0; padding: 0; background: #120D22; }
   a { color: #C4B5FD; }
+  u + .body .gm-s { background: #000000; mix-blend-mode: screen; }
+  u + .body .gm-d { background: #000000; mix-blend-mode: difference; }
   @media (max-width: 600px) {
     .co-px { padding-left: 22px !important; padding-right: 22px !important; }
     .co-h1 { font-size: 28px !important; }
@@ -43,11 +59,11 @@
   }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#120D22;">
+<body class="body" style="margin:0;padding:0;background-color:#120D22;background-image:linear-gradient(#120D22,#120D22);">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#120D22;font-size:1px;line-height:1px;">
   {{ if $en }}Your code: {{ .Token }}. Or tap the button to confirm.{{ else }}Seu código: {{ .Token }}. Ou toque no botão para confirmar.{{ end }}
 </div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="background:#120D22;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="background-color:#120D22;background-image:linear-gradient(#120D22,#120D22);">
   <tr>
     <td align="center" style="padding:28px 12px 40px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
@@ -62,22 +78,22 @@
           </td>
         </tr>
         <tr>
-          <td class="co-px" bgcolor="#1C1433" style="background:#1C1433;border-radius:0 0 20px 20px;padding:30px 36px 34px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
-            <h1 class="co-h1" style="margin:0 0 10px;font-family:'Pixelify Sans','Trebuchet MS',Arial,sans-serif;font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">{{ if $en }}Confirm your e-mail{{ else }}Confirme seu e-mail{{ end }}</h1>
-            <p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#BDB4D6;">
+          <td class="co-px" bgcolor="#1C1433" style="background-color:#1C1433;background-image:linear-gradient(#1C1433,#1C1433);border-radius:0 0 20px 20px;padding:30px 36px 34px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <div class="gm-s"><div class="gm-d"><h1 class="co-h1" style="margin:0 0 10px;font-family:'Pixelify Sans','Trebuchet MS',Arial,sans-serif;font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">{{ if $en }}Confirm your e-mail{{ else }}Confirme seu e-mail{{ end }}</h1></div></div>
+            <div class="gm-s"><div class="gm-d"><p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#D6D0E4;">
               {{ if $en }}Hi{{ else }}Olá{{ end }}{{ with .Data }}{{ with .username }}, <span style="color:#F3EAD3;">@{{ . }}</span>{{ end }}{{ end }}! {{ if $en }}One step left before the oracles get to know you.{{ else }}Falta um passo para os oráculos te conhecerem.{{ end }}
-            </p>
+            </p></div></div>
 
             <!-- o código, impresso num ingresso -->
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3EAD3" style="background:#F3EAD3;border-radius:14px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3EAD3" style="background-color:#F3EAD3;background-image:linear-gradient(#F3EAD3,#F3EAD3);border-radius:14px;">
               <tr>
-                <td align="center" style="padding:8px;">
-                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px dashed #BDB4D6;border-radius:10px;">
+                <td align="center" style="padding:7px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#2B1A4A" style="background-color:#2B1A4A;background-image:linear-gradient(#2B1A4A,#2B1A4A);border:2px dashed #8C82A8;border-radius:9px;">
                     <tr>
                       <td align="center" style="padding:16px 12px 18px;">
-                        <p style="margin:0 0 6px;font-size:14px;line-height:1.4;color:#5B5275;">{{ if $en }}Your code{{ else }}Seu código{{ end }}</p>
-                        <p class="co-code" style="margin:0;font-family:'Courier Prime','Courier New',Courier,monospace;font-weight:700;font-size:40px;line-height:1.1;letter-spacing:10px;color:#221B36;">{{ .Token }}</p>
-                        <p style="margin:10px 0 0;font-size:14px;line-height:1.45;color:#5B5275;">{{ if $en }}Type it in CineOracle, on the “Check your email” screen.{{ else }}Digite no CineOracle, na tela “Verifique seu e-mail”.{{ end }}</p>
+                        <div class="gm-s"><div class="gm-d"><p style="margin:0 0 6px;font-size:14px;line-height:1.4;color:#D6D0E4;">{{ if $en }}Your code{{ else }}Seu código{{ end }}</p></div></div>
+                        <div class="gm-s"><div class="gm-d"><p class="co-code" style="margin:0;font-family:'Courier Prime','Courier New',Courier,monospace;font-weight:700;font-size:40px;line-height:1.1;letter-spacing:10px;color:#FFFFFF;">{{ .Token }}</p></div></div>
+                        <div class="gm-s"><div class="gm-d"><p style="margin:10px 0 0;font-size:14px;line-height:1.45;color:#D6D0E4;">{{ if $en }}Type it in CineOracle, on the “Check your email” screen.{{ else }}Digite no CineOracle, na tela “Verifique seu e-mail”.{{ end }}</p></div></div>
                       </td>
                     </tr>
                   </table>
@@ -85,21 +101,21 @@
               </tr>
             </table>
 
-            <p style="margin:22px 0 14px;font-size:14px;line-height:1.4;color:#BDB4D6;text-align:center;">{{ if $en }}or{{ else }}ou{{ end }}</p>
+            <div class="gm-s"><div class="gm-d"><p style="margin:22px 0 14px;font-size:14px;line-height:1.4;color:#D6D0E4;text-align:center;">{{ if $en }}or{{ else }}ou{{ end }}</p></div></div>
 
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
               <tr>
                 <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;background-image:linear-gradient(90deg,#7C3AED,#C026D3);">
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;">{{ if $en }}Confirm e-mail{{ else }}Confirmar e-mail{{ end }}</a>
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;"><span class="gm-s" style="display:inline-block;"><span class="gm-d" style="display:inline-block;">{{ if $en }}Confirm e-mail{{ else }}Confirmar e-mail{{ end }}</span></span></a>
                 </td>
               </tr>
             </table>
           </td>
         </tr>
         <tr>
-          <td align="center" style="padding:24px 16px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#8C82A8;">
-            {{ if $en }}Didn’t create a CineOracle account? You can ignore this e-mail.{{ else }}Não criou uma conta no CineOracle? Pode ignorar este e-mail.{{ end }}<br>
-            <a href="https://cineoracle.com" style="color:#8C82A8;text-decoration:underline;">cineoracle.com</a>
+          <td align="center" style="padding:24px 16px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#A39BBD;">
+            <div class="gm-s"><div class="gm-d">{{ if $en }}Didn’t create a CineOracle account? You can ignore this e-mail.{{ else }}Não criou uma conta no CineOracle? Pode ignorar este e-mail.{{ end }}<br>
+            <a href="https://cineoracle.com" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a></div></div>
           </td>
         </tr>
       </table>
