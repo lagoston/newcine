@@ -3186,7 +3186,7 @@
     "trades": {
       "untradeable": "Pôsteres do Pôster Poker não entram em trocas.",
       "seal": "Pôster Poker",
-      "sealHint": "Ganho no Pôster Poker. Não entra em trocas."
+      "notTradeable": "Não trocável"
     },
     "marks": {
       "firstWin": {

@@ -3181,7 +3181,7 @@
     "trades": {
       "untradeable": "Pôster Poker posters can't be traded.",
       "seal": "Pôster Poker",
-      "sealHint": "Won at Pôster Poker. Can't be traded."
+      "notTradeable": "Not tradeable"
     },
     "marks": {
       "firstWin": {

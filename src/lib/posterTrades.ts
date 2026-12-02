@@ -67,12 +67,24 @@ export async function getTradeFriends(): Promise<TradeFriend[]> {
 // para os outros verem, "mesmo que não sejam possiveis de serem trocados"): o
 // banco manda à parte, em theirs_locked, o que o amigo tem e não entra em
 // trocas (exclusivos do Pôster Poker, dourados, prêmios da mesa), com
-// tradeable = false. Vão no fim da coleção dele, só para ver.
+// tradeable = false. Entram na coleção dele só para ver, na ordem de raridade
+// como todos os outros (10h09: "Não deixe os pôsteres do poker por último"):
+// a mesma ordem do banco (raridade, efeito, pôster), com o dourado antes dos
+// outros efeitos.
+const RARITY_ORDER = ['legendary', 'epic', 'rare', 'common'];
+const EFFECT_ORDER = ['gold', 'ultra_red', 'negative', 'holo', 'none'];
+const rank = (list: string[], value: string) => {
+  const at = list.indexOf(value);
+  return at < 0 ? list.length : at;
+};
 export async function getTradeBoard(friendId: string): Promise<{ mine: TradePoster[]; theirs: TradePoster[] }> {
   const { data, error } = await supabase.rpc('get_trade_board', { p_friend: friendId });
   if (error) throw error;
   const raw = (data || {}) as { mine?: TradePoster[]; theirs?: TradePoster[]; theirs_locked?: TradePoster[] };
-  return { mine: raw.mine || [], theirs: [...(raw.theirs || []), ...(raw.theirs_locked || [])] };
+  const theirs = [...(raw.theirs || []), ...(raw.theirs_locked || [])].sort(
+    (a, b) => rank(RARITY_ORDER, a.rarity) - rank(RARITY_ORDER, b.rarity) || rank(EFFECT_ORDER, a.effect) - rank(EFFECT_ORDER, b.effect) || a.id - b.id,
+  );
+  return { mine: raw.mine || [], theirs };
 }
 
 // Limite diário (31/10/2026): até 3 trocas feitas e 3 propostas enviadas

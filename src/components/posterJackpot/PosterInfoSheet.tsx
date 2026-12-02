@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Loader2, Maximize2 } from 'lucide-react';
+import { Loader2, Lock, Maximize2 } from 'lucide-react';
 import OracleSheet from '../OracleSheet';
 import PosterArt, { EffectTag, RarityTag } from './PosterArt';
 import { SerialLine } from './CollectorMark';
@@ -133,12 +133,19 @@ const PosterInfoSheet: React.FC<PosterInfoSheetProps> = ({ poster, onClose, capt
               <RarityTag rarity={shown.rarity} />
               <EffectTag effect={shown.effect} />
               {shown.tradeable === false && <TablePrizeSeal />}
+              {/* 02/12/2026 (pedido do Bruno): no lugar da frase "Ganho no
+                  Pôster Poker. Não entra em trocas.", só a classificação
+                  "Não trocável", na mesma medida das outras etiquetas. */}
+              {shown.tradeable === false && (
+                <span
+                  className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold leading-none"
+                  style={{ color: MIST, background: 'rgba(10,14,44,0.85)', boxShadow: 'inset 0 0 0 1px rgba(207,198,236,0.5)' }}
+                >
+                  <Lock className="w-3 h-3 -ml-0.5" aria-hidden />
+                  {t('pokerEntry.trades.notTradeable')}
+                </span>
+              )}
             </div>
-            {shown.tradeable === false && (
-              <p className="mt-1.5 text-[12px]" style={{ color: MIST }}>
-                {t('pokerEntry.trades.sealHint')}
-              </p>
-            )}
             {children}
           </div>
         )}
