@@ -267,7 +267,8 @@ const MentorHall: React.FC<MentorHallProps> = ({ active, panelId, affinity, user
       </div>
 
       {/* role="tablist" com roving tabindex: Tab entra na aba ativa, as setas andam. */}
-      <div role="tablist" aria-label={t('acervo.title')} className="relative grid grid-cols-3">
+      {/* data-guide: o alvo da dica "nós três" do Guia dos Oráculos (02/12/2026) */}
+      <div role="tablist" aria-label={t('acervo.title')} data-guide="oraculos" className="relative grid grid-cols-3">
         {ORACLES.map((oracle, index) => {
           const isActive = oracle.id === active;
           const tint = mentors[oracle.id].tint;

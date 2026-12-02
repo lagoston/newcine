@@ -334,3 +334,58 @@
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   02/12/2026, 15h04: a mãozinha das dicas de toque (o Bruno: "uma mãozinha
+   animada indicando o clique"). A ponta do dedo fica no meio do alvo; ela
+   recua e volta como quem toca, e um anel sai da ponta a cada toque.
+   ========================================================================== */
+.og-hand {
+  position: fixed;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+  filter: drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.45));
+}
+.og-hand.is-on {
+  opacity: 1;
+}
+.og-hand.is-flip svg {
+  transform: scaleY(-1);
+}
+.og-hand.is-on.is-tapping {
+  animation: og-tap 1.2s ease-in-out infinite;
+}
+.og-hand.is-on.is-tapping.is-flip {
+  animation-name: og-tap-flip;
+}
+@keyframes og-tap {
+  0%, 100% { translate: 7px 12px; }
+  45%, 60% { translate: 0 0; }
+}
+@keyframes og-tap-flip {
+  0%, 100% { translate: 7px -12px; }
+  45%, 60% { translate: 0 0; }
+}
+.og-hand-ripple {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #f3ead3;
+  opacity: 0;
+}
+.og-hand.is-on.is-tapping .og-hand-ripple {
+  animation: og-ripple 1.2s ease-out infinite;
+}
+@keyframes og-ripple {
+  0%, 48% { opacity: 0; scale: 0.4; }
+  55% { opacity: 0.9; scale: 0.6; }
+  100% { opacity: 0; scale: 1.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .og-hand,
+  .og-hand-ripple {
+    animation: none !important;
+  }
+}

@@ -7,6 +7,7 @@ import { marks, subscribe as subscribeLayers, zOf } from '../../overlays/stack';
 import { useCalm } from '../../lib/motion';
 import { fetchGuideState, markGuide, readMirror, setGuideEnd, writeMirror } from '../../lib/guide/state';
 import type { GuideLines, GuideState, GuideWho, TipId } from '../../lib/guide/types';
+import type { MoodKey } from '../../lib/moods';
 import { MASCOT_H, MASCOT_W, paintMascot } from './mascot';
 import '../../styles/oracleGuide.css';
 
@@ -56,6 +57,18 @@ import '../../styles/oracleGuide.css';
 //     e a dica seguinte aponta o primeiro resultado (searchDemo);
 //   • 5 s entre dicas de chegada, até 8 por visita (antes: 60 s e 3: quem
 //     andava pelo site não via mais nada).
+//
+// 02/12/2026, 15h04 — o Bruno: "Tem muito botão de resposta no tutorial
+// [...] quando o próprio oráculo está indicando para o usuário clicar em algo
+// [...] O ideal é adaptar para cada situação as respostas [...] ao invés de
+// 'valeu', uma mãozinha animada indicando o clique [...] 'chega de dicas'
+// [...] deve estar sempre presente." Três jeitos de dica (act):
+//   • 'show' (só a chegada): o oráculo faz por você: "Me mostra", "Depois";
+//   • 'tap': o oráculo pede um toque no alvo; a mãozinha mostra onde, e o
+//     toque no alvo é a resposta. Botões: só "Depois";
+//   • 'ok': para ler. Botão: "Valeu".
+// "Chega de dicas" em todas. E no Acervo: a reação ao humor tocado ("Z,
+// Adrenalina: boa escolha!") e "nós três", que ensina a trocar de oráculo.
 
 type Kind = 'arrive' | 'react' | 'grad' | 'welcome';
 interface Shown {
@@ -63,8 +76,17 @@ interface Shown {
   who: GuideWho;
   text: string;
   kind: Kind;
-  // o que o botão principal faz ('show' = "Me mostra")
-  act: 'show' | 'ok' | 'none';
+  // 'show' = "Me mostra"; 'tap' = toque no alvo (com a mãozinha); 'ok' = "Valeu"
+  act: 'show' | 'ok' | 'tap' | 'none';
+  // onde a mãozinha toca, se não for o próprio alvo ("nós três": o alvo são as
+  // três abas, a mãozinha vai na de um dos outros dois)
+  hand?: Element | null;
+  handSel?: string;
+  // depois de respondida, a próxima dica do lugar vem logo (a reação ao humor
+  // chama "nós três")
+  chain?: boolean;
+  // chaves que contam como ouvidas junto com esta
+  also?: string[];
   target: Element | null;
   // o alvo de novo, se ele ainda não estava na tela (o Acervo monta aos poucos)
   sel?: string;
@@ -99,10 +121,21 @@ const WHO: Record<TipId, GuideWho> = {
   humores: 'cypher',
   boasvindas: 'bogart',
   busca: 'bogart',
+  // as duas do Acervo falam pela boca do oráculo da aba aberta
+  humor: 'fincher',
+  trocar: 'bogart',
 };
 const COLORS: Record<GuideWho, string> = { bogart: '#7BC25A', fincher: '#EE7A3E', cypher: '#E2C84A' };
 // as que têm "Me mostra" (o resto tem "Valeu")
-const SHOWS = new Set<TipId>(['chegada', 'chegada-volta', 'olho', 'fora', 'humores']);
+const SHOWS = new Set<TipId>(['chegada', 'chegada-volta']);
+// as que pedem um toque no alvo (a mãozinha; sem "Valeu")
+const TAPS = new Set<TipId>(['busca', 'titulo', 'olho', 'letras', 'trocar', 'fora', 'humores']);
+const EYE = 'a[href="/oracle/acervo"]';
+// o oráculo da aba aberta no Acervo
+const activeOracle = (): GuideWho => {
+  const id = document.querySelector('[id^="acervo-tab-"][aria-selected="true"]')?.id.replace('acervo-tab-', '');
+  return id === 'fincher' || id === 'cypher' ? id : 'bogart';
+};
 // onde o guia pode falar (fora daqui: pôquer, Diretor, curadoria, cadastro…)
 const PLACES = /^\/($|library$|add-movies$|community$|profile$|oracle\/acervo$|lists$)/;
 const GAP_MS = 5_000;
@@ -174,6 +207,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
   const [blink, setBlink] = useState(false);
   const [place, setPlace] = useState<{ bottom: number; left: number; z: number }>({ bottom: 90, left: 12, z: 46 });
   const [ring, setRing] = useState<DOMRect | null>(null);
+  const [handAt, setHandAt] = useState<DOMRect | null>(null);
   const [nudging, setNudging] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -196,7 +230,18 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     [],
   );
   // o que vale para esta visita (a página carregada)
-  const visit = useRef({ count: 0, lastEnd: 0, arrivalUsed: false, later: new Set<string>(), pending: null as TipId | null, jackpotClosed: false });
+  const visit = useRef({
+    count: 0,
+    lastEnd: 0,
+    arrivalUsed: false,
+    later: new Set<string>(),
+    pending: null as TipId | null,
+    jackpotClosed: false,
+    // o humor tocado no Acervo (a reação) e se a pessoa já trocou de oráculo sozinha
+    mood: null as MoodKey | null,
+    acervoTab: '',
+    switched: false,
+  });
   const seen = useRef(new Set<string>(readMirror(userId).seen));
   const mirror = useRef(readMirror(userId));
   const stateRef = useRef<GuideState | null>(null);
@@ -279,10 +324,20 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       later();
     });
     const offBulk = on('library:bulk', later);
+    // um humor tocado no Acervo: a reação "boa escolha" (uma vez na vida)
+    const onMood = (e: MouseEvent) => {
+      const el = (e.target as Element | null)?.closest?.('[data-guide="letras"] [data-mood]');
+      const mood = el?.getAttribute('data-mood') as MoodKey | null | undefined;
+      if (!mood || seen.current.has('humor')) return;
+      visit.current.mood = mood;
+      visit.current.pending = 'humor';
+    };
+    document.addEventListener('click', onMood, true);
     return () => {
       offRated();
       offWatch();
       offBulk();
+      document.removeEventListener('click', onMood, true);
       window.clearTimeout(reload);
     };
   }, [load]);
@@ -344,7 +399,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       who: WHO[id],
       text: lines.tips[id],
       kind,
-      act: SHOWS.has(id) ? 'show' : 'ok',
+      act: SHOWS.has(id) ? 'show' : TAPS.has(id) ? 'tap' : 'ok',
       target,
       sel,
     });
@@ -358,6 +413,12 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       if (!blocked(true)) {
         v.pending = null;
         if (has(id)) return null;
+        if (id === 'humor') {
+          // "Z, Adrenalina: boa escolha!", pela boca de quem guarda a prateleira
+          const mood = v.mood;
+          if (!mood || path !== '/oracle/acervo') return null;
+          return { ...tip('humor', 'react', firstVisible(`[data-guide="letras"] [data-mood="${mood}"]`)), who: activeOracle(), text: lines.humor[mood], chain: true, also: ['letras'] };
+        }
         // por cima do menu do título a barra de baixo está coberta: sem anel
         return tip(id, 'react', id === 'duvida' || onTitle ? null : firstVisible('a[href="/library"]'));
       }
@@ -385,8 +446,8 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
 
     if (path === '/') {
       const studio = firstVisible('[data-guide="estudio"]');
-      if (!s.persona && s.shelf >= 10 && s.moods < 3 && !has('humores')) return tip('humores', 'arrive', null);
-      if (s.rated >= 3 && s.shelf === 0 && !has('fora')) return tip('fora', 'arrive', null);
+      if (!s.persona && s.shelf >= 10 && s.moods < 3 && !has('humores')) return tip('humores', 'arrive', firstVisible(EYE));
+      if (s.rated >= 3 && s.shelf === 0 && !has('fora')) return tip('fora', 'arrive', firstVisible(EYE));
       if (!s.persona && s.shelf >= 1 && !has('ovo') && studio) return tip('ovo', 'arrive', studio);
       if (s.rated === 0 && s.watch === 0 && !has('chegada') && !has('chegada-volta')) {
         // antes da primeira dica, o pergaminho de boas-vindas
@@ -396,17 +457,33 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
         const id: TipId = now - born > 3 * 86_400_000 ? 'chegada-volta' : 'chegada';
         return tip(id, 'arrive', firstVisible('[data-guide="lupa"]') ?? firstVisible('[data-guide="busca"]'));
       }
-      if (mirror.current.homes >= 2 && !has('olho') && !has('letras')) return tip('olho', 'arrive', firstVisible('a[href="/oracle/acervo"]'));
+      if (mirror.current.homes >= 2 && !has('olho') && !has('letras')) return tip('olho', 'arrive', firstVisible(EYE));
       if (v.jackpotClosed && !has('maquina')) return tip('maquina', 'arrive', studio);
       if ((s.rated > 0 || s.watch > 0) && !has('quarto') && studio) return tip('quarto', 'arrive', studio);
       return null;
     }
     if (path === '/oracle/acervo') {
+      // 1) as letras (o toque numa delas chama a reação "boa escolha")
       if (!has('letras')) return tip('letras', 'arrive', firstVisible('[data-guide="letras"]'), '[data-guide="letras"]');
-      const cypher = document.querySelector('#acervo-tab-cypher[aria-selected="true"]');
-      if (cypher && !has('cobra')) return tip('cobra', 'arrive', cypher);
-      const fincher = document.querySelector('#acervo-tab-fincher[aria-selected="true"]');
-      if (fincher && !has('raposa')) return tip('raposa', 'arrive', fincher);
+      // 2) "nós três": quem está na aba diz o que guarda e pede um toque nos
+      //    outros dois (a mãozinha vai no seguinte). Quem já trocou sozinho não ouve.
+      const active = activeOracle();
+      if (!has('trocar') && !v.switched && !v.pending) {
+        const next = { bogart: 'fincher', fincher: 'cypher', cypher: 'bogart' }[active];
+        const intro = { bogart: [], fincher: ['raposa'], cypher: ['cobra'] }[active];
+        return {
+          ...tip('trocar', 'arrive', firstVisible('[data-guide="oraculos"]'), '[data-guide="oraculos"]'),
+          who: active,
+          text: lines.trocar[active],
+          // a mãozinha no nome (no meio da aba ela cobriria o rosto do mentor)
+          hand: document.querySelector(`#acervo-tab-${next} > span`),
+          handSel: `#acervo-tab-${next} > span`,
+          also: intro,
+        };
+      }
+      // 3) quem acaba de acordar se apresenta
+      if (active === 'cypher' && !has('cobra')) return tip('cobra', 'arrive', document.getElementById('acervo-tab-cypher'));
+      if (active === 'fincher' && !has('raposa')) return tip('raposa', 'arrive', document.getElementById('acervo-tab-fincher'));
       return null;
     }
     if (path === '/library' && !has('biblioteca')) return tip('biblioteca', 'arrive', null);
@@ -421,6 +498,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
   // algo mudou de fato (o alvo rolou, a gaveta assentou, o teclado abriu).
   const placeKey = useRef('');
   const ringKey = useRef('');
+  const handKey = useRef('');
   const measure = useCallback(() => {
     const { el, z } = topLayer();
     const floorEl = el ? el.querySelector('[data-guide-floor]') : firstVisible('[data-guide-floor]');
@@ -441,6 +519,15 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     if (rk !== ringKey.current) {
       ringKey.current = rk;
       setRing(rect);
+    }
+    // a mãozinha: no próprio alvo ou no que a dica disser
+    if (cur?.handSel && !(cur.hand && cur.hand.isConnected)) cur.hand = firstVisible(cur.handSel);
+    const handEl = cur?.act === 'tap' ? cur.hand ?? target : null;
+    const hr = handEl && visible(handEl) ? handEl.getBoundingClientRect() : null;
+    const hk = hr ? `${Math.round(hr.left)}:${Math.round(hr.top)}:${Math.round(hr.width)}:${Math.round(hr.height)}` : '';
+    if (hk !== handKey.current) {
+      handKey.current = hk;
+      setHandAt(hr);
     }
   }, []);
 
@@ -479,6 +566,11 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
   const lastPlace = useRef('');
   const tryShow = useCallback(() => {
     const tab = document.querySelector('[id^="acervo-tab-"][aria-selected="true"]')?.id ?? '';
+    // no Acervo: a aba mudou desde a chegada = a pessoa já sabe trocar de oráculo
+    if (location.pathname === '/oracle/acervo' && tab) {
+      if (!visit.current.acervoTab) visit.current.acervoTab = tab;
+      else if (tab !== visit.current.acervoTab) visit.current.switched = true;
+    }
     const key = `${location.pathname}|${marks().slice(-1)[0] ?? ''}|${tab}`;
     if (key !== lastPlace.current) {
       lastPlace.current = key;
@@ -558,7 +650,12 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
         return;
       }
       if (how === 'later') v.later.add(cur.id);
-      else if (cur.id !== 'formatura') remember([cur.id]);
+      else if (cur.id !== 'formatura') remember([cur.id, ...(cur.also ?? [])]);
+      if (how === 'ok' && cur.chain) {
+        // a próxima dica do lugar é a continuação desta
+        v.arrivalUsed = false;
+        v.lastEnd = 0;
+      }
       window.setTimeout(finish, calm ? 0 : 220);
     },
     [calm, lines, remember, userId],
@@ -605,7 +702,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       if (!row || shownRef.current || seen.current.has('busca')) return;
       await sleep(calm ? 0 : 400);
       if (run !== demoRun.current || shownRef.current) return;
-      show({ id: 'busca', who: 'bogart', text: lines.tips.busca, kind: 'react', act: 'ok', target: firstVisible(RESULT_SEL) ?? row, sel: RESULT_SEL, z: DEMO_Z });
+      show({ id: 'busca', who: 'bogart', text: lines.tips.busca, kind: 'react', act: 'tap', target: firstVisible(RESULT_SEL) ?? row, sel: RESULT_SEL, z: DEMO_Z });
     },
     [calm, lines, show],
   );
@@ -761,6 +858,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
         <Welcome lines={lines} z={place.z + 2} open={open} calm={calm} nudging={nudging} startRef={firstButton} onStart={primary} onSkip={() => close('enough')} />
       ) : (
         <>
+          {shown.act === 'tap' && handAt && <TapHand at={handAt} z={place.z + 1} open={open} calm={calm} />}
           {ring && (
             <div
               className={`og-ring ${open ? 'is-on' : ''} ${calm ? '' : 'is-pulse'}`}
@@ -783,18 +881,21 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
               <p className="og-say">{shown.text}</p>
               {shown.act !== 'none' && (
                 <div className="og-row">
-                  <button ref={firstButton} type="button" className="og-b1" onClick={primary}>
-                    {shown.id === 'formatura' ? (last ? lines.ui.bye : lines.ui.ok) : shown.act === 'show' ? lines.ui.show : lines.ui.ok}
-                  </button>
+                  {/* 'tap': a resposta é o toque no alvo (a mãozinha); sobra o "Depois" */}
+                  {shown.act !== 'tap' && (
+                    <button ref={firstButton} type="button" className="og-b1" onClick={primary}>
+                      {shown.id === 'formatura' ? (last ? lines.ui.bye : lines.ui.ok) : shown.act === 'show' ? lines.ui.show : lines.ui.ok}
+                    </button>
+                  )}
+                  {(shown.act === 'show' || shown.act === 'tap') && (
+                    <button ref={shown.act === 'tap' ? firstButton : undefined} type="button" className="og-b2" onClick={() => close('later')}>
+                      {lines.ui.later}
+                    </button>
+                  )}
                   {shown.kind !== 'grad' && (
-                    <>
-                      <button type="button" className="og-b2" onClick={() => close('later')}>
-                        {lines.ui.later}
-                      </button>
-                      <button type="button" className="og-b3" onClick={() => close('enough')}>
-                        {lines.ui.enough}
-                      </button>
-                    </>
+                    <button type="button" className="og-b3" onClick={() => close('enough')}>
+                      {lines.ui.enough}
+                    </button>
                   )}
                 </div>
               )}
@@ -804,6 +905,52 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       )}
     </>,
     host.current,
+  );
+};
+
+// ---------------------------------------------------------------- a mãozinha
+// 02/12/2026 (Bruno: "uma mãozinha animada indicando o clique"): a mão de
+// pixel do cursor antigo, com a ponta do dedo no meio do alvo, batendo de leve.
+// Alvo colado no pé da tela (a lupa da barra de baixo): a mão vem de cima,
+// de cabeça para baixo. Com "reduzir movimento", parada.
+const HAND_ROWS = [
+  '....KK.....',
+  '...KWWK....',
+  '...KWWK....',
+  '...KWWK....',
+  '...KWWKKK..',
+  '...KWWKWWKK',
+  '.KKKWWWWWWK',
+  'KWWKWWWWWWK',
+  'KWWWWWWWWWK',
+  '.KWWWWWWWWK',
+  '..KWWWWWWWK',
+  '...KWWWWWK.',
+  '...KWWWWWK.',
+  '...KKKKKKK.',
+];
+const HAND_SCALE = 3;
+const HAND_W = HAND_ROWS[0].length * HAND_SCALE;
+const HAND_H = HAND_ROWS.length * HAND_SCALE;
+const HAND_TIP_X = 4.5 * HAND_SCALE;
+const TapHand: React.FC<{ at: DOMRect; z: number; open: boolean; calm: boolean }> = ({ at, z, open, calm }) => {
+  const cx = at.left + at.width / 2;
+  const cy = at.top + at.height / 2;
+  const flip = cy + HAND_H > window.innerHeight - 8;
+  return (
+    <div
+      className={`og-hand ${open ? 'is-on' : ''} ${calm ? '' : 'is-tapping'} ${flip ? 'is-flip' : ''}`}
+      style={{ left: cx - HAND_TIP_X, top: flip ? cy - HAND_H + 4 : cy - 4, width: HAND_W, height: HAND_H, zIndex: z }}
+      aria-hidden
+      data-guide-hand
+    >
+      <i className="og-hand-ripple" style={{ left: HAND_TIP_X - 14, top: flip ? HAND_H - 14 : -14 }} />
+      <svg width={HAND_W} height={HAND_H} viewBox={`0 0 ${HAND_ROWS[0].length} ${HAND_ROWS.length}`} shapeRendering="crispEdges">
+        {HAND_ROWS.flatMap((row, y) =>
+          row.split('').map((c, x) => (c === '.' ? null : <rect key={`${x}:${y}`} x={x} y={y} width={1} height={1} fill={c === 'K' ? '#2B1A4A' : '#F3EAD3'} />)),
+        )}
+      </svg>
+    </div>
   );
 };
 

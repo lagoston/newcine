@@ -96,6 +96,8 @@ const LetterButton: React.FC<{ moodKey: string; active: boolean; off: boolean; o
     <button
       type="button"
       onClick={() => onSelect(mood.key)}
+      // o Guia dos Oráculos lê qual humor foi tocado (a reação "boa escolha", 02/12/2026)
+      data-mood={mood.key}
       aria-pressed={active}
       aria-label={t('acervo.moodAria', { mood: name })}
       title={name}

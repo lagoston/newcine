@@ -440,17 +440,21 @@ export function drawHall(ctx: PixelCtx, width: number, state: HallState) {
       px(ctx, cx - 9, MENTOR_FEET_Y, INK, 19, 1);
       ctx.globalAlpha = 1;
     }
-    // pisca de tempos em tempos, cada um no seu compasso; o ativo dá um pulinho ao ser chamado
+    // pisca de tempos em tempos, cada um no seu compasso; o ativo dá um pulinho ao ser chamado.
+    // 02/12/2026 (Bruno: "seria interessante os oráculos não selecionados
+    // ficarem mais escuros, ou até 'dormindo'"): quem não está falando dorme,
+    // de olhos fechados e com dois "z" subindo; assim fica claro que dá para
+    // acordá-lo com um toque.
     const phase = state.tick ? (state.tick + index * 17) % 46 : 9;
-    const blink = phase < 2;
+    const blink = !isActive || phase < 2;
     const x = cx - Math.floor(SPRITE_W / 2);
     const y = MENTOR_HEAD_Y - (isActive ? Math.round(state.hop ?? 0) : 0);
     drawSprite(ctx, x, y, SPRITES[id], paletteOf(id, mentor.tint, blink, state.festive));
     const hat = state.festive ? FESTIVE_HATS[id] : null;
     if (hat) drawSprite(ctx, x + hat.at[0], y + hat.at[1], hat.rows, HAT_PALETTE);
-    // quem não está falando fica na penumbra
+    // quem não está falando fica na penumbra (mais escura desde 02/12/2026)
     if (!isActive) {
-      ctx.globalAlpha = 0.2;
+      ctx.globalAlpha = 0.34;
       if (hat) drawSprite(ctx, x + hat.at[0], y + hat.at[1], hat.rows, HAT_SHADE);
       SPRITES[id].forEach((row, ry) => {
         const first = row.search(/[^.]/);
@@ -459,6 +463,32 @@ export function drawHall(ctx: PixelCtx, width: number, state: HallState) {
         px(ctx, x + first, y + ry, '#0A0616', last - first + 1, 1);
       });
       ctx.globalAlpha = 1;
+      drawSleep(ctx, x + SPRITE_W - 4, y - 1, state.tick, index);
     }
   });
+}
+
+// Os dois "z" de quem dorme, subindo e sumindo devagar (parados com "menos
+// movimento": o relógio da cena fica em 0).
+const SLEEP_Z = '#D9D2EE';
+function drawSleep(ctx: PixelCtx, x: number, y: number, tick: number, index: number) {
+  const t = tick ? (Math.floor(tick / 2) + index * 11) % 32 : 12;
+  [0, 16].forEach((offset) => {
+    const p = (t + offset) % 32;
+    const rise = Math.floor(p / 4);
+    ctx.globalAlpha = 0.8 * (p < 4 ? (p + 1) / 5 : p > 24 ? (32 - p) / 8 : 1);
+    const zx = x + Math.floor(rise / 2);
+    const zy = y - rise;
+    if (p > 14) {
+      px(ctx, zx, zy, SLEEP_Z, 4, 1);
+      px(ctx, zx + 2, zy + 1, SLEEP_Z);
+      px(ctx, zx + 1, zy + 2, SLEEP_Z);
+      px(ctx, zx, zy + 3, SLEEP_Z, 4, 1);
+    } else {
+      px(ctx, zx, zy, SLEEP_Z, 3, 1);
+      px(ctx, zx + 1, zy + 1, SLEEP_Z);
+      px(ctx, zx, zy + 2, SLEEP_Z, 3, 1);
+    }
+  });
+  ctx.globalAlpha = 1;
 }

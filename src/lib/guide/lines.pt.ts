@@ -38,6 +38,9 @@ const LINES: GuideLines = {
     // 02/12/2026: não aparecem em balão próprio de chegada
     boasvindas: '',
     busca: 'Achei, girino! Toque nele para abrir a ficha. Depois é só apagar e buscar os seus.',
+    // montadas na hora (lines.humor e lines.trocar, abaixo)
+    humor: '',
+    trocar: '',
   },
   formatura: [
     'Olha quem nasceu! O sapo volta pro sofá, girino. Me chama quando quiser.',
@@ -61,18 +64,44 @@ const LINES: GuideLines = {
   // 02/12/2026, pedido do Bruno: "Senti falta de um pergaminho de boas vindas
   // com uma breve apresentação". "Boas-vindas" e não "bem-vindo" (a regra do
   // gênero); "Pular as dicas" e não "explorar sozinho" pelo mesmo motivo.
+  // 02/12/2026, 15h04 (Bruno): "ao invés de ter 'Sapo Bogart - ajuda a achar e
+  // avaliar títulos' ter Sapo Bogart e a descrição do que ele representa no
+  // app [...] no parágrafo de boas vindas algo mais confiante". O que cada um
+  // guarda é o das prateleiras (claude/curadoria-de-filmes.md): Bogart de 2000
+  // para cá e popular; Fincher de 1920 a 1999; Cypher o mundo e o pouco visto.
   welcome: {
     title: 'Boas-vindas ao CineOracle',
-    lead: 'Você dá nota ao que já viu. Nós três aprendemos o seu gosto, arriscamos a nota que você daria a cada título e montamos prateleiras só para você.',
+    lead: 'Você avalia filmes e séries, e nós três aprendemos o seu gosto. Com isso, prevemos as suas notas, montamos prateleiras e deixamos o CineOracle com a sua cara.',
     roles: {
-      bogart: 'Ajuda a achar e avaliar os títulos.',
-      fincher: 'Explica as prateleiras e a sua Biblioteca.',
-      cypher: 'Cuida do seu estúdio e revela a sua Persona.',
+      bogart: 'O cinema de 2000 para cá: os lançamentos e o que todo mundo está vendo.',
+      fincher: 'Os clássicos, do cinema mudo até 1999.',
+      cypher: 'O mundo inteiro: filmes de outros países e joias que pouca gente viu.',
     },
     start: 'Começar',
     skip: 'Pular as dicas',
   },
   demo: 'Interestelar',
+  // 02/12/2026, 15h04 (Bruno): "quando o usuário clicar em uma das categorias,
+  // seria o oráculo responder por exemplo, 'Z - Adrenalina, boa escolha! Aqui
+  // temos…'". Uma fala por humor, dita pelo oráculo da aba aberta.
+  humor: {
+    'mind-blowing': 'M, Mind-Blowing: boa escolha! Tramas que dão nó na cabeça e reviravoltas no fim.',
+    'dark-and-scary': 'X, Sombrio e Assustador: coragem! Terror, tensão e o lado escuro das pessoas.',
+    'drug-trip': 'S, Sensorial: boa escolha! Imagens estranhas, cores e sonhos sem lógica nenhuma.',
+    adventures: 'A, Aventuras: boa escolha! Viagens, missões e mundos novos a cada cena.',
+    catharsis: 'C, Catarse: boa escolha! Dramas que mexem por dentro e terminam com um nó na garganta.',
+    adrenaline: 'Z, Adrenalina: boa escolha! Ação, perseguição e esporte, com o coração na boca.',
+    romantic: 'R, Romântico: boa escolha! Encontros, desencontros e aquele frio na barriga.',
+    'family-time': 'F, Família: boa escolha! Animações e aventuras para ver junto, de qualquer idade.',
+    'laugh-out-loud': 'L, Muitas Risadas: boa escolha! Comédias, sátiras e personagens absurdos.',
+  },
+  // "o interessante é o tutorial ensinar a trocar entre os 3 oráculos do topo,
+  // porque essa troca é algo pouco intuitivo"
+  trocar: {
+    bogart: 'Lá no alto moramos nós três. Eu guardo o cinema de 2000 pra cá. Toque nos outros dois!',
+    fincher: 'Lá no alto moramos nós três. Eu guardo os clássicos até 1999. Toque nos outros dois!',
+    cypher: 'Lá no alto moramos nós três. Eu guardo o mundo inteiro. Toque nos outros dois, criatura!',
+  },
 };
 
 export default LINES;

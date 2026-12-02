@@ -27,6 +27,8 @@ const LINES: GuideLines = {
     humores: 'A Persona is born from three moods, creature. Your ratings still live in two.',
     boasvindas: '',
     busca: 'Found it, tadpole! Tap it to open its page. Then clear it and search for yours.',
+    humor: '',
+    trocar: '',
   },
   formatura: [
     "Look who's born! The frog's heading back to the couch, tadpole. Call me anytime.",
@@ -49,16 +51,32 @@ const LINES: GuideLines = {
   },
   welcome: {
     title: 'Welcome to CineOracle',
-    lead: "You rate what you've already seen. The three of us learn your taste, guess the rating you'd give each title and build shelves just for you.",
+    lead: 'You rate movies and shows, and the three of us learn your taste. Then we predict your ratings, build your shelves and make CineOracle yours.',
     roles: {
-      bogart: 'Helps you find and rate titles.',
-      fincher: 'Explains the shelves and your Library.',
-      cypher: 'Looks after your studio and reveals your Persona.',
+      bogart: "Cinema from 2000 on: new releases and what everyone's watching.",
+      fincher: 'The classics, from the silent era to 1999.',
+      cypher: 'The whole world: films from other countries and gems few people have seen.',
     },
     start: "Let's go",
     skip: 'Skip the tips',
   },
   demo: 'Interstellar',
+  humor: {
+    'mind-blowing': 'M, Mind-Blowing: good pick! Plots that tie your head in knots and twists at the end.',
+    'dark-and-scary': 'X, Dark & Scary: brave! Horror, tension and the dark side of people.',
+    'drug-trip': 'S, Sensory: good pick! Strange images, colors and dreams with no logic at all.',
+    adventures: 'A, Adventures: good pick! Journeys, quests and new worlds in every scene.',
+    catharsis: 'C, Catharsis: good pick! Dramas that move you and end with a lump in your throat.',
+    adrenaline: 'Z, Adrenaline: good pick! Action, chases and sports, with your heart racing.',
+    romantic: 'R, Romantic: good pick! Meetings, near misses and those butterflies.',
+    'family-time': 'F, Family Time: good pick! Animation and adventures to watch together, any age.',
+    'laugh-out-loud': 'L, Laugh Out Loud: good pick! Comedies, satire and absurd characters.',
+  },
+  trocar: {
+    bogart: 'Up there live the three of us. I keep cinema from 2000 on. Tap the other two!',
+    fincher: 'Up there live the three of us. I keep the classics up to 1999. Tap the other two!',
+    cypher: 'Up there live the three of us. I keep the whole world. Tap the other two, creature!',
+  },
 };
 
 export default LINES;
