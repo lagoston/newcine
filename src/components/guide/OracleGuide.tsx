@@ -84,7 +84,18 @@ const PLACES = /^\/($|library$|add-movies$|community$|profile$|oracle\/acervo$|l
 const GAP_MS = 60_000;
 const REACT_GAP_MS = 8_000;
 const MAX_PER_VISIT = 3;
-const IGNORE_MS = 14_000;
+// 02/12/2026 (o Bruno criou uma conta para testar: "nada daquele suposto
+// tutorial apareceu"). O banco mostrou que as dicas apareceram, mas cada uma
+// sumiu em 2 a 11 s: qualquer toque fora ou 80 px de rolagem contavam como
+// "ignorada", e quem chega mexendo na tela nem chega a ler. Agora:
+//   • nos primeiros GRACE_MS o balão não some com toque nem rolagem;
+//   • a rolagem precisa passar de SCROLL_PX;
+//   • a dica só conta como ouvida (e como ignorada) se ficou na tela pelo
+//     menos READ_MS; antes disso, ela volta na próxima chegada ao lugar.
+const IGNORE_MS = 20_000;
+const GRACE_MS = 2_500;
+const SCROLL_PX = 200;
+const READ_MS = 4_000;
 const LIFE_MS = 30 * 86_400_000;
 
 const visible = (el: Element | null): el is HTMLElement => {
@@ -136,6 +147,8 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
   const stateRef = useRef<GuideState | null>(null);
   stateRef.current = state;
   const shownRef = useRef<Shown | null>(null);
+  // quando o balão da vez apareceu (a carência e o tempo de leitura)
+  const shownAt = useRef(0);
   shownRef.current = shown;
 
   // ---------------------------------------------------------------- as falas
@@ -377,6 +390,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
 
   const show = useCallback(
     (next: Shown) => {
+      shownAt.current = Date.now();
       setShown(next);
       shownRef.current = next;
       if (next.kind === 'arrive') visit.current.arrivalUsed = true;
@@ -436,7 +450,10 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       setOpen(false);
       const v = visit.current;
       v.lastEnd = Date.now();
-      if (cur.kind !== 'grad' && cur.id !== 'bye') v.count += cur.kind === 'arrive' ? 1 : 0;
+      // sumiu antes de dar para ler: não conta (nem como ouvida, nem como
+      // ignorada) e volta na próxima chegada a este lugar
+      const unread = how === 'ignored' && Date.now() - shownAt.current < READ_MS;
+      if (cur.kind !== 'grad' && cur.id !== 'bye' && !unread) v.count += cur.kind === 'arrive' ? 1 : 0;
       const finish = () => {
         setShown(null);
         shownRef.current = null;
@@ -461,6 +478,10 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
           setOpen(true);
           window.setTimeout(() => close('ok'), 3200);
         }, calm ? 0 : 240);
+        return;
+      }
+      if (unread) {
+        window.setTimeout(finish, calm ? 0 : 220);
         return;
       }
       if (how === 'later') v.later.add(cur.id);
@@ -537,13 +558,17 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     raf = window.requestAnimationFrame(loop);
     if (shown.kind === 'grad') return () => window.cancelAnimationFrame(raf);
     // ignorada: o tempo passou, a página rolou ou a pessoa tocou em outra coisa
-    const startY = window.scrollY;
+    const settled = () => Date.now() - shownAt.current >= GRACE_MS;
+    let baseY: number | null = null;
     const timer = window.setTimeout(() => close('ignored'), IGNORE_MS);
     const onScroll = () => {
-      if (Math.abs(window.scrollY - startY) > 80) close('ignored');
+      if (!settled()) return;
+      // a rolagem conta a partir do fim da carência
+      if (baseY === null) baseY = window.scrollY;
+      if (Math.abs(window.scrollY - baseY) > SCROLL_PX) close('ignored');
     };
     const onDown = (e: PointerEvent) => {
-      if (bubbleRef.current && !bubbleRef.current.contains(e.target as Node)) close('ignored');
+      if (settled() && bubbleRef.current && !bubbleRef.current.contains(e.target as Node)) close('ignored');
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pointerdown', onDown, true);

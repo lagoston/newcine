@@ -77,12 +77,73 @@ function handOverLoadedFiles(registration: ServiceWorkerRegistration) {
   else worker.addEventListener('statechange', () => worker.state === 'activated' && send(worker));
 }
 
+// 02/12/2026 (o Bruno criou uma conta para testar: "o e-mail de confirmação
+// leva para uma versão antiga do site, e é preciso clicar em atualizar para
+// ele aparecer"). Quem abre o site (pelo link do e-mail, ou depois de dias)
+// recebia a versão guardada no aparelho e o aviso "Atualizar". Agora, se a
+// versão nova chega logo no começo da visita, antes de a pessoa tocar em
+// qualquer coisa, o site troca sozinho (é um piscar, no lugar de uma tela
+// velha); depois do primeiro toque, continua o aviso. Fora da troca automática:
+// a troca de senha e a tela de entrar (o endereço traz o acesso, ou há um
+// formulário sendo preenchido).
+const QUIET_MS = 45_000;
+const quietStart = () => {
+  if (performance.now() > QUIET_MS) return false;
+  const activation = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+  if (activation?.hasBeenActive) return false;
+  if (/^\/(reset-password|auth)/.test(window.location.pathname)) return false;
+  const field = document.activeElement?.tagName;
+  return field !== 'INPUT' && field !== 'TEXTAREA';
+};
+
+// Troca automática no máximo uma vez por minuto (se a versão nova não
+// conseguir assumir, o site não fica recarregando em volta: vem o aviso).
+const AUTO_KEY = 'co:sw-auto-reload-at';
+const autoAllowed = () => {
+  try {
+    if (Date.now() - (Number(sessionStorage.getItem(AUTO_KEY)) || 0) < 60_000) return false;
+    sessionStorage.setItem(AUTO_KEY, String(Date.now()));
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+let needRefreshSeen = false;
+const needRefresh = () => {
+  if (needRefreshSeen) return;
+  needRefreshSeen = true;
+  if (quietStart() && autoAllowed()) void reloadFresh();
+  else showUpdateNotice();
+};
+
+// O navegador confere o sw.js a cada abertura e pode instalar a versão nova
+// ANTES de este arquivo registrar o service worker (ele só vem depois da
+// primeira tela). Nesse caso o aviso do workbox-window às vezes não vem (o
+// "updatefound" já passou e a nova ainda não estava esperando). Por isso o
+// site também olha a registration por conta própria.
+function watchWaiting(registration: ServiceWorkerRegistration) {
+  if (!navigator.serviceWorker.controller) return; // primeira instalação: nada a trocar
+  const check = () => {
+    if (registration.waiting) needRefresh();
+  };
+  const track = (worker: ServiceWorker | null) =>
+    worker?.addEventListener('statechange', () => {
+      if (worker.state === 'installed') check();
+    });
+  check();
+  track(registration.installing);
+  registration.addEventListener('updatefound', () => track(registration.installing));
+}
+
 export function registerServiceWorker(): void {
   registerSW({
     immediate: true,
-    onNeedRefresh: showUpdateNotice,
+    onNeedRefresh: needRefresh,
     onRegisteredSW(_url, registration) {
-      if (registration) handOverLoadedFiles(registration);
+      if (!registration) return;
+      handOverLoadedFiles(registration);
+      watchWaiting(registration);
     },
   });
 }
