@@ -1,0 +1,107 @@
+{{- /*
+  E-mail "Confirm signup" do Supabase (Authentication → Emails → Confirm signup).
+  02/12/2026 — pedido do Bruno: "o design desse e-mail está muito básico ...
+  sem imagens e sem sal". E: "que o e-mail optasse por abrir a versão PWA do
+  app". No iPhone um link nunca abre o app da tela de início, então o código
+  ({{ .Token }}) vem primeiro: digitado no app, confirma sem sair dele
+  (Auth.tsx, CODE_COPY). O botão cai no próprio site, /auth/confirmar
+  (ConfirmEmail.tsx), com o token_hash — não passa mais pelo endereço do
+  Supabase.
+
+  Idioma: o cadastro manda "lang" nos metadados (auth.tsx, signUp). Contas
+  sem "lang" recebem em português. Os {{ with }} evitam erro quando falta o
+  dado (um erro aqui = e-mail não enviado).
+
+  Imagens em public/email/ (nome com -v1: nunca trocar o conteúdo com o mesmo
+  nome; ver public/_headers). O essencial (código e botão) é texto: aparece
+  mesmo com as imagens bloqueadas.
+*/ -}}
+{{- $en := false -}}
+{{- with .Data }}{{ with .lang }}{{ if eq (printf "%v" .) "en" }}{{ $en = true }}{{ end }}{{ end }}{{ end -}}
+<!doctype html>
+<html lang="{{ if $en }}en{{ else }}pt-BR{{ end }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<meta name="x-apple-disable-message-reformatting">
+<title>CineOracle</title>
+<style>
+  @font-face { font-family: 'Pixelify Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(https://cineoracle.com/fonts/pixelify-sans-latin-wght-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 700; font-display: swap; src: url(https://cineoracle.com/fonts/courier-prime-latin-700-normal.woff2) format('woff2'); }
+  :root { color-scheme: dark; supported-color-schemes: dark; }
+  body { margin: 0; padding: 0; background: #120D22; }
+  a { color: #C4B5FD; }
+  @media (max-width: 600px) {
+    .co-px { padding-left: 22px !important; padding-right: 22px !important; }
+    .co-h1 { font-size: 28px !important; }
+    .co-code { font-size: 34px !important; letter-spacing: 7px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#120D22;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#120D22;font-size:1px;line-height:1px;">
+  {{ if $en }}Your code: {{ .Token }}. Or tap the button to confirm.{{ else }}Seu código: {{ .Token }}. Ou toque no botão para confirmar.{{ end }}
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="background:#120D22;">
+  <tr>
+    <td align="center" style="padding:28px 12px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+        <tr>
+          <td align="center" style="padding:0 0 18px;">
+            <a href="https://cineoracle.com" style="text-decoration:none;"><img src="https://cineoracle.com/email/cineoracle-v1.png" width="160" height="32" alt="CineOracle" style="display:block;border:0;width:160px;height:32px;color:#F3EAD3;font:700 20px Arial,sans-serif;"></a>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:0;">
+            <img src="https://cineoracle.com/email/oraculos-v1.jpg" width="520" alt="{{ if $en }}Bogart, Fincher and Cypher, the CineOracle oracles{{ else }}Bogart, Fincher e Cypher, os oráculos do CineOracle{{ end }}" style="display:block;border:0;width:100%;max-width:520px;height:auto;border-radius:20px 20px 0 0;color:#BDB4D6;font:14px Arial,sans-serif;">
+          </td>
+        </tr>
+        <tr>
+          <td class="co-px" bgcolor="#1C1433" style="background:#1C1433;border-radius:0 0 20px 20px;padding:30px 36px 34px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <h1 class="co-h1" style="margin:0 0 10px;font-family:'Pixelify Sans','Trebuchet MS',Arial,sans-serif;font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">{{ if $en }}Confirm your e-mail{{ else }}Confirme seu e-mail{{ end }}</h1>
+            <p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#BDB4D6;">
+              {{ if $en }}Hi{{ else }}Olá{{ end }}{{ with .Data }}{{ with .username }}, <span style="color:#F3EAD3;">@{{ . }}</span>{{ end }}{{ end }}! {{ if $en }}One step left before the oracles get to know you.{{ else }}Falta um passo para os oráculos te conhecerem.{{ end }}
+            </p>
+
+            <!-- o código, impresso num ingresso -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3EAD3" style="background:#F3EAD3;border-radius:14px;">
+              <tr>
+                <td align="center" style="padding:8px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px dashed #BDB4D6;border-radius:10px;">
+                    <tr>
+                      <td align="center" style="padding:16px 12px 18px;">
+                        <p style="margin:0 0 6px;font-size:14px;line-height:1.4;color:#5B5275;">{{ if $en }}Your code{{ else }}Seu código{{ end }}</p>
+                        <p class="co-code" style="margin:0;font-family:'Courier Prime','Courier New',Courier,monospace;font-weight:700;font-size:40px;line-height:1.1;letter-spacing:10px;color:#221B36;">{{ .Token }}</p>
+                        <p style="margin:10px 0 0;font-size:14px;line-height:1.45;color:#5B5275;">{{ if $en }}Type it in CineOracle, on the “Check your email” screen.{{ else }}Digite no CineOracle, na tela “Verifique seu e-mail”.{{ end }}</p>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:22px 0 14px;font-size:14px;line-height:1.4;color:#BDB4D6;text-align:center;">{{ if $en }}or{{ else }}ou{{ end }}</p>
+
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+              <tr>
+                <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;background-image:linear-gradient(90deg,#7C3AED,#C026D3);">
+                  <a href="https://cineoracle.com/auth/confirmar?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;">{{ if $en }}Confirm e-mail{{ else }}Confirmar e-mail{{ end }}</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:24px 16px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#8C82A8;">
+            {{ if $en }}Didn’t create a CineOracle account? You can ignore this e-mail.{{ else }}Não criou uma conta no CineOracle? Pode ignorar este e-mail.{{ end }}<br>
+            <a href="https://cineoracle.com" style="color:#8C82A8;text-decoration:underline;">cineoracle.com</a>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

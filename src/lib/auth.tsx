@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { Session, User, AuthError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { getPendingInvite, redeemPendingInvite } from './invite';
+import i18n from '../i18n';
 // 19/11/2026 (Reborn, onda 2b): a casca numa ida só. Importa dos arquivos, não
 // de './data' (o index passa por use.ts, que importa este arquivo: círculo).
 import { startOpeningBoot } from './appBoot';
@@ -283,6 +284,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         options: {
           data: {
             username: username,
+            // 02/12/2026: o idioma da tela vai junto para os e-mails do
+            // Supabase (supabase/templates/) saírem em inglês para quem usa o
+            // site em inglês. Sem ele (contas antigas), saem em português.
+            lang: i18n.language?.startsWith('pt') ? 'pt' : 'en',
             // Convite (Poster Jackpot): o banco credita os dois quando o
             // e-mail for confirmado.
             ...(getPendingInvite() ? { invite_code: getPendingInvite() } : {})
