@@ -36,6 +36,35 @@ const CODE_COPY = {
   },
 };
 
+// Entrar com o nome de usuário (02/12/2026). Pedido do Bruno: "Vamos permitir
+// login com nome de usuário a partir de agora." Um usuário que falou com o
+// suporte digitava o @ do perfil no campo de e-mail. Sem "@" no meio, o que foi
+// digitado é um nome: o banco (login_email_for_username) confere a senha e só
+// então devolve o e-mail da conta, e o login segue pelo e-mail de sempre. Sem
+// a senha certa a resposta é a mesma para nome que não existe e senha errada;
+// 8 erros em 15 minutos travam o nome (o e-mail continua entrando).
+const LOGIN_COPY = {
+  pt: {
+    label: 'E-mail ou nome de usuário',
+    placeholder: 'voce@email.com ou seu_usuario',
+    locked: 'Muitas tentativas com esse nome de usuário. Espere 15 minutos ou entre com o e-mail.',
+    wrong: 'Nome de usuário ou senha não conferem.',
+    empty: 'Digite seu e-mail (ou nome de usuário) e sua senha.',
+  },
+  en: {
+    label: 'E-mail or username',
+    placeholder: 'you@email.com or your_username',
+    locked: 'Too many tries with this username. Wait 15 minutes or sign in with your e-mail.',
+    wrong: "Username or password doesn't match.",
+    empty: 'Enter your e-mail (or username) and your password.',
+  },
+};
+// "DomPaulete13" ou "@DomPaulete13" (o @ só na frente) = nome de usuário
+const asUsername = (value: string): string | null => {
+  const v = value.trim().replace(/^@/, '');
+  return /^[A-Za-z0-9_]{3,20}$/.test(v) ? v : null;
+};
+
 export default function Auth() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -51,6 +80,7 @@ export default function Auth() {
   } = useAuth();
   const { t, i18n } = useTranslation();
   const codeCopy = CODE_COPY[i18n.language?.startsWith('pt') ? 'pt' : 'en'];
+  const loginCopy = LOGIN_COPY[i18n.language?.startsWith('pt') ? 'pt' : 'en'];
 
   // Erros do Supabase chegam crus e em inglês ("Invalid login credentials").
   // Traduz só na hora de EXIBIR — a lógica abaixo ainda compara algumas
@@ -278,6 +308,9 @@ export default function Auth() {
     
     setError('');
     setIsSubmitting(true);
+    // o e-mail que o nome de usuário revelou (com a senha certa): a tela de
+    // "Verifique seu e-mail" precisa dele se a conta ainda não foi confirmada
+    let resolvedEmail: string | null = null;
     
     try {
       switch (mode) {
@@ -341,10 +374,20 @@ export default function Auth() {
         case 'signin':
         default:
           if (!email.trim() || !password.trim()) {
-            throw new Error(t('auth.errEmailPasswordRequired'));
+            throw new Error(loginCopy.empty);
+          }
+
+          let loginEmail = email.trim();
+          const handle = asUsername(loginEmail);
+          if (handle) {
+            const { data: found, error: lookupError } = await supabase.rpc('login_email_for_username', { p_username: handle, p_password: password });
+            if (lookupError) throw new Error(/too_many_attempts/.test(lookupError.message) ? loginCopy.locked : lookupError.message);
+            if (typeof found !== 'string' || !found) throw new Error(loginCopy.wrong);
+            loginEmail = found;
+            resolvedEmail = found;
           }
           
-          const signInResult = await signIn(email, password, {
+          const signInResult = await signIn(loginEmail, password, {
             storeSession: rememberMe ? 'localStorage' : 'sessionStorage'
           });
 
@@ -364,6 +407,7 @@ export default function Auth() {
       
       // Enhanced error handling with more specific messages
       if (error.message === 'Email not verified') {
+        if (resolvedEmail) setEmail(resolvedEmail);
         setShowVerificationMessage(true);
       } else if (error.message.includes('Database error')) {
         setError(t('auth.errCreateAccount'));
@@ -565,15 +609,18 @@ export default function Auth() {
           />
         )}
 
+        {/* Entrar: e-mail ou nome de usuário (02/12/2026); criar conta e
+            "esqueci a senha" continuam só com o e-mail */}
         <AuthField
           id="email"
-          type="email"
-          label={t('auth.emailAddress')}
+          type={mode === 'signin' ? 'text' : 'email'}
+          inputMode="email"
+          label={mode === 'signin' ? loginCopy.label : t('auth.emailAddress')}
           icon={Mail}
           value={email}
           onChange={setEmail}
-          placeholder={t('auth.emailPlaceholderShort')}
-          autoComplete="email"
+          placeholder={mode === 'signin' ? loginCopy.placeholder : t('auth.emailPlaceholderShort')}
+          autoComplete={mode === 'signin' ? 'username' : 'email'}
           disabled={busy}
         />
 

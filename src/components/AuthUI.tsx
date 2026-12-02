@@ -92,6 +92,9 @@ interface AuthFieldProps {
   maxLength?: number;
   pattern?: string;
   autoFocus?: boolean;
+  // o teclado do celular (02/12/2026: o campo de entrar aceita e-mail ou nome
+  // de usuário: type="text" com o teclado de e-mail, que tem o @)
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
 }
 
 // Campo com rótulo, ícone e (para senha) botão de mostrar/ocultar.
@@ -100,7 +103,7 @@ interface AuthFieldProps {
 // amarelo/azul que o Chrome pinta por cima do tema escuro.
 export const AuthField: React.FC<AuthFieldProps> = ({
   id, label, icon: Icon, value, onChange, type = 'text', placeholder, autoComplete,
-  helper, disabled, minLength, maxLength, pattern, autoFocus,
+  helper, disabled, minLength, maxLength, pattern, autoFocus, inputMode,
 }) => {
   const { t } = useTranslation();
   const [reveal, setReveal] = useState(false);
@@ -130,7 +133,7 @@ export const AuthField: React.FC<AuthFieldProps> = ({
           maxLength={maxLength}
           pattern={pattern}
           autoFocus={autoFocus}
-          inputMode={type === 'email' ? 'email' : undefined}
+          inputMode={inputMode ?? (type === 'email' ? 'email' : undefined)}
           autoCapitalize={type === 'password' ? undefined : 'none'}
           autoCorrect="off"
           spellCheck={false}
