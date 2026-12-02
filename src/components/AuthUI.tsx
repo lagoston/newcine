@@ -10,13 +10,18 @@ import { VELVET, PAPER, MIST, PIXEL } from '../lib/oracleTheme';
 
 // Moldura: formulário à esquerda, leque de cartas à direita no desktop;
 // no celular, um leque compacto acima do formulário.
+// 02/12/2026 (print do Bruno na tela "Verifique seu e-mail", iPhone): a coluna
+// ficava com 448 px numa tela de 390 e o texto e os botões saíam cortados à
+// direita. A grade do celular não tinha colunas declaradas, e a coluna
+// implícita crescia até a largura mínima do conteúdo (o campo do código pede
+// uns 20 caracteres). Agora a coluna é minmax(0, 1fr) e o filho tem min-w-0.
 export const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="relative min-h-[calc(100dvh-4rem)] overflow-x-hidden">
-    <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 pb-14 sm:pt-10 lg:py-12 lg:min-h-[calc(100dvh-4rem)] grid lg:grid-cols-12 items-center content-start lg:content-center gap-6 lg:gap-12">
+    <div className="mx-auto max-w-6xl px-5 sm:px-8 pt-6 pb-14 sm:pt-10 lg:py-12 lg:min-h-[calc(100dvh-4rem)] grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 items-center content-start lg:content-center gap-6 lg:gap-12">
       <div className="lg:hidden">
         <OracleCardFan className="max-w-[210px]" cardClassName="w-[35%] -ml-[17.5%]" />
       </div>
-      <div className="lg:col-span-5 w-full max-w-md mx-auto lg:mx-0">{children}</div>
+      <div className="lg:col-span-5 w-full min-w-0 max-w-md mx-auto lg:mx-0">{children}</div>
       <div className="hidden lg:block lg:col-span-7">
         <OracleCardFan className="max-w-[560px]" />
       </div>

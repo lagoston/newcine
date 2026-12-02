@@ -24,7 +24,7 @@ const CODE_COPY = {
     confirm: 'Confirmar',
     confirming: 'Confirmando…',
     bad: 'Esse código não confere ou já venceu. Confira o e-mail mais recente ou peça outro.',
-    back: 'Confirmou pelo link? Voltando para cá, você entra sozinho.',
+    back: 'Confirmou pelo link? Volte para cá e a conta abre na hora.',
   },
   en: {
     label: 'Code from the e-mail',
@@ -449,7 +449,8 @@ export default function Auth() {
               pattern="[0-9 -]*"
               placeholder="000000"
               aria-label={codeCopy.label}
-              className="min-w-0 flex-1 h-12 rounded-xl px-4 text-xl tracking-[0.3em] tabular-nums outline-none ring-1 ring-white/15 focus:ring-fuchsia-300"
+              size={6}
+              className="w-0 min-w-0 flex-1 h-12 rounded-xl px-4 text-xl tracking-[0.3em] tabular-nums outline-none ring-1 ring-white/15 focus:ring-fuchsia-300"
               style={{ background: VELVET, color: PAPER }}
             />
             <button
