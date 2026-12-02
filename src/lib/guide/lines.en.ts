@@ -25,6 +25,8 @@ const LINES: GuideLines = {
     perfil: 'This is where you shed your skin: frames, banners, tags. I know how good that feels.',
     fora: 'Those count on your shelf, kid. The Persona is born from the titles behind the eye.',
     humores: 'A Persona is born from three moods, creature. Your ratings still live in two.',
+    boasvindas: '',
+    busca: 'Found it, tadpole! Tap it to open its page. Then clear it and search for yours.',
   },
   formatura: [
     "Look who's born! The frog's heading back to the couch, tadpole. Call me anytime.",
@@ -45,6 +47,18 @@ const LINES: GuideLines = {
     bye: 'Got it, bye',
     region: 'Oracle tip',
   },
+  welcome: {
+    title: 'Welcome to CineOracle',
+    lead: "You rate what you've already seen. The three of us learn your taste, guess the rating you'd give each title and build shelves just for you.",
+    roles: {
+      bogart: 'Helps you find and rate titles.',
+      fincher: 'Explains the shelves and your Library.',
+      cypher: 'Looks after your studio and reveals your Persona.',
+    },
+    start: "Let's go",
+    skip: 'Skip the tips',
+  },
+  demo: 'Interstellar',
 };
 
 export default LINES;

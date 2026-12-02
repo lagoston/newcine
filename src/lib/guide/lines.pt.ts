@@ -35,6 +35,9 @@ const LINES: GuideLines = {
     perfil: 'Aqui você troca de pele: moldura, banner, tags. Eu sei como isso é bom.',
     fora: 'Esses contam na sua estante, estreante. A Persona nasce dos títulos do olho.',
     humores: 'A Persona nasce de três humores, criatura. As suas notas ainda moram em dois.',
+    // 02/12/2026: não aparecem em balão próprio de chegada
+    boasvindas: '',
+    busca: 'Achei, girino! Toque nele para abrir a ficha. Depois é só apagar e buscar os seus.',
   },
   formatura: [
     'Olha quem nasceu! O sapo volta pro sofá, girino. Me chama quando quiser.',
@@ -55,6 +58,21 @@ const LINES: GuideLines = {
     bye: 'Valeu, tchau',
     region: 'Dica dos oráculos',
   },
+  // 02/12/2026, pedido do Bruno: "Senti falta de um pergaminho de boas vindas
+  // com uma breve apresentação". "Boas-vindas" e não "bem-vindo" (a regra do
+  // gênero); "Pular as dicas" e não "explorar sozinho" pelo mesmo motivo.
+  welcome: {
+    title: 'Boas-vindas ao CineOracle',
+    lead: 'Você dá nota ao que já viu. Nós três aprendemos o seu gosto, arriscamos a nota que você daria a cada título e montamos prateleiras só para você.',
+    roles: {
+      bogart: 'Ajuda a achar e avaliar os títulos.',
+      fincher: 'Explica as prateleiras e a sua Biblioteca.',
+      cypher: 'Cuida do seu estúdio e revela a sua Persona.',
+    },
+    start: 'Começar',
+    skip: 'Pular as dicas',
+  },
+  demo: 'Interestelar',
 };
 
 export default LINES;

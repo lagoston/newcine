@@ -64,8 +64,12 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-family: 'Pixelify Sans', ui-sans-serif, system-ui, sans-serif;
-  font-weight: 700;
+  /* 02/12/2026: em 700 o "C" da Pixelify parece um "O" ("Oobra Oypher");
+     600, com a família de sempre (os glifos do site e sem ligaduras) */
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-sans-serif, system-ui, sans-serif;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0;
+  font-weight: 600;
   font-size: 15px;
   line-height: 1.1;
 }
@@ -140,6 +144,179 @@
   }
 }
 
+/* ==========================================================================
+   02/12/2026: o véu, o balão que sacode e o pergaminho de boas-vindas.
+   O Bruno pediu o site "levemente escurecido" quando um oráculo aparece e que
+   a dica só saia com uma resposta. O véu cobre tudo (toque e rolagem) menos o
+   furo no alvo, recortado pelo clip-path que o OracleGuide calcula.
+   ========================================================================== */
+.og-veil {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 3, 14, 0.66);
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.og-veil.is-on {
+  opacity: 1;
+}
+.og-bubble {
+  touch-action: none;
+}
+.og-bubble.is-nudge,
+.og-scroll.is-nudge {
+  animation: og-nudge 0.42s ease-in-out;
+}
+@keyframes og-nudge {
+  20% { translate: -6px 0; }
+  40% { translate: 6px 0; }
+  60% { translate: -4px 0; }
+  80% { translate: 3px 0; }
+}
+
+/* o pergaminho: papel creme entre duas varas de madeira, que se desenrola do
+   meio (as linhas da grade vão de 0fr a 1fr) */
+.og-welcome {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  pointer-events: none;
+}
+.og-scroll {
+  pointer-events: auto;
+  width: min(380px, 100%);
+  max-height: calc(100dvh - 48px);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.og-scroll.is-on {
+  opacity: 1;
+}
+.og-rod {
+  position: relative;
+  z-index: 1;
+  display: block;
+  height: 14px;
+  margin: 0 -12px;
+  border-radius: 7px;
+  background: linear-gradient(#b9814a, #7a4b24 70%, #5c3618);
+  box-shadow: 0 0 0 2px #2b1a4a, 3px 3px 0 2px rgba(0, 0, 0, 0.4);
+  flex: none;
+}
+.og-unroll {
+  display: grid;
+  grid-template-rows: 1fr;
+  min-height: 0;
+  margin: -2px 0;
+}
+.og-scroll.is-on:not(.is-calm) .og-unroll {
+  animation: og-unroll 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes og-unroll {
+  from { grid-template-rows: 0fr; }
+  to { grid-template-rows: 1fr; }
+}
+.og-paper {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 14px;
+  background: #f3ead3;
+  color: #2b1a4a;
+  text-align: center;
+  box-shadow: inset 2px 0 0 #2b1a4a, inset -2px 0 0 #2b1a4a, inset 0 10px 14px -10px rgba(92, 54, 24, 0.45), inset 0 -10px 14px -10px rgba(92, 54, 24, 0.45);
+}
+.og-trio {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.og-trio canvas {
+  width: 42px;
+  height: 46px;
+  image-rendering: pixelated;
+}
+.og-trio canvas:nth-child(2) {
+  width: 52px;
+  height: 57px;
+}
+.og-paper h2 {
+  margin: 0 0 8px;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: 'liga' 0, 'clig' 0;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-ligatures: none;
+}
+.og-lead {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 500;
+}
+.og-roles {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  background: rgba(43, 26, 74, 0.07);
+  border-radius: 3px;
+}
+.og-roles li {
+  display: grid;
+  gap: 1px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.og-roles b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-sans-serif, system-ui, sans-serif;
+  font-variant-ligatures: none;
+  font-weight: 600;
+  font-size: 15px;
+}
+.og-roles b i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  background: var(--og-c);
+  box-shadow: 0 0 0 2px #2b1a4a;
+}
+.og-roles span {
+  padding-left: 16px;
+}
+.og-paper button {
+  min-height: 44px;
+  border-radius: 3px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.og-start {
+  width: 100%;
+}
+.og-skip {
+  margin: 6px auto 0 !important;
+  display: block;
+  font-size: 14px !important;
+}
+.og-paper button:focus-visible {
+  outline: 2px solid #7bc25a;
+  outline-offset: 2px;
+}
+
 /* menos movimento: aparece e some sem andar */
 .og-guide.is-calm .og-mascot,
 .og-guide.is-calm .og-bubble,
@@ -149,7 +326,10 @@
 @media (prefers-reduced-motion: reduce) {
   .og-mascot,
   .og-bubble,
-  .og-ring {
+  .og-ring,
+  .og-veil,
+  .og-scroll,
+  .og-unroll {
     transition: none !important;
     animation: none !important;
   }

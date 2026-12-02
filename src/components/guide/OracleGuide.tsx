@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { on } from '../../lib/bus';
@@ -28,20 +29,35 @@ import '../../styles/oracleGuide.css';
 //   • cada lugar tem um dono: o Sapo (home, busca, título, Adicionar,
 //     Comunidade), o Raposo (prateleiras, Biblioteca), a Cobra (estúdio,
 //     Persona, perfil, Jackpot). Os três só aparecem juntos na formatura;
-//   • uma dica por chegada a um lugar, no máximo 3 por visita, pelo menos 60 s
-//     entre elas; as reações ao que a pessoa acabou de fazer (a primeira nota,
-//     a primeira Watchlist, a gaveta fechada na dúvida) furam o intervalo;
+//   • uma dica por chegada a um lugar; as reações ao que a pessoa acabou de
+//     fazer (a primeira nota, a primeira Watchlist, a gaveta fechada na
+//     dúvida) vêm logo depois;
 //   • nunca com gaveta aberta (a pilha de camadas), teclado aberto, busca do
 //     celular, celebração ou outro diálogo na tela; por cima do menu do título
 //     só as dicas do título;
-//   • rolar a página, tocar em outra coisa ou 14 s parado = ignorada; três
-//     ignoradas seguidas desligam o guia (volta pelos Ajustes do Perfil);
 //   • termina na formatura (a Persona nasce, a revelação de sempre fecha e os
 //     três se despedem) ou em silêncio, 30 dias depois da primeira dica.
-// Fica fora da pilha de camadas de propósito: lá ele travaria a rolagem e o
-// voltar do Android o fecharia no lugar de voltar (nativeShell.ts).
+//
+// 02/12/2026, 14h01 — o Bruno testou com uma conta nova (@Isis): "apareceu o
+// sapo indicando para clicar na lupa por breves segundos, e ao scrollar o site
+// ele sumiu [...] O usuário precisa interagir com o tutorial para ele sumir, o
+// scroll não deve aniquilá-lo. Senti falta de um pergaminho de boas vindas
+// [...] ao clicar na busca o oráculo automaticamente preencher com um filme
+// [...] quando um oráculo do tutorial aparecer deixar o site levemente
+// escurecido ajudaria." Desde então:
+//   • a dica só sai com uma resposta: o botão do balão, "Depois", "Chega de
+//     dicas", o Esc (o voltar do Android vira Esc: o balão é um diálogo) ou
+//     um toque no que ela aponta, que faz o que a dica pedia. Rolar, tocar
+//     fora e o tempo não a tiram mais (antes: 14 s, 80 px ou um toque fora);
+//   • o site escurece em volta e só o alvo fica aceso e tocável (um furo no
+//     véu, clip-path); tocar no escuro sacode o balão;
+//   • antes da primeira dica, o pergaminho de boas-vindas (Welcome, abaixo);
+//   • "Me mostra" na chegada abre a busca e o Sapo digita "Interestelar",
+//     e a dica seguinte aponta o primeiro resultado (searchDemo);
+//   • 5 s entre dicas de chegada, até 8 por visita (antes: 60 s e 3: quem
+//     andava pelo site não via mais nada).
 
-type Kind = 'arrive' | 'react' | 'grad';
+type Kind = 'arrive' | 'react' | 'grad' | 'welcome';
 interface Shown {
   id: TipId | 'formatura' | 'bye';
   who: GuideWho;
@@ -53,6 +69,11 @@ interface Shown {
   // o alvo de novo, se ele ainda não estava na tela (o Acervo monta aos poucos)
   sel?: string;
   step?: number;
+  // z próprio (a dica da busca fica acima da busca do celular, z 95)
+  z?: number;
+  // onde ela apareceu: trocar de página ou abrir outra camada a adia
+  path?: string;
+  layer?: string;
 }
 
 const WHO: Record<TipId, GuideWho> = {
@@ -76,27 +97,43 @@ const WHO: Record<TipId, GuideWho> = {
   perfil: 'cypher',
   fora: 'fincher',
   humores: 'cypher',
+  boasvindas: 'bogart',
+  busca: 'bogart',
 };
+const COLORS: Record<GuideWho, string> = { bogart: '#7BC25A', fincher: '#EE7A3E', cypher: '#E2C84A' };
 // as que têm "Me mostra" (o resto tem "Valeu")
 const SHOWS = new Set<TipId>(['chegada', 'chegada-volta', 'olho', 'fora', 'humores']);
 // onde o guia pode falar (fora daqui: pôquer, Diretor, curadoria, cadastro…)
 const PLACES = /^\/($|library$|add-movies$|community$|profile$|oracle\/acervo$|lists$)/;
-const GAP_MS = 60_000;
-const REACT_GAP_MS = 8_000;
-const MAX_PER_VISIT = 3;
-// 02/12/2026 (o Bruno criou uma conta para testar: "nada daquele suposto
-// tutorial apareceu"). O banco mostrou que as dicas apareceram, mas cada uma
-// sumiu em 2 a 11 s: qualquer toque fora ou 80 px de rolagem contavam como
-// "ignorada", e quem chega mexendo na tela nem chega a ler. Agora:
-//   • nos primeiros GRACE_MS o balão não some com toque nem rolagem;
-//   • a rolagem precisa passar de SCROLL_PX;
-//   • a dica só conta como ouvida (e como ignorada) se ficou na tela pelo
-//     menos READ_MS; antes disso, ela volta na próxima chegada ao lugar.
-const IGNORE_MS = 20_000;
-const GRACE_MS = 2_500;
-const SCROLL_PX = 200;
-const READ_MS = 4_000;
+const GAP_MS = 5_000;
+const REACT_GAP_MS = 3_000;
+const MAX_PER_VISIT = 8;
 const LIFE_MS = 30 * 86_400_000;
+// acima da barra de cima (40), da de baixo (45) e do botão de instalar (50)
+const BASE_Z = 60;
+// acima da busca do celular (MobileSearch: 90 e 95)
+const DEMO_Z = 100;
+// a linha de um resultado da busca (celular e computador)
+const RESULT_SEL = '[aria-modal="true"] li.search-row > button, [data-guide="busca"] button.search-row';
+
+const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+
+// O véu com um furo no alvo: o clip-path também tira o furo da área de toque,
+// então o alvo continua tocável e o resto não.
+function veilClip(hole: DOMRect | null): string | undefined {
+  if (!hole) return undefined;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const x = Math.round(hole.left - 6);
+  const y = Math.round(hole.top - 6);
+  const w = Math.round(hole.width + 12);
+  const h = Math.round(hole.height + 12);
+  if (typeof CSS !== 'undefined' && CSS.supports?.('clip-path', 'path("M0 0H1V1Z")')) {
+    const r = Math.min(14, w / 2, h / 2);
+    return `path(evenodd, "M0 0H${W}V${H}H0Z M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z")`;
+  }
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x}px ${y}px, ${x + w}px ${y}px, ${x + w}px ${y + h}px, ${x}px ${y + h}px, ${x}px ${y}px)`;
+}
 
 const visible = (el: Element | null): el is HTMLElement => {
   if (!el) return false;
@@ -137,9 +174,27 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
   const [blink, setBlink] = useState(false);
   const [place, setPlace] = useState<{ bottom: number; left: number; z: number }>({ bottom: 90, left: 12, z: 46 });
   const [ring, setRing] = useState<DOMRect | null>(null);
+  const [nudging, setNudging] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const bubbleRef = useRef<HTMLDivElement>(null);
+  const veilRef = useRef<HTMLDivElement>(null);
+  const firstButton = useRef<HTMLButtonElement>(null);
+  // a dica que já está saindo (não fecha duas vezes)
+  const closing = useRef<Shown | null>(null);
+  // a demonstração da busca em andamento (uma nova cancela a anterior)
+  const demoRun = useRef(0);
+  const tryShowRef = useRef<() => void>(() => undefined);
+  // O guia mora num nó próprio no fim do <body>, recolocado no fim a cada dica:
+  // o Esc da pilha de camadas (overlays/stack.ts) deixa o diálogo que estiver
+  // por último na página cuidar do próprio Esc. Assim o Esc (e o voltar do
+  // Android) tira a dica e não fecha a ficha do título que está por baixo.
+  const host = useRef<HTMLDivElement | null>(null);
+  useEffect(
+    () => () => {
+      host.current?.remove();
+    },
+    [],
+  );
   // o que vale para esta visita (a página carregada)
   const visit = useRef({ count: 0, lastEnd: 0, arrivalUsed: false, later: new Set<string>(), pending: null as TipId | null, jackpotClosed: false });
   const seen = useRef(new Set<string>(readMirror(userId).seen));
@@ -147,8 +202,6 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
   const stateRef = useRef<GuideState | null>(null);
   stateRef.current = state;
   const shownRef = useRef<Shown | null>(null);
-  // quando o balão da vez apareceu (a carência e o tempo de leitura)
-  const shownAt = useRef(0);
   shownRef.current = shown;
 
   // ---------------------------------------------------------------- as falas
@@ -336,6 +389,8 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       if (s.rated >= 3 && s.shelf === 0 && !has('fora')) return tip('fora', 'arrive', null);
       if (!s.persona && s.shelf >= 1 && !has('ovo') && studio) return tip('ovo', 'arrive', studio);
       if (s.rated === 0 && s.watch === 0 && !has('chegada') && !has('chegada-volta')) {
+        // antes da primeira dica, o pergaminho de boas-vindas
+        if (!has('boasvindas')) return { id: 'boasvindas', who: 'bogart', text: '', kind: 'welcome', act: 'ok', target: null };
         // conta antiga e vazia: "de volta ao pântano"
         const born = Date.parse(s.createdAt || createdAt || '') || now;
         const id: TipId = now - born > 3 * 86_400_000 ? 'chegada-volta' : 'chegada';
@@ -371,7 +426,8 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     const floorEl = el ? el.querySelector('[data-guide-floor]') : firstVisible('[data-guide-floor]');
     const floor = floorEl && visible(floorEl) ? floorEl.getBoundingClientRect().top : window.innerHeight - 16;
     const wide = window.innerWidth >= 1024;
-    const nextPlace = { bottom: Math.max(8, Math.round(window.innerHeight - floor + 6)), left: wide ? 24 : 12, z: el ? z + 2 : 46 };
+    const cur0 = shownRef.current;
+    const nextPlace = { bottom: Math.max(8, Math.round(window.innerHeight - floor + 6)), left: wide ? 24 : 12, z: cur0?.z ?? (el ? z + 2 : BASE_Z) };
     const pk = `${nextPlace.bottom}:${nextPlace.left}:${nextPlace.z}`;
     if (pk !== placeKey.current) {
       placeKey.current = pk;
@@ -381,7 +437,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     if (cur?.sel && !(cur.target && cur.target.isConnected)) cur.target = firstVisible(cur.sel);
     const target = cur?.target;
     const rect = target && visible(target) ? target.getBoundingClientRect() : null;
-    const rk = rect ? `${Math.round(rect.left)}:${Math.round(rect.top)}:${Math.round(rect.width)}:${Math.round(rect.height)}` : '';
+    const rk = rect ? `${Math.round(rect.left)}:${Math.round(rect.top)}:${Math.round(rect.width)}:${Math.round(rect.height)}:${window.innerWidth}:${window.innerHeight}` : '';
     if (rk !== ringKey.current) {
       ringKey.current = rk;
       setRing(rect);
@@ -390,12 +446,29 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
 
   const show = useCallback(
     (next: Shown) => {
-      shownAt.current = Date.now();
+      next.path = window.location.pathname;
+      next.layer = marks().slice(-1)[0] ?? '';
+      // o alvo fora da tela (ou atrás da barra de baixo) vem para o meio
+      const t = next.target;
+      if (t instanceof HTMLElement) {
+        const r = t.getBoundingClientRect();
+        if (r.top < 64 || r.bottom > window.innerHeight - 150) t.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+      }
+      closing.current = null;
+      if (!host.current) {
+        host.current = document.createElement('div');
+        host.current.setAttribute('data-oracle-guide', '');
+      }
+      document.body.appendChild(host.current);
       setShown(next);
       shownRef.current = next;
-      if (next.kind === 'arrive') visit.current.arrivalUsed = true;
+      if (next.kind === 'arrive' || next.kind === 'welcome') visit.current.arrivalUsed = true;
       measure();
-      window.setTimeout(() => setOpen(true), calm ? 0 : 260);
+      window.setTimeout(() => {
+        setOpen(true);
+        // o foco vai para o balão (teclado e leitor de tela; o voltar do Android)
+        window.setTimeout(() => firstButton.current?.focus({ preventScroll: true }), calm ? 0 : 120);
+      }, calm ? 0 : 260);
     },
     [calm, measure],
   );
@@ -415,6 +488,7 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     const next = pick();
     if (next) show(next);
   }, [location.pathname, pick, show]);
+  tryShowRef.current = tryShow;
 
   // ---------------------------------------------------------------- chegadas e pulsos
   useEffect(() => {
@@ -443,18 +517,19 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
   }, [tryShow]);
 
   // ---------------------------------------------------------------- fechar
+  // 'ok' = respondeu (fica marcada como ouvida); 'later' = "Depois", o Esc ou a
+  // página trocou (volta na próxima visita); 'enough' = "Chega de dicas".
   const close = useCallback(
-    (how: 'ok' | 'later' | 'ignored' | 'enough') => {
+    (how: 'ok' | 'later' | 'enough') => {
       const cur = shownRef.current;
-      if (!cur) return;
+      if (!cur || closing.current === cur) return;
+      closing.current = cur;
       setOpen(false);
       const v = visit.current;
       v.lastEnd = Date.now();
-      // sumiu antes de dar para ler: não conta (nem como ouvida, nem como
-      // ignorada) e volta na próxima chegada a este lugar
-      const unread = how === 'ignored' && Date.now() - shownAt.current < READ_MS;
-      if (cur.kind !== 'grad' && cur.id !== 'bye' && !unread) v.count += cur.kind === 'arrive' ? 1 : 0;
+      if (cur.kind === 'arrive') v.count += 1;
       const finish = () => {
+        if (shownRef.current !== cur) return;
         setShown(null);
         shownRef.current = null;
         ringKey.current = '';
@@ -473,33 +548,66 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
         window.setTimeout(() => {
           if (!lines) return finish();
           const bye: Shown = { id: 'bye', who: cur.who, text: lines.bye[cur.who], kind: 'grad', act: 'none', target: null };
+          closing.current = null;
           setShown(bye);
           shownRef.current = bye;
+          setRing(null);
           setOpen(true);
           window.setTimeout(() => close('ok'), 3200);
         }, calm ? 0 : 240);
         return;
       }
-      if (unread) {
-        window.setTimeout(finish, calm ? 0 : 220);
-        return;
-      }
       if (how === 'later') v.later.add(cur.id);
       else if (cur.id !== 'formatura') remember([cur.id]);
-      mirror.current = { ...mirror.current, ignored: how === 'ignored' ? mirror.current.ignored + 1 : 0 };
-      writeMirror(userId, mirror.current);
-      if (how === 'ignored' && mirror.current.ignored >= 3) {
-        // três ignoradas seguidas: o guia se recolhe (volta pelos Ajustes)
-        remember([], { off: true });
-        window.setTimeout(() => {
-          finish();
-          setGuideEnd(userId, 'off');
-        }, 300);
-        return;
-      }
       window.setTimeout(finish, calm ? 0 : 220);
     },
     [calm, lines, remember, userId],
+  );
+
+  // ---------------------------------------------------------------- a busca demonstrada
+  // "Me mostra" (ou um toque na lupa) na chegada: a busca abre, o Sapo digita o
+  // título letra por letra, e a dica seguinte aponta o primeiro resultado.
+  // Para no meio se a pessoa digitar outra coisa ou fechar a busca.
+  const searchDemo = useCallback(
+    async (opening: boolean) => {
+      if (!lines) return;
+      const run = ++demoRun.current;
+      const lupa = firstVisible('[data-guide="lupa"]');
+      if (!opening) {
+        if (lupa) lupa.click();
+        else (firstVisible('[data-guide="busca"] input') as HTMLInputElement | null)?.focus();
+      }
+      let input: HTMLInputElement | null = null;
+      for (let i = 0; i < 40 && !input; i += 1) {
+        await sleep(100);
+        input = (firstVisible('[aria-modal="true"] input[inputmode="search"]') ?? firstVisible('[data-guide="busca"] input')) as HTMLInputElement | null;
+      }
+      if (!input || run !== demoRun.current) return;
+      await sleep(calm ? 0 : 500);
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+      if (!setValue) return;
+      const word = lines.demo;
+      for (let i = 1; i <= word.length; i += 1) {
+        if (run !== demoRun.current || !input.isConnected) return;
+        if (input.value !== word.slice(0, i - 1)) return;
+        setValue.call(input, word.slice(0, i));
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        await sleep(calm ? 0 : 95);
+      }
+      // no celular o teclado fecha, para os resultados aparecerem inteiros
+      if (lupa) input.blur();
+      let row: HTMLElement | null = null;
+      for (let i = 0; i < 60 && !row; i += 1) {
+        await sleep(150);
+        if (run !== demoRun.current || !input.isConnected) return;
+        row = firstVisible(RESULT_SEL);
+      }
+      if (!row || shownRef.current || seen.current.has('busca')) return;
+      await sleep(calm ? 0 : 400);
+      if (run !== demoRun.current || shownRef.current) return;
+      show({ id: 'busca', who: 'bogart', text: lines.tips.busca, kind: 'react', act: 'ok', target: firstVisible(RESULT_SEL) ?? row, sel: RESULT_SEL, z: DEMO_Z });
+    },
+    [calm, lines, show],
   );
 
   // a formatura: três balões seguidos
@@ -533,57 +641,85 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     if (cur.id === 'formatura') return graduate();
     const id = cur.id;
     close('ok');
+    if (cur.kind === 'welcome') {
+      // o pergaminho se enrola e o Sapo chega em seguida
+      visit.current.lastEnd = 0;
+      visit.current.arrivalUsed = false;
+      window.setTimeout(() => tryShowRef.current(), calm ? 60 : 480);
+      return;
+    }
     if (cur.act !== 'show') return;
     // "Me mostra" leva a pessoa adiante: a dica do lugar seguinte (a busca leva
-    // ao título) é a continuação dela e não espera o intervalo de 60 s
+    // ao título) é a continuação dela e não espera o intervalo
     visit.current.lastEnd = 0;
-    if (id === 'chegada' || id === 'chegada-volta') {
-      const lupa = firstVisible('[data-guide="lupa"]');
-      if (lupa) lupa.click();
-      else (firstVisible('[data-guide="busca"] input') ?? firstVisible('[data-guide="busca"]'))?.focus();
-    } else {
-      navigate('/oracle/acervo');
-    }
-  }, [close, graduate, navigate]);
+    if (id === 'chegada' || id === 'chegada-volta') void searchDemo(false);
+    else navigate('/oracle/acervo');
+  }, [calm, close, graduate, navigate, searchDemo]);
+
+  // um toque no escuro: o balão sacode (a dica espera uma resposta)
+  const nudge = useCallback(() => {
+    setNudging(true);
+    window.setTimeout(() => setNudging(false), 450);
+  }, []);
 
   // ---------------------------------------------------------------- enquanto o balão está aberto
   useEffect(() => {
     if (!shown) return;
-    // o anel acompanha o alvo (rolagem, teclado, a gaveta assentando)
+    // o anel e o furo acompanham o alvo (a rolagem para o meio, o teclado, a gaveta assentando)
     let raf = 0;
     const loop = () => {
       measure();
       raf = window.requestAnimationFrame(loop);
     };
     raf = window.requestAnimationFrame(loop);
-    if (shown.kind === 'grad') return () => window.cancelAnimationFrame(raf);
-    // ignorada: o tempo passou, a página rolou ou a pessoa tocou em outra coisa
-    const settled = () => Date.now() - shownAt.current >= GRACE_MS;
-    let baseY: number | null = null;
-    const timer = window.setTimeout(() => close('ignored'), IGNORE_MS);
-    const onScroll = () => {
-      if (!settled()) return;
-      // a rolagem conta a partir do fim da carência
-      if (baseY === null) baseY = window.scrollY;
-      if (Math.abs(window.scrollY - baseY) > SCROLL_PX) close('ignored');
+    if (shown.act === 'none') return () => window.cancelAnimationFrame(raf);
+    // Esc (e o voltar do Android, que vira Esc) = "Depois", e só a dica sai
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || shownRef.current !== shown) return;
+      e.stopPropagation();
+      close('later');
     };
-    const onDown = (e: PointerEvent) => {
-      if (settled() && bubbleRef.current && !bubbleRef.current.contains(e.target as Node)) close('ignored');
+    // um toque no alvo faz o que a dica pedia
+    const onClick = (e: MouseEvent) => {
+      const cur = shownRef.current;
+      if (cur !== shown || cur.kind === 'grad' || cur.kind === 'welcome' || closing.current === cur) return;
+      if (!cur.target || !cur.target.contains(e.target as Node)) return;
+      close('ok');
+      visit.current.lastEnd = 0;
+      if (cur.id === 'chegada' || cur.id === 'chegada-volta') void searchDemo(!!firstVisible('[data-guide="lupa"]'));
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pointerdown', onDown, true);
+    // outra camada por cima (sem ser pelo alvo): a dica volta depois
+    const offLayers = subscribeLayers(() => {
+      if (shownRef.current !== shown || closing.current === shown) return;
+      if ((marks().slice(-1)[0] ?? '') !== (shown.layer ?? '')) close('later');
+    });
+    // rolar a página por trás: o véu segura (a roda e o dedo)
+    const veil = veilRef.current;
+    const stop = (e: Event) => e.preventDefault();
+    veil?.addEventListener('wheel', stop, { passive: false });
+    veil?.addEventListener('touchmove', stop, { passive: false });
+    window.addEventListener('keydown', onKey, true);
+    document.addEventListener('click', onClick, true);
     return () => {
       window.cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('click', onClick, true);
+      offLayers();
+      veil?.removeEventListener('wheel', stop);
+      veil?.removeEventListener('touchmove', stop);
     };
-  }, [shown, close, measure]);
+  }, [shown, close, measure, searchDemo]);
+
+  // trocar de página com a dica aberta (o voltar, um link): ela volta depois
+  useEffect(() => {
+    const cur = shownRef.current;
+    if (cur && cur.path && cur.path !== location.pathname && cur.act !== 'none' && cur.kind !== 'grad') close('later');
+  }, [location.pathname, close]);
 
   // o desenho e a piscada
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d');
-    if (!ctx || !shown) return;
+    if (!ctx || !shown || shown.kind === 'welcome') return;
     const r = ring;
     const box = canvasRef.current!.getBoundingClientRect();
     const look: [number, number] = r
@@ -600,47 +736,150 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
     return () => window.clearInterval(id);
   }, [open, calm]);
 
-  if (!shown || !lines) return null;
-  const color = { bogart: '#7BC25A', fincher: '#EE7A3E', cypher: '#E2C84A' }[shown.who];
+  if (!shown || !lines || !host.current) return null;
+  const color = COLORS[shown.who];
   const last = shown.id === 'formatura' && shown.step === 2;
+  // o véu: em toda dica que espera resposta (não na despedida, que sai sozinha);
+  // o furo só onde há um alvo para tocar
+  const veiled = shown.act !== 'none';
+  const hole = shown.kind === 'arrive' || shown.kind === 'react' ? ring : null;
+  const clip = veilClip(hole);
 
-  return (
+  return createPortal(
     <>
-      {ring && (
+      {veiled && (
         <div
-          className={`og-ring ${open ? 'is-on' : ''} ${calm ? '' : 'is-pulse'}`}
-          style={{ left: ring.left - 6, top: ring.top - 6, width: ring.width + 12, height: ring.height + 12, zIndex: place.z, ['--og-c' as string]: color }}
+          ref={veilRef}
+          className={`og-veil ${open ? 'is-on' : ''}`}
+          style={{ zIndex: place.z, clipPath: clip, WebkitClipPath: clip }}
+          onPointerDown={nudge}
           aria-hidden
+          data-guide-veil
         />
       )}
-      <div className={`og-guide ${open ? 'is-on' : ''} ${calm ? 'is-calm' : ''}`} style={{ left: place.left, bottom: place.bottom, zIndex: place.z + 1 }} role="status" aria-live="polite" aria-label={lines.ui.region}>
-        <canvas ref={canvasRef} className="og-mascot" width={MASCOT_W} height={MASCOT_H} aria-hidden />
-        <div ref={bubbleRef} className="og-bubble" style={{ ['--og-c' as string]: color }}>
-          <p className="og-who">
-            <i aria-hidden />
-            {lines.names[shown.who]}
-          </p>
-          <p className="og-say">{shown.text}</p>
-          {shown.act !== 'none' && (
-            <div className="og-row">
-              <button type="button" className="og-b1" onClick={primary}>
-                {shown.id === 'formatura' ? (last ? lines.ui.bye : lines.ui.ok) : shown.act === 'show' ? lines.ui.show : lines.ui.ok}
-              </button>
-              {shown.kind !== 'grad' && (
-                <>
-                  <button type="button" className="og-b2" onClick={() => close('later')}>
-                    {lines.ui.later}
+      {shown.kind === 'welcome' ? (
+        <Welcome lines={lines} z={place.z + 2} open={open} calm={calm} nudging={nudging} startRef={firstButton} onStart={primary} onSkip={() => close('enough')} />
+      ) : (
+        <>
+          {ring && (
+            <div
+              className={`og-ring ${open ? 'is-on' : ''} ${calm ? '' : 'is-pulse'}`}
+              style={{ left: ring.left - 6, top: ring.top - 6, width: ring.width + 12, height: ring.height + 12, zIndex: place.z + 1, ['--og-c' as string]: color }}
+              aria-hidden
+            />
+          )}
+          <div
+            className={`og-guide ${open ? 'is-on' : ''} ${calm ? 'is-calm' : ''}`}
+            style={{ left: place.left, bottom: place.bottom, zIndex: place.z + 2 }}
+            {...(veiled ? { role: 'dialog', 'aria-modal': true, 'aria-label': lines.ui.region } : { role: 'status', 'aria-live': 'polite' as const, 'aria-label': lines.ui.region })}
+            data-guide-tip={shown.id}
+          >
+            <canvas ref={canvasRef} className="og-mascot" width={MASCOT_W} height={MASCOT_H} aria-hidden />
+            <div className={`og-bubble ${nudging ? 'is-nudge' : ''}`} style={{ ['--og-c' as string]: color }}>
+              <p className="og-who">
+                <i aria-hidden />
+                {lines.names[shown.who]}
+              </p>
+              <p className="og-say">{shown.text}</p>
+              {shown.act !== 'none' && (
+                <div className="og-row">
+                  <button ref={firstButton} type="button" className="og-b1" onClick={primary}>
+                    {shown.id === 'formatura' ? (last ? lines.ui.bye : lines.ui.ok) : shown.act === 'show' ? lines.ui.show : lines.ui.ok}
                   </button>
-                  <button type="button" className="og-b3" onClick={() => close('enough')}>
-                    {lines.ui.enough}
-                  </button>
-                </>
+                  {shown.kind !== 'grad' && (
+                    <>
+                      <button type="button" className="og-b2" onClick={() => close('later')}>
+                        {lines.ui.later}
+                      </button>
+                      <button type="button" className="og-b3" onClick={() => close('enough')}>
+                        {lines.ui.enough}
+                      </button>
+                    </>
+                  )}
+                </div>
               )}
             </div>
-          )}
+          </div>
+        </>
+      )}
+    </>,
+    host.current,
+  );
+};
+
+// ---------------------------------------------------------------- o pergaminho de boas-vindas
+// 02/12/2026, pedido do Bruno: "Senti falta de um pergaminho de boas vindas com
+// uma breve apresentação". Aparece uma vez, na home, antes da primeira dica:
+// os três oráculos em pé no papel, o que o site faz em uma frase e o que cada
+// um ensina. O papel se desenrola entre as duas varas (o único movimento; com
+// "reduzir movimento" ele já aparece aberto). "Começar" chama o Sapo; "Pular
+// as dicas" desliga o guia (volta pelos Ajustes do Perfil).
+const TRIO: GuideWho[] = ['bogart', 'fincher', 'cypher'];
+const TRIO_LOOK: [number, number][] = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+];
+
+const Welcome: React.FC<{
+  lines: GuideLines;
+  z: number;
+  open: boolean;
+  calm: boolean;
+  nudging: boolean;
+  startRef: React.RefObject<HTMLButtonElement>;
+  onStart: () => void;
+  onSkip: () => void;
+}> = ({ lines, z, open, calm, nudging, startRef, onStart, onSkip }) => {
+  const canvases = useRef<(HTMLCanvasElement | null)[]>([]);
+  useEffect(() => {
+    canvases.current.forEach((cv, i) => {
+      const ctx = cv?.getContext('2d');
+      if (ctx) paintMascot(ctx, TRIO[i], TRIO_LOOK[i], false);
+    });
+  }, []);
+  return (
+    <div className="og-welcome" style={{ zIndex: z }} role="dialog" aria-modal="true" aria-labelledby="og-welcome-title" data-guide-tip="boasvindas">
+      <div className={`og-scroll ${open ? 'is-on' : ''} ${calm ? 'is-calm' : ''} ${nudging ? 'is-nudge' : ''}`}>
+        <i className="og-rod" aria-hidden />
+        <div className="og-unroll">
+          <div className="og-paper">
+            <div className="og-trio" aria-hidden>
+              {TRIO.map((who, i) => (
+                <canvas
+                  key={who}
+                  ref={(el) => {
+                    canvases.current[i] = el;
+                  }}
+                  width={MASCOT_W}
+                  height={MASCOT_H}
+                />
+              ))}
+            </div>
+            <h2 id="og-welcome-title">{lines.welcome.title}</h2>
+            <p className="og-lead">{lines.welcome.lead}</p>
+            <ul className="og-roles">
+              {TRIO.map((who) => (
+                <li key={who} style={{ ['--og-c' as string]: COLORS[who] }}>
+                  <b>
+                    <i aria-hidden />
+                    {lines.names[who]}
+                  </b>
+                  <span>{lines.welcome.roles[who]}</span>
+                </li>
+              ))}
+            </ul>
+            <button ref={startRef} type="button" className="og-b1 og-start" onClick={onStart}>
+              {lines.welcome.start}
+            </button>
+            <button type="button" className="og-b3 og-skip" onClick={onSkip}>
+              {lines.welcome.skip}
+            </button>
+          </div>
         </div>
+        <i className="og-rod" aria-hidden />
       </div>
-    </>
+    </div>
   );
 };
 
