@@ -1,6 +1,6 @@
 {
  "_": "Funções do banco que a tela chama e que já foram conferidas (existem e podem ser chamadas). Ver scripts/check-rpc.mjs.",
- "conferido_em": "2026-12-01",
+ "conferido_em": "2026-12-02",
  "confirmed": [
   "ack_cobra_kit_drops",
   "add_feed_comment",
@@ -12,6 +12,9 @@
   "delete_user_account",
   "director_audit_list",
   "director_event_trial",
+  "director_mail_get",
+  "director_mail_list",
+  "director_mail_set",
   "director_premium_people",
   "director_self_revoke",
   "director_title_info",
@@ -30,6 +33,7 @@
   "get_friends_of_friends",
   "get_friends_watchlist_movies",
   "get_friends_with_watchlist",
+  "get_guide_state",
   "get_home_trailer_pick",
   "get_invite_preview",
   "get_jackpot_catalog",
@@ -86,6 +90,7 @@
   "get_user_premium_status",
   "get_visible_profiles",
   "get_watched_episodes_for_profile",
+  "guide_mark",
   "is_lifetime_premium",
   "jackpot_claim_daily",
   "jackpot_claim_mission",
