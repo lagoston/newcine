@@ -2740,7 +2740,7 @@
       "effectsRule": "When an effect comes up: holographic {{holo}}%, negative {{negative}}%, ultra red {{ultra}}%.",
       "specialSaved_one": "You also have {{count}} saved special chip, which never expires.",
       "specialSaved_other": "You also have {{count}} saved special chips, which never expire.",
-      "luckyRule": "Every {{count}} spins with chips, the luck meter fills and your next chip spin (regular or special) becomes a Lucky Spin: 20% rare, 50% epic, 30% legendary."
+      "luckyRule": "Every {{count}} spins with chips, the luck meter fills and your next regular chip spin becomes a Lucky Spin: 20% rare, 50% epic, 30% legendary. The Lucky Spin does not fill the meter."
     },
     "library": {
       "menuItem": "Collection poster",
@@ -2789,13 +2789,13 @@
       "ready": "Lucky Spin ready!",
       "readyMany_one": "{{count}} Lucky Spin ready!",
       "readyMany_other": "{{count}} Lucky Spins ready!",
-      "use": "Spin with a chip",
-      "needChip": "You need a chip",
-      "useAria_one": "Spin with the chosen chip as a Lucky Spin: a rare, epic or legendary poster",
-      "useAria_other": "Spin with the chosen chip using one of your {{count}} Lucky Spins: a rare, epic or legendary poster",
-      "odds": "20% rare, 50% epic, 30% legendary. Applies to your next chip spin, regular or special.",
+      "use": "Spin with a regular chip",
+      "needChip": "You need a regular chip",
+      "useAria_one": "Spin with a regular chip as a Lucky Spin: a rare, epic or legendary poster",
+      "useAria_other": "Spin with a regular chip using one of your {{count}} Lucky Spins: a rare, epic or legendary poster",
+      "odds": "20% rare, 50% epic, 30% legendary. Applies to your next regular chip spin and does not fill the meter.",
       "spinning": "Rare, epic or legendary on the line",
-      "earned": "Meter full: your next chip spin is a Lucky Spin!",
+      "earned": "Meter full: your next regular chip spin is a Lucky Spin!",
       "none": "You don't have a Lucky Spin right now.",
       "doorReady_one": "Lucky Spin ready",
       "doorReady_other": "{{count}} Lucky Spins ready"

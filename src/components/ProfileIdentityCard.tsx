@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { User, Crown, Loader2, Camera, Plus } from 'lucide-react';
+import { User, Crown, Loader2, Plus } from 'lucide-react';
 import { getFrameClass, frameUsesComponent } from '../lib/frames';
 import { FlipFrame } from './kitFrames/FlipFrame';
 import { getBannerClass, getBannerTone } from '../lib/banners';
@@ -78,8 +78,11 @@ interface ProfileIdentityCardProps {
   topRight?: React.ReactNode;
   // Enviando uma foto nova: mostra um carregando no lugar do avatar.
   avatarBusy?: boolean;
-  // No próprio perfil: tocar na foto abre o Editar perfil (a foto ganha o selo
-  // da câmera) e tocar na tag abre as Tags (sem tag, aparece o convite).
+  // No próprio perfil: tocar na foto abre o Editar perfil e tocar na tag abre
+  // as Tags (sem tag, aparece o convite). 02/12/2026: a foto não tem mais o
+  // selo roxo da câmera (pedido do Bruno: "remova o símbolo roxo de máquina
+  // fotográfica colado ao avatar para trocar a foto, afinal já temos a troca
+  // possível através de editar perfil"); o toque na foto continua como atalho.
   onAvatarClick?: () => void;
   onTagClick?: () => void;
   // Quando presente, entra no lugar do nome/tag/bio e o canhoto some (a página
@@ -251,9 +254,6 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
               {onAvatarClick ? (
                 <button type="button" onClick={onAvatarClick} className="idc-avatar-btn" aria-label={t('profile.editProfile')} title={t('profile.editProfile')}>
                   {avatar}
-                  <span aria-hidden className="idc-avatar-badge">
-                    <Camera className="w-4 h-4" />
-                  </span>
                 </button>
               ) : (
                 avatar

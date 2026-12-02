@@ -50,7 +50,6 @@ import { getMyTrades, type PosterTrade } from '../../lib/posterTrades';
 import PosterTradesPanel from './PosterTradesPanel';
 import PosterInfoSheet from './PosterInfoSheet';
 import { DailyChipReward } from './DailyChip';
-import TablePrizeSeal from '../poker/jackpot/TablePrizeSeal';
 import '../../styles/pixelSheet.css';
 import '../../styles/pixelUi.css';
 import '../../styles/posterJackpot.css';
@@ -277,11 +276,14 @@ const Machine: React.FC<{
   }, []);
 
   // O Giro da Sorte (18/11/2026, pedido do Bruno): não é mais um giro grátis.
-  // Com um guardado, o próximo giro com ficha (comum ou especial) sai com as
-  // chances dele e gasta a ficha; o banco aplica sozinho. Parada, a máquina já
-  // fica dourada e mostra as chances do Giro da Sorte ("armada"); durante o
-  // giro e a revelação vale o que era na hora de girar (luckyRun).
-  const armed = state.luckySpins > 0 && kind !== 'legend';
+  // Com um guardado, o próximo giro com ficha comum sai com as chances dele e
+  // gasta a ficha; o banco aplica sozinho. Parada, com a ficha comum escolhida,
+  // a máquina já fica dourada e mostra as chances do Giro da Sorte ("armada");
+  // durante o giro e a revelação vale o que era na hora de girar (luckyRun).
+  // 02/12/2026 (pedido do Bruno: "faça com que apenas fichas básicas possam ser
+  // usadas no giro da sorte"): a ficha especial gira normal e o bônus continua
+  // guardado; a barra da sorte vira o atalho para girar com uma ficha comum.
+  const armed = state.luckySpins > 0 && kind === 'normal';
   const luckyMode = luckyRun || (phase === 'idle' && armed);
   // Com a ficha lendária escolhida a máquina também fica dourada, mas o
   // letreiro é o dela (sempre um lendário).
@@ -304,24 +306,28 @@ const Machine: React.FC<{
   const canSpin = hasChip && left > 0;
   const spinning = phase === 'spinning';
 
-  const run = async () => {
+  // chip: a ficha deste giro (a escolhida no porta-fichas, ou a comum quando o
+  // giro vem da barra da sorte).
+  const run = async (chip: ChipKind = kind) => {
     if (busyRef.current || !catalog?.length) return;
     if (complete) {
       toast(t('jackpot.machine.complete'));
       return;
     }
-    const pullKind = kind;
-    if (!hasChip) {
+    const pullKind = chip;
+    const chipOk = chip === 'special' ? state.specialAvailable : chip === 'legend' ? state.legendTickets > 0 : state.tickets > 0;
+    const chipLeft = chip === 'special' ? state.remainingSpecial : chip === 'legend' ? legendLeft : state.remaining;
+    if (!chipOk) {
       toast(pullKind === 'special' ? t('jackpot.machine.noSpecial') : pullKind === 'legend' ? t('jackpot.machine.noLegend') : t('jackpot.machine.noTickets'));
       return;
     }
-    if (left <= 0) {
+    if (chipLeft <= 0) {
       toast(pullKind === 'legend' ? t('jackpot.machine.legendComplete') : t('jackpot.machine.specialComplete'));
       return;
     }
     busyRef.current = true;
     primeJackpotAudio();
-    setLuckyRun(armed);
+    setLuckyRun(pullKind === 'normal' && state.luckySpins > 0);
     setPhase('spinning');
     setWinnerKey(null);
     setEquipped(false);
@@ -384,10 +390,12 @@ const Machine: React.FC<{
     setWinnerKey(prize.key);
     setPhase('landed');
     playReveal(res.item.rarity, res.effect !== 'none');
-    // Todo giro gasta ficha, então todo giro anda a barra (inclusive o que usou o bônus).
+    // O giro com ficha anda a barra; desde 02/12/2026 o giro que usou o bônus do
+    // Giro da Sorte não anda (pedido do Bruno: "o próprio giro da sorte está
+    // contando para encher a barra do próximo, o que não deve ocorrer").
     onState({ luckyProgress: res.luckyProgress, luckySpins: res.luckySpins });
-    // (a ficha lendária não anda a barra: nenhuma casa acende)
-    setFreshCell(res.luckyEarned || pullKind === 'legend' ? null : res.luckyProgress - 1);
+    // (a ficha lendária e o Giro da Sorte não andam a barra: nenhuma casa acende)
+    setFreshCell(res.luckyEarned || pullKind === 'legend' || res.lucky ? null : res.luckyProgress - 1);
     try {
       if (res.item.rarity === 'legendary') navigator.vibrate?.([30, 40, 60]);
       else if (res.item.rarity === 'epic' || res.luckyEarned) navigator.vibrate?.(40);
@@ -520,9 +528,13 @@ const Machine: React.FC<{
             goal={state.luckyGoal}
             fresh={freshCell}
             active={luckyRun}
-            hasChip={hasChip && kind !== 'legend'}
+            hasChip={state.tickets > 0}
             disabled={phase !== 'idle' || complete || !catalog?.length}
-            onUse={run}
+            onUse={() => {
+              // o Giro da Sorte só vale com a ficha comum
+              if (kind !== 'normal') setKind('normal');
+              void run('normal');
+            }}
           />
         </div>
       </div>
@@ -542,7 +554,7 @@ const Machine: React.FC<{
         <span className="pj-spin-collar">
           <motion.button
             type="button"
-            onClick={spinning ? () => reelRef.current?.skip() : run}
+            onClick={spinning ? () => reelRef.current?.skip() : () => void run()}
             disabled={phase === 'landed' || (!spinning && (complete || !catalog?.length))}
             aria-label={spinning ? t('jackpot.machine.skipAria') : complete ? t('jackpot.machine.completeShort') : t('jackpot.machine.spin')}
             whileTap={reduceMotion ? undefined : { scale: 0.95 }}
@@ -721,8 +733,10 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
                     <Check className="w-3.5 h-3.5" aria-hidden />
                   </span>
                 )}
-                {/* Ganho no Pôster Poker: não entra em trocas (03/11/2026). */}
-                {poster.tradeable === false && <TablePrizeSeal size="xs" className="absolute top-1.5 left-1.5" />}
+                {/* Ganho no Pôster Poker (não entra em trocas): o selo saiu da
+                    grade em 02/12/2026 (pedido do Bruno: "Remova a tag 'Poster
+                    Poker' de cima dos posteres advindos do poker na coleção, ela
+                    só deve aparecer ao clicar no poster"); fica no PosterInfoSheet. */}
               </button>
             </li>
           ))}

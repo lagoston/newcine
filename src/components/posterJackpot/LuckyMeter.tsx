@@ -11,9 +11,10 @@ import '../../styles/posterJackpot.css';
 // giro.
 //
 // Desde 18/11/2026 (pedido do Bruno) o Giro da Sorte não é mais grátis: é o
-// bônus do próximo giro com ficha (comum ou especial), que sai com as chances
-// dele e gasta a ficha. Tocar na barra pronta gira com a ficha escolhida no
-// porta-fichas, igual ao botão GIRAR; sem ficha, a barra diz que falta uma.
+// bônus do próximo giro com ficha, que sai com as chances dele e gasta a
+// ficha. Desde 02/12/2026 só a ficha comum usa o bônus, e o giro com o bônus
+// não anda a barra: tocar na barra pronta gira com uma ficha comum (mesmo com
+// a especial escolhida no porta-fichas); sem ficha comum, a barra diz que falta.
 
 const LuckyMeter: React.FC<{
   progress: number;

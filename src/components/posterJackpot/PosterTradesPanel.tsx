@@ -274,18 +274,21 @@ const PickGrid: React.FC<{
     <ul className="grid grid-cols-4 sm:grid-cols-5 gap-2">
       {posters.map((poster) => {
         const active = selected.some((item) => sameVersion(item, poster));
-        // Prêmio da mesa: o servidor já tira da lista; se vier, fica travado.
+        // Pôster do pôquer (exclusivo, dourado, prêmio da mesa): desde
+        // 02/12/2026 aparece na coleção do amigo só para ver. Abre o menu
+        // expandido (com o selo do Pôster Poker e "não entra em trocas"), sem
+        // escolher; na grade fica sem selo, como na coleção.
         const tablePrize = isTablePrize(poster);
         // Já oferecido numa proposta aberta minha (só vem nos meus).
         const reserved = !!poster.reserved;
-        const blocked = !!poster.other_has || tablePrize || reserved;
+        const blocked = !tablePrize && (!!poster.other_has || reserved);
         return (
           <li key={`${poster.id}:${poster.effect}`}>
             <button
               type="button"
               onClick={() => !blocked && onOpen(poster)}
               disabled={blocked}
-              aria-pressed={active}
+              aria-pressed={tablePrize ? undefined : active}
               aria-label={t('trades.info.open', { title: titleOf(poster, isPt) })}
               className={`relative block w-full rounded-lg transition ${FOCUS_RING} ${blocked ? 'cursor-not-allowed' : 'hover:-translate-y-0.5'}`}
               style={{ boxShadow: active ? '0 0 0 2.5px #F4C454, 0 0 18px -2px rgba(244,196,84,0.8)' : undefined }}
@@ -296,7 +299,7 @@ const PickGrid: React.FC<{
                 alt=""
                 size="w185"
                 animated={false}
-                className={`aspect-[2/3] rounded-lg ${blocked ? 'opacity-30 grayscale' : full && !active ? 'opacity-55' : ''}`}
+                className={`aspect-[2/3] rounded-lg ${blocked ? 'opacity-30 grayscale' : full && !active && !tablePrize ? 'opacity-55' : ''}`}
                 mark={blocked ? null : { rarity: poster.rarity, serial: poster.serial, size: 'xs' }}
               />
               {active && (
@@ -306,7 +309,7 @@ const PickGrid: React.FC<{
               )}
               {blocked && (
                 <span className="absolute inset-x-1 bottom-1 rounded-md px-1 py-0.5 text-[10px] font-semibold leading-tight text-center" style={{ background: 'rgba(10,14,44,0.85)', color: PAPER }}>
-                  {tablePrize ? t('pokerEntry.trades.seal') : reserved && !poster.other_has ? t('trades.reserved') : blockedLabel}
+                  {reserved && !poster.other_has ? t('trades.reserved') : blockedLabel}
                 </span>
               )}
             </button>
@@ -535,6 +538,8 @@ const ProposeFlow: React.FC<{ onDone: () => void; onBack: () => void; onLayer?: 
         onLayer={onLayer}
       >
         {info &&
+          // pôster do pôquer: só para ver (o menu já diz que não entra em trocas)
+          !isTablePrize(info.poster) &&
           (infoChosen ? (
             <div className="mt-4 flex flex-col items-center gap-2">
               <p className="inline-flex items-center gap-1.5 text-[13.5px] font-semibold" style={{ color: '#FFE8A3' }}>

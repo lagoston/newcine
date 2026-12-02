@@ -135,9 +135,10 @@ export interface JackpotState {
   legendTickets: number;
   // A barra da sorte: a cada LUCKY_GOAL giros com ficha, um Giro da Sorte
   // guardado. Desde 18/11/2026 ele é um bônus, não um giro grátis: o próximo
-  // giro com ficha (comum ou especial) sai com as chances do Giro da Sorte
-  // (LUCKY_ODDS) e gasta a ficha. luckyProgress vai de 0 a 9; luckySpins são
-  // os bônus guardados (acumulam; cada giro com ficha usa um).
+  // giro com ficha sai com as chances do Giro da Sorte (LUCKY_ODDS) e gasta a
+  // ficha. Desde 02/12/2026 só a ficha comum usa o bônus (a especial gira
+  // normal e o bônus fica guardado) e o giro com o bônus não anda a barra.
+  // luckyProgress vai de 0 a 9; luckySpins são os bônus guardados (acumulam).
   luckyProgress: number;
   luckySpins: number;
   luckyGoal: number;

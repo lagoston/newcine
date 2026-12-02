@@ -138,8 +138,8 @@
   height: 120px;
   margin-top: -64px;
 }
-/* No próprio perfil a foto é um botão (abre o Editar perfil), com o selo da
-   câmera no canto. */
+/* No próprio perfil a foto é um botão (abre o Editar perfil). O selo roxo da
+   câmera saiu em 02/12/2026: trocar a foto é no Editar perfil. */
 .idc-avatar-btn {
   position: relative;
   display: block;
@@ -153,22 +153,6 @@
   outline: 2px solid #f0abfc;
   outline-offset: 6px;
 }
-/* (À esquerda: no canto de baixo à direita mora a abóbora do Halloween.) */
-.idc-avatar-badge {
-  position: absolute;
-  left: -6px;
-  bottom: -2px;
-  z-index: 21;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  background: #6d3fd9;
-  box-shadow: inset 0 0 0 2px #d6c8ff, inset 0 -5px 0 rgba(0, 0, 0, 0.28);
-  color: #fff;
-  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
-}
-
 /* com o gorro de Natal (sobe uns 55 px acima da foto) a capa ganha altura */
 .idc-card.is-hat .idc-card-in {
   --idc-cover-h: 132px;

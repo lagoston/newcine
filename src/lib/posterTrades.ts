@@ -63,11 +63,16 @@ export async function getTradeFriends(): Promise<TradeFriend[]> {
   return (Array.isArray(data) ? data : []) as TradeFriend[];
 }
 
+// 02/12/2026 (pedido do Bruno: os pôsteres do pôquer devem aparecer na coleção
+// para os outros verem, "mesmo que não sejam possiveis de serem trocados"): o
+// banco manda à parte, em theirs_locked, o que o amigo tem e não entra em
+// trocas (exclusivos do Pôster Poker, dourados, prêmios da mesa), com
+// tradeable = false. Vão no fim da coleção dele, só para ver.
 export async function getTradeBoard(friendId: string): Promise<{ mine: TradePoster[]; theirs: TradePoster[] }> {
   const { data, error } = await supabase.rpc('get_trade_board', { p_friend: friendId });
   if (error) throw error;
-  const raw = (data || {}) as { mine?: TradePoster[]; theirs?: TradePoster[] };
-  return { mine: raw.mine || [], theirs: raw.theirs || [] };
+  const raw = (data || {}) as { mine?: TradePoster[]; theirs?: TradePoster[]; theirs_locked?: TradePoster[] };
+  return { mine: raw.mine || [], theirs: [...(raw.theirs || []), ...(raw.theirs_locked || [])] };
 }
 
 // Limite diário (31/10/2026): até 3 trocas feitas e 3 propostas enviadas

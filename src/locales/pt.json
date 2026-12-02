@@ -2745,7 +2745,7 @@
       "effectsRule": "Quando sai efeito: holográfico {{holo}}%, negativo {{negative}}%, ultra vermelho {{ultra}}%.",
       "specialSaved_one": "Você também tem {{count}} ficha especial guardada, que não vence.",
       "specialSaved_other": "Você também tem {{count}} fichas especiais guardadas, que não vencem.",
-      "luckyRule": "A cada {{count}} giros com fichas, a barra da sorte enche e o próximo giro com ficha (comum ou especial) vira um Giro da Sorte: raro 20%, épico 50%, lendário 30%."
+      "luckyRule": "A cada {{count}} giros com fichas, a barra da sorte enche e o próximo giro com ficha comum vira um Giro da Sorte: raro 20%, épico 50%, lendário 30%. O Giro da Sorte não anda a barra."
     },
     "library": {
       "menuItem": "Pôster da coleção",
@@ -2794,13 +2794,13 @@
       "ready": "Giro da Sorte pronto!",
       "readyMany_one": "{{count}} Giro da Sorte pronto!",
       "readyMany_other": "{{count}} Giros da Sorte prontos!",
-      "use": "Girar com ficha",
-      "needChip": "Falta uma ficha",
-      "useAria_one": "Girar com a ficha escolhida valendo o Giro da Sorte: um pôster raro, épico ou lendário",
-      "useAria_other": "Girar com a ficha escolhida valendo um dos {{count}} Giros da Sorte: um pôster raro, épico ou lendário",
-      "odds": "Raro 20%, épico 50%, lendário 30%. Vale no próximo giro com ficha, comum ou especial.",
+      "use": "Girar com ficha comum",
+      "needChip": "Falta uma ficha comum",
+      "useAria_one": "Girar com uma ficha comum valendo o Giro da Sorte: um pôster raro, épico ou lendário",
+      "useAria_other": "Girar com uma ficha comum valendo um dos {{count}} Giros da Sorte: um pôster raro, épico ou lendário",
+      "odds": "Raro 20%, épico 50%, lendário 30%. Vale no próximo giro com ficha comum e não anda a barra.",
       "spinning": "Valendo raro, épico ou lendário",
-      "earned": "Barra cheia: o próximo giro com ficha é um Giro da Sorte!",
+      "earned": "Barra cheia: o próximo giro com ficha comum é um Giro da Sorte!",
       "none": "Você não tem Giro da Sorte agora.",
       "doorReady_one": "Giro da Sorte pronto",
       "doorReady_other": "{{count}} Giros da Sorte prontos"
