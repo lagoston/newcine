@@ -83,6 +83,28 @@ const convertImageToWebP = (file: File): Promise<Blob> =>
     img.src = objectUrl;
   });
 
+// O arquivo é animado de verdade? (02/12/2026) Lê os bytes, sem decodificar:
+//   • GIF: mais de um bloco de controle de quadro (21 F9 04), um por quadro;
+//   • WebP: cabeçalho estendido (VP8X) com a marca de animação (bit 0x02).
+// Um .webp que na verdade é PNG ou JPEG (acontece) não é animado.
+const isAnimatedFile = async (file: File): Promise<boolean> => {
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const ascii = (from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
+    if (ascii(0, 3) === 'GIF') {
+      let frames = 0;
+      for (let i = 0; i < bytes.length - 2; i += 1) {
+        if (bytes[i] === 0x21 && bytes[i + 1] === 0xf9 && bytes[i + 2] === 0x04 && ++frames > 1) return true;
+      }
+      return false;
+    }
+    if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return ascii(12, 16) === 'VP8X' && (bytes[20] & 0x02) !== 0;
+    return false;
+  } catch {
+    return false;
+  }
+};
+
 const extractAvatarStoragePath = (url: string): string | null => {
   const idx = url.indexOf(STORAGE_AVATARS_PATH_MARKER);
   if (idx === -1) return null;
@@ -395,8 +417,13 @@ export default function Profile() {
     // arquivo, e sim ele nunca ter sido reconhecido como "pode ser
     // animado" antes de passar pelo canvas.
     const isWebp = file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp');
-    const isAnimatable = isGif || isWebp;
     const isUserPremium = isPremium || profile?.plan_type === 'premium';
+    // 02/12/2026 (o estouro do "Cached Egress"): só vai cru o que é animado
+    // DE VERDADE. Antes todo .gif/.webp de quem é Premium ia sem conversão,
+    // mesmo parado: fotos paradas de 300 a 480 KB (uma era até um PNG com
+    // nome .webp) no lugar dos ~40 KB da conversão. Agora o arquivo é lido e
+    // só a animação de verdade escapa do canvas.
+    const isAnimatable = (isGif || isWebp) && (await isAnimatedFile(file));
     const isPremiumAnimated = isAnimatable && isUserPremium;
 
     console.log(
@@ -479,9 +506,13 @@ export default function Profile() {
       const filePath = `${session.user.id}/${Date.now()}.${ext}`;
       console.log('[Avatar Upload] filePath:', filePath);
 
+      // 02/12/2026: cada envio tem nome novo (a hora no nome), então o
+      // arquivo nunca muda: o navegador pode guardar por um ano (antes, 1
+      // hora; ver o estouro do "Cached Egress" no vite.config.ts, regra
+      // "avatars").
       const { data: uploadData, error: uploadError } = await supabase.storage.from('avatars').upload(filePath, uploadBlob, {
         contentType,
-        cacheControl: '3600',
+        cacheControl: '31536000',
         upsert: true,
       });
 

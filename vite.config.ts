@@ -281,6 +281,29 @@ export default defineConfig({
             }
           },
           {
+            // 02/12/2026: as fotos de perfil (o bucket avatars do Supabase). O
+            // Bruno viu o "Cached Egress" do plano grátis estourar (5,3 de 5 GB):
+            // quase tudo eram as fotos de perfil, ~0,5 GB por dia, 99% de iPhone
+            // no site. Cada iPhone pedia a mesma foto de novo várias vezes por
+            // hora (até 9 vezes em 5 minutos), apesar do max-age=3600 que o
+            // Supabase manda. Cada foto tem um nome único por envio
+            // (<pessoa>/<hora do envio>.<ext>; trocar a foto cria outro nome),
+            // então "guardou, vale": a foto passa a sair do aparelho. As
+            // respostas de <img> de outro domínio são opacas (status 0), por
+            // isso o 0 entra nos aceitos.
+            urlPattern: ({ url }) => /\.supabase\.co$/.test(url.hostname) && url.pathname.startsWith('/storage/v1/object/public/avatars/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'avatars',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 dias
+                purgeOnQuotaError: true
+              }
+            }
+          },
+          {
             urlPattern: /^https:\/\/image\.tmdb\.org\/.*/i,
             handler: 'CacheFirst',
             options: {
