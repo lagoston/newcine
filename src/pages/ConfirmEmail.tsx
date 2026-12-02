@@ -8,13 +8,15 @@ import { useAuth } from '../lib/auth';
 import { AuthShell, AuthHeading } from '../components/AuthUI';
 import { MIST, PAPER, VELVET, FOCUS_RING } from '../lib/oracleTheme';
 
-// /auth/confirmar (02/12/2026): o botão do e-mail de confirmação cai aqui, no
-// próprio cineoracle.com, com o token_hash do Supabase
-// ({{ .TokenHash }} no modelo "Confirm signup"), e o site confirma com
-// verifyOtp. Antes o link passava pelo endereço do Supabase e voltava com o
-// login no endereço. Assim o link é do site: no Android, o app instalado pode
-// abrir o endereço do próprio site; e leitores de e-mail que "abrem" links
-// sozinhos não gastam a confirmação (ela só acontece com o site rodando).
+// /auth/confirmar (02/12/2026): confirma o e-mail com o token_hash do Supabase
+// ({{ .TokenHash }}) e verifyOtp, no próprio cineoracle.com. Vantagens: o link
+// é do site (no Android, o app instalado pode abrir o endereço do próprio
+// site) e leitores de e-mail que "abrem" links sozinhos não gastam a
+// confirmação. AINDA NÃO USADO pelo modelo do e-mail (supabase/templates/):
+// um aparelho com uma versão do site anterior a esta rota manda o endereço
+// para a home e a confirmação se perde; o {{ .ConfirmationURL }} confirma no
+// Supabase e funciona com qualquer versão. Trocar quando as versões antigas
+// tiverem saído de circulação.
 //
 // No iPhone o link sempre abre no navegador (o app da tela de início não
 // divide o login com ele): quem criou a conta no app volta para lá e entra

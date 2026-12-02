@@ -28,8 +28,10 @@ Regras:
   e o `printf "%v"`: testar qualquer mudança com dados faltando antes de colar.
 - O idioma vem de `lang` nos metadados do cadastro (`src/lib/auth.tsx`).
   Contas sem `lang` recebem em português.
-- O botão do Confirm signup aponta para `https://cineoracle.com/auth/confirmar`
-  (`src/pages/ConfirmEmail.tsx`) com o `token_hash`. O do Reset password
-  continua o `{{ .ConfirmationURL }}`.
+- Os botões usam o `{{ .ConfirmationURL }}` (passa pelo Supabase, que confirma
+  ali mesmo e volta para o site). Não trocar pelo `token_hash` em
+  `/auth/confirmar` (`src/pages/ConfirmEmail.tsx`) enquanto houver aparelhos com
+  versões do site anteriores a 02/12/2026 guardadas: elas não conhecem esse
+  endereço, mandam para a home e a confirmação se perde.
 - Imagens em `public/email/` com `-v1` no nome. Para trocar uma imagem, criar
   `-v2` e mudar o modelo (o cache delas é de 1 ano).

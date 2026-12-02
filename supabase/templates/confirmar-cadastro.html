@@ -4,9 +4,12 @@
   sem imagens e sem sal". E: "que o e-mail optasse por abrir a versão PWA do
   app". No iPhone um link nunca abre o app da tela de início, então o código
   ({{ .Token }}) vem primeiro: digitado no app, confirma sem sair dele
-  (Auth.tsx, CODE_COPY). O botão cai no próprio site, /auth/confirmar
-  (ConfirmEmail.tsx), com o token_hash — não passa mais pelo endereço do
-  Supabase.
+  (Auth.tsx, CODE_COPY). O botão continua o {{ .ConfirmationURL }}: ele
+  confirma no próprio Supabase, então funciona mesmo quando o navegador abre
+  uma versão antiga do site guardada no aparelho (foi o que aconteceu no teste
+  do Bruno). /auth/confirmar (ConfirmEmail.tsx, com o token_hash) fica pronto
+  para depois, mas uma versão antiga do site não conhece esse endereço e
+  perderia a confirmação.
 
   Idioma: o cadastro manda "lang" nos metadados (auth.tsx, signUp). Contas
   sem "lang" recebem em português. Os {{ with }} evitam erro quando falta o
@@ -87,7 +90,7 @@
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
               <tr>
                 <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;background-image:linear-gradient(90deg,#7C3AED,#C026D3);">
-                  <a href="https://cineoracle.com/auth/confirmar?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;">{{ if $en }}Confirm e-mail{{ else }}Confirmar e-mail{{ end }}</a>
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;">{{ if $en }}Confirm e-mail{{ else }}Confirmar e-mail{{ end }}</a>
                 </td>
               </tr>
             </table>
