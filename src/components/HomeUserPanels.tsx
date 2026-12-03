@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, useState, useEffect, useMemo, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { BarChart3 } from 'lucide-react';
+import { BarChart3, Newspaper } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useMyProfile } from '../lib/data';
 import { Movie } from '../lib/tmdb';
@@ -50,7 +51,7 @@ interface Props {
 }
 
 const HomeUserPanels: React.FC<Props> = ({ userId, username, visible = true, onReady, onMovieClick }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const reduceMotion = useReducedMotion();
   const [insightsIsNew, setInsightsIsNew] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
@@ -95,6 +96,49 @@ const HomeUserPanels: React.FC<Props> = ({ userId, username, visible = true, onR
       .then(({ data }) => setInsightsIsNew(!data));
   }, [userId, lastMonth]);
 
+  // O jornal dos oráculos (03/12/2026), ao lado dos Insights. O Bruno: "vamos
+  // fazer um iconezinho com o jornal, onde vamos lançar uma nova edição toda
+  // quinta feira". O ponto de "nova" aparece quando a última edição que saiu é
+  // mais nova que a última lida neste aparelho ('jornal.read', a mesma chave de
+  // lib/jornal.ts; a Home não importa lib/jornal para ele não virar mais um
+  // arquivo na abertura). A pergunta ao banco é uma só por meia hora (guardada
+  // na aba), para a Home não perguntar a cada volta.
+  const [jornalNew, setJornalNew] = useState(false);
+  useEffect(() => {
+    const KEY = 'jornal.latest';
+    const lastRead = () => {
+      try {
+        return Number(localStorage.getItem('jornal.read')) || 0;
+      } catch {
+        return 0;
+      }
+    };
+    let cached: { n: number; at: number } | null = null;
+    try {
+      cached = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+    } catch {
+      cached = null;
+    }
+    if (cached && Date.now() - cached.at < 30 * 60 * 1000) {
+      setJornalNew(cached.n > lastRead());
+      return;
+    }
+    supabase
+      .rpc('get_jornal_latest')
+      .then(({ data, error }) => {
+        if (error) throw error;
+        const n = Number((data as { number?: number } | null)?.number) || 0;
+        try {
+          sessionStorage.setItem(KEY, JSON.stringify({ n, at: Date.now() }));
+        } catch {
+          // sem armazenamento: pergunta de novo na próxima visita
+        }
+        setJornalNew(n > lastRead());
+      })
+      .then(undefined, () => setJornalNew(false));
+  }, [userId]);
+  const jornalLabel = i18n.language?.startsWith('en') ? 'Paper' : 'Jornal';
+
   const openInsights = () => {
     setShowInsights(true);
     if (insightsIsNew) {
@@ -134,6 +178,21 @@ const HomeUserPanels: React.FC<Props> = ({ userId, username, visible = true, onR
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <Link
+              to="/jornal"
+              aria-label={jornalLabel}
+              className={`relative inline-flex items-center gap-2 h-11 px-3 sm:px-4 rounded-xl border border-white/15 hover:border-white/35 hover:bg-white/5 text-sm font-medium transition ${focusRing}`}
+              style={{ color: PAPER }}
+              data-jornal-link
+            >
+              <Newspaper className="w-[18px] h-[18px] text-amber-200" aria-hidden />
+              <span className="hidden sm:inline">{jornalLabel}</span>
+              {jornalNew && (
+                <span className="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-amber-400 ring-2" style={{ '--tw-ring-color': NIGHT } as React.CSSProperties}>
+                  <span className="sr-only">{t('home.desk.newBadge')}</span>
+                </span>
+              )}
+            </Link>
             <button
               onClick={openInsights}
               aria-label={t('home.desk.insights')}

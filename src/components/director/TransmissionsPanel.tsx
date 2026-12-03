@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, CalendarClock, Check, Film, Loader2, Monitor, Plus, Radio, RotateCw, Search, Send, Smartphone, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { Link } from 'react-router-dom';
 import DirectorMfaCard from './DirectorMfaCard';
+import JornalSectionsEditor from './JornalSectionsEditor';
+import JornalEdition from '../jornal/JornalEdition';
+import { sectionFilled, type JornalSection } from '../../lib/jornalShared';
 import { BRASS, PANEL } from '../../lib/directorUi';
 import { useDirector } from '../../contexts/DirectorContext';
 import { NIGHT, PAPER, MIST, VELVET, FOCUS_RING } from '../../lib/oracleTheme';
@@ -62,7 +66,7 @@ type Hour = { date: string; time: string };
 const COPY = {
   pt: {
     lead: (n: number) =>
-      `Uma carta dos oráculos sobre um filme ou uma série, para todas as contas com e-mail confirmado (hoje, ${n}). Sai pelo envio de listas do Resend, com o link de sair da lista.`,
+      `O jornal dos oráculos: uma edição por quinta-feira, por e-mail e no site (o ícone do jornal na Home), para todas as contas com e-mail confirmado (hoje, ${n}). Sai pelo envio de listas do Resend, com o link de sair da lista.`,
     newOne: 'Nova transmissão',
     empty: 'Nenhuma transmissão ainda. A primeira vira a #01.',
     loadFail: 'Não consegui abrir as Transmissões.',
@@ -110,7 +114,11 @@ const COPY = {
     gifHeavy: 'Pesado: demora a abrir no celular. Se der, escolha uma versão menor do mesmo GIF.',
     phone: 'Celular',
     desktop: 'Computador',
-    previewTitle: 'Prévia do e-mail',
+    previewTitle: 'Prévia',
+    previewEmail: 'E-mail',
+    previewSite: 'No site',
+    onSite: 'Ver no site',
+    scheduleThursday: 'O jornal sai às quintas: a próxima quinta livre já vem marcada.',
     saved: 'Salvo',
     saving: 'Salvando…',
     saveFail: 'Não salvou. Tente de novo.',
@@ -147,12 +155,14 @@ const COPY = {
       need_recent_code: 'Digite o código do app de novo (vale 15 minutos).',
       not_scheduled: 'Ela não está mais agendada.',
       bad_gif: 'O link do GIF não foi aceito.',
+      bad_sections: 'Alguma seção ficou estranha. Confira e salve de novo.',
+      bad_link: 'Um link de imagem ou de fonte não foi aceito (precisa começar com https://).',
       generic: 'Não deu certo. Tente de novo.',
     } as Record<string, string>,
   },
   en: {
     lead: (n: number) =>
-      `A letter from the oracles about a film or a series, to every account with a confirmed e-mail (today, ${n}). Goes out through Resend's list sending, with the unsubscribe link.`,
+      `The oracles' paper: one issue every Thursday, by e-mail and on the site (the paper icon on Home), to every account with a confirmed e-mail (today, ${n}). Goes out through Resend's list sending, with the unsubscribe link.`,
     newOne: 'New transmission',
     empty: 'No transmissions yet. The first one becomes #01.',
     loadFail: "Couldn't open Transmissions.",
@@ -200,7 +210,11 @@ const COPY = {
     gifHeavy: 'Heavy: slow to open on phones. If you can, pick a smaller version of the same GIF.',
     phone: 'Phone',
     desktop: 'Desktop',
-    previewTitle: 'E-mail preview',
+    previewTitle: 'Preview',
+    previewEmail: 'E-mail',
+    previewSite: 'On the site',
+    onSite: 'See on the site',
+    scheduleThursday: 'The paper comes out on Thursdays: the next free Thursday is already set.',
     saved: 'Saved',
     saving: 'Saving…',
     saveFail: "Didn't save. Try again.",
@@ -237,6 +251,8 @@ const COPY = {
       need_recent_code: 'Type the app code again (valid for 15 minutes).',
       not_scheduled: "It's no longer scheduled.",
       bad_gif: "The GIF link wasn't accepted.",
+      bad_sections: 'A section looks off. Check it and save again.',
+      bad_link: "An image or source link wasn't accepted (must start with https://).",
       generic: "Didn't work. Try again.",
     } as Record<string, string>,
   },
@@ -269,6 +285,8 @@ interface Form {
   gifCaption: string;
   gifWidth: number | null;
   gifHeight: number | null;
+  // as seções do jornal (03/12/2026), depois da resenha
+  sections: JornalSection[];
 }
 
 const emptyForm = (number: number): Form => ({
@@ -289,6 +307,7 @@ const emptyForm = (number: number): Form => ({
   gifCaption: '',
   gifWidth: null,
   gifHeight: null,
+  sections: [],
 });
 
 function formFrom(t: Transmission): Form {
@@ -322,6 +341,7 @@ function formFrom(t: Transmission): Form {
     gifCaption: t.gif_caption ?? '',
     gifWidth: t.gif_width ?? null,
     gifHeight: t.gif_height ?? null,
+    sections: Array.isArray(t.sections) ? t.sections : [],
   };
 }
 
@@ -344,6 +364,7 @@ const contentOf = (f: Form): TransmissionContent => ({
   gifCaption: f.gifCaption,
   gifWidth: f.gifWidth,
   gifHeight: f.gifHeight,
+  sections: f.sections,
 });
 
 // o peso do GIF: KB abaixo de 1 MB
@@ -381,6 +402,28 @@ function tomorrowAt20(): Hour {
   return { date: parts, time: '20:00' };
 }
 
+// a data (aaaa-mm-dd) de um instante no calendário de Brasília
+const brDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+
+// O jornal sai às quintas (o Bruno: "vamos lançar uma nova edição toda quinta
+// feira"): o campo de agendar já vem com a próxima quinta às 8h de Brasília que
+// não tenha edição agendada ou enviada (hoje, se for quinta e faltar mais de
+// uma hora para as 8h).
+function nextFreeThursday(items: TransmissionRow[] | null): Hour {
+  const taken = new Set(
+    (items ?? []).filter((t) => (t.status === 'scheduled' || t.status === 'sent') && (t.scheduled_for || t.sent_at)).map((t) => brDate(new Date((t.scheduled_for || t.sent_at) as string))),
+  );
+  const now = Date.now();
+  for (let k = 0; k < 120; k += 1) {
+    const d = new Date(now + k * 24 * 3600 * 1000);
+    if (new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(d) !== 'Thu') continue;
+    const date = brDate(d);
+    if (Date.parse(`${date}T08:00:00-03:00`) < now + 3600 * 1000 || taken.has(date)) continue;
+    return { date, time: '08:00' };
+  }
+  return tomorrowAt20();
+}
+
 // "2026-12-05" + "20:00" no horário de Brasília (sem horário de verão desde 2019)
 const brasiliaIso = (h: Hour) => (h.date && h.time ? `${h.date}T${h.time}:00-03:00` : '');
 
@@ -414,6 +457,8 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
   const [hits, setHits] = useState<WorkHit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [width, setWidth] = useState<'phone' | 'desktop'>('phone');
+  // a prévia: o e-mail ou a folha do jornal no site
+  const [previewMode, setPreviewMode] = useState<'email' | 'site'>('email');
   const [testTo, setTestTo] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
@@ -477,6 +522,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
         gif_caption: f.gifCaption.trim() || null,
         gif_width: f.gifWidth,
         gif_height: f.gifHeight,
+        sections: f.sections.filter(sectionFilled),
       });
       setOpen(saved);
       setForm((prev) => (prev ? { ...prev, id: saved.id, number: saved.number } : prev));
@@ -512,6 +558,12 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
 
   const edit = (patch: Partial<Form>) => {
     setForm((prev) => (prev ? { ...prev, ...patch } : prev));
+    setDirty(true);
+    setArmed(null);
+  };
+
+  const updateSections = (fn: (prev: JornalSection[]) => JornalSection[]) => {
+    setForm((prev) => (prev ? { ...prev, sections: fn(prev.sections) } : prev));
     setDirty(true);
     setArmed(null);
   };
@@ -583,6 +635,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
       setGifLink('');
       setGifState('idle');
       setGifWeight(null);
+      setWhen(nextFreeThursday(items));
       window.scrollTo({ top: 0 });
     } catch (error) {
       console.error('Transmissões (abrir):', error);
@@ -600,6 +653,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     setGifLink('');
     setGifState('idle');
     setGifWeight(null);
+    setWhen(nextFreeThursday(items));
   };
 
   const close = async () => {
@@ -813,6 +867,30 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
   });
   const ready = !!form.work && !!form.headline.trim() && !!form.body.trim();
   const gifParas = paragraphs(form.body).length;
+  // a folha do jornal com o que está no formulário (a prévia "No site"); a data
+  // é a do envio, a do agendamento ou, no rascunho, a marcada no campo de agendar
+  const siteEdition = {
+    number: form.number,
+    headline: form.headline,
+    preview: form.preview,
+    body: form.body,
+    media_type: form.work?.media ?? null,
+    tmdb_id: form.work?.id ?? null,
+    title_name: form.work?.title ?? null,
+    title_year: form.work?.year ?? null,
+    poster_path: form.work?.poster ?? null,
+    backdrop_path: form.work?.backdrop ?? null,
+    oracle: form.oracle,
+    question: form.question,
+    cta_label: form.cta,
+    gif_url: form.gifUrl,
+    gif_after: form.gifAfter,
+    gif_caption: form.gifCaption || null,
+    gif_width: form.gifWidth,
+    gif_height: form.gifHeight,
+    sections: form.sections,
+    published_at: open?.status === 'sent' ? open.sent_at : open?.status === 'scheduled' ? open.scheduled_for : brasiliaIso(when) || null,
+  };
 
   return (
     <section className="mt-4" aria-label={subjectPreview} data-transmission-editor={form.id ?? 'new'}>
@@ -1142,12 +1220,29 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
           </div>
         </fieldset>
 
+        {/* ---------- as seções do jornal (03/12/2026) ---------- */}
+        <div className="lg:col-start-1 min-w-0">
+          <JornalSectionsEditor sections={form.sections} update={updateSections} locked={locked} lang={lang} />
+        </div>
+
         {/* ---------- a prévia (no celular, entre o texto e o enviar) ---------- */}
-        <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:sticky lg:top-4 min-w-0 rounded-2xl p-3" style={PANEL} aria-label={c.previewTitle}>
-          <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-semibold" style={{ color: PAPER }}>
-              {c.previewTitle}
-            </span>
+        <aside className="lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:sticky lg:top-4 min-w-0 rounded-2xl p-3" style={PANEL} aria-label={c.previewTitle}>
+          <div className="flex flex-wrap items-center gap-2 mb-2">
+            <div className="inline-flex rounded-full p-0.5" style={{ background: VELVET }} role="group" aria-label={c.previewTitle}>
+              {(['email', 'site'] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={previewMode === m}
+                  onClick={() => setPreviewMode(m)}
+                  className={`inline-flex items-center h-8 min-h-0 px-2.5 rounded-full text-[11px] font-semibold ${FOCUS_RING}`}
+                  style={previewMode === m ? { background: PAPER, color: NIGHT } : { color: PAPER }}
+                  data-preview-mode={m}
+                >
+                  {m === 'email' ? c.previewEmail : c.previewSite}
+                </button>
+              ))}
+            </div>
             <div className="ml-auto inline-flex rounded-full p-0.5" style={{ background: VELVET }} role="group" aria-label={c.previewTitle}>
               {(['phone', 'desktop'] as const).map((w) => (
                 <button
@@ -1164,22 +1259,30 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
               ))}
             </div>
           </div>
-          <div className="overflow-x-auto rounded-xl" style={{ background: '#120D22' }}>
-            <iframe
-              title={c.previewTitle}
-              srcDoc={previewHtml}
-              sandbox=""
-              className="block mx-auto border-0"
-              style={{
-                width: width === 'phone' ? 390 : 640,
-                maxWidth: width === 'phone' ? '100%' : undefined,
-                height: '72vh',
-                minHeight: 520,
-                background: '#120D22',
-              }}
-              data-preview-frame
-            />
-          </div>
+          {previewMode === 'site' ? (
+            <div className="overflow-auto rounded-xl" style={{ background: '#120D22', height: '72vh', minHeight: 520 }} data-preview-site>
+              <div className="mx-auto p-3" style={{ width: width === 'phone' ? 390 : 760, maxWidth: width === 'phone' ? '100%' : undefined }}>
+                <JornalEdition edition={siteEdition} lang={lang} preview />
+              </div>
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-xl" style={{ background: '#120D22' }}>
+              <iframe
+                title={c.previewTitle}
+                srcDoc={previewHtml}
+                sandbox=""
+                className="block mx-auto border-0"
+                style={{
+                  width: width === 'phone' ? 390 : 640,
+                  maxWidth: width === 'phone' ? '100%' : undefined,
+                  height: '72vh',
+                  minHeight: 520,
+                  background: '#120D22',
+                }}
+                data-preview-frame
+              />
+            </div>
+          )}
         </aside>
 
         <div className="grid gap-4 min-w-0 lg:col-start-1">
@@ -1189,6 +1292,11 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
               <p className="text-sm" style={{ color: PAPER }}>
                 {open.status === 'sent' ? c.sentAt(whenText(open.sent_at, lang), open.recipients) : c.scheduledAt(whenText(open.scheduled_for, lang), open.recipients)}
               </p>
+              {open.status === 'sent' && (
+                <Link to={`/jornal/${open.number}`} className={`${button} justify-self-start`} style={{ background: VELVET, color: PAPER }} data-on-site>
+                  {c.onSite}
+                </Link>
+              )}
               {open.status === 'scheduled' && (
                 <div className="flex flex-wrap gap-2">
                   <button type="button" onClick={doCheck} disabled={!!busy} className={button} style={{ background: VELVET, color: PAPER }}>
@@ -1321,7 +1429,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
                   </button>
                 </div>
                 <p className="text-xs" style={{ color: MIST }}>
-                  {c.scheduleHint}
+                  {c.scheduleHint} {c.scheduleThursday}
                 </p>
               </div>
 

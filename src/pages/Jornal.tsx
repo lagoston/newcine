@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import JornalEdition from '../components/jornal/JornalEdition';
+import { fetchJornalEdition, fetchJornalIndex, markEditionRead, type JornalEditionData, type JornalIndexItem } from '../lib/jornal';
+import { JORNAL_NAME } from '../lib/jornalShared';
+import { pad2 } from '../lib/transmissionEmail';
+import { MIST, NIGHT, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
+
+// O jornal dos oráculos no site (03/12/2026): /jornal (a última edição) e
+// /jornal/:numero. Pedido do Bruno: "Ao lado do botão das métricas mensais que
+// disponibilizamos todo dia primeiro, vamos fazer um iconezinho com o jornal,
+// onde vamos lançar uma nova edição toda quinta feira (que posso deixar
+// inclusive pré engatilhadas através dos rascunhos". O ícone fica na Home
+// (HomeUserPanels); a edição aparece aqui na hora do envio ou do agendamento
+// (get_jornal_*, migração 20261203160000). Embaixo, as edições anteriores.
+
+const COPY = {
+  pt: {
+    loading: 'Abrindo o jornal…',
+    failed: 'Não consegui abrir o jornal.',
+    retry: 'Tentar de novo',
+    empty: 'A primeira edição chega numa quinta-feira. Volte logo.',
+    missing: (n: number) => `A edição #${pad2(n)} não existe (ou ainda não saiu).`,
+    latest: 'Ver a última edição',
+    prev: 'Edição anterior',
+    next: 'Próxima edição',
+    archive: 'Edições anteriores',
+    current: 'você está aqui',
+  },
+  en: {
+    loading: 'Opening the paper…',
+    failed: "Couldn't open the paper.",
+    retry: 'Try again',
+    empty: 'The first issue comes out on a Thursday. Check back soon.',
+    missing: (n: number) => `Issue #${pad2(n)} doesn't exist (or isn't out yet).`,
+    latest: 'See the latest issue',
+    prev: 'Previous issue',
+    next: 'Next issue',
+    archive: 'Past issues',
+    current: 'you are here',
+  },
+};
+
+function shortDate(iso: string, lang: 'pt' | 'en'): string {
+  try {
+    return new Intl.DateTimeFormat(lang === 'pt' ? 'pt-BR' : 'en-US', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso));
+  } catch {
+    return '';
+  }
+}
+
+export default function Jornal() {
+  const { i18n } = useTranslation();
+  const lang: 'pt' | 'en' = i18n.language?.startsWith('en') ? 'en' : 'pt';
+  const c = COPY[lang];
+  const params = useParams();
+  const wanted = params.number && /^\d+$/.test(params.number) ? Number(params.number) : null;
+  const [edition, setEdition] = useState<JornalEditionData | null | undefined>(undefined);
+  const [archive, setArchive] = useState<JornalIndexItem[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setEdition(undefined);
+    setFailed(false);
+    Promise.all([fetchJornalEdition(wanted), fetchJornalIndex()])
+      .then(([e, list]) => {
+        if (!alive) return;
+        setEdition(e);
+        setArchive(list);
+        if (e) markEditionRead(e.number);
+        window.scrollTo({ top: 0 });
+      })
+      .catch((error) => {
+        console.error('Jornal:', error);
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [wanted, attempt]);
+
+  useEffect(() => {
+    const before = document.title;
+    document.title = edition ? `${JORNAL_NAME} #${pad2(edition.number)} · CineOracle` : `${JORNAL_NAME} · CineOracle`;
+    return () => {
+      document.title = before;
+    };
+  }, [edition]);
+
+  const navButton =
+    'inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl text-sm font-semibold border border-white/15 hover:border-white/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300';
+
+  return (
+    <main className="mx-auto max-w-[880px] px-3 sm:px-6 pt-5 pb-16" data-jornal-page>
+      {failed ? (
+        <div className="rounded-2xl p-6 text-center" style={{ background: VELVET, color: PAPER }}>
+          <p>{c.failed}</p>
+          <button type="button" onClick={() => setAttempt((n) => n + 1)} className={`${navButton} mt-4 mx-auto`} style={{ color: PAPER }}>
+            {c.retry}
+          </button>
+        </div>
+      ) : edition === undefined ? (
+        <div className="grid place-items-center min-h-[60vh] gap-3" style={{ color: MIST }}>
+          <Loader2 className="w-6 h-6 animate-spin" aria-hidden />
+          <span className="text-sm">{c.loading}</span>
+        </div>
+      ) : edition === null ? (
+        <div className="rounded-2xl p-6 sm:p-8 text-center" style={{ background: VELVET, color: PAPER }} data-jornal-empty>
+          <p className="text-2xl" style={PIXEL}>
+            {JORNAL_NAME}
+          </p>
+          <p className="mt-3" style={{ color: MIST }}>
+            {wanted && archive.length ? c.missing(wanted) : c.empty}
+          </p>
+          {wanted && archive.length > 0 && (
+            <Link to="/jornal" className={`${navButton} mt-5 mx-auto`} style={{ color: PAPER }}>
+              {c.latest}
+            </Link>
+          )}
+        </div>
+      ) : (
+        <>
+          <JornalEdition edition={edition} lang={lang} />
+
+          {(edition.prev || edition.next) && (
+            <nav className="mt-6 flex items-center justify-between gap-3" aria-label={c.archive}>
+              {edition.prev ? (
+                <Link to={`/jornal/${edition.prev}`} className={navButton} style={{ color: PAPER }} data-jornal-prev>
+                  <ChevronLeft className="w-4 h-4" aria-hidden />
+                  {c.prev}
+                </Link>
+              ) : (
+                <span />
+              )}
+              {edition.next && (
+                <Link to={`/jornal/${edition.next}`} className={navButton} style={{ color: PAPER }} data-jornal-next>
+                  {c.next}
+                  <ChevronRight className="w-4 h-4" aria-hidden />
+                </Link>
+              )}
+            </nav>
+          )}
+
+          {archive.length > 1 && (
+            <section className="mt-10" aria-label={c.archive}>
+              <h2 className="text-xl" style={{ ...PIXEL, color: PAPER }}>
+                {c.archive}
+              </h2>
+              <ul className="mt-3 grid gap-2" data-jornal-archive>
+                {archive.map((item) => {
+                  const here = item.number === edition.number;
+                  return (
+                    <li key={item.number}>
+                      <Link
+                        to={`/jornal/${item.number}`}
+                        aria-current={here ? 'page' : undefined}
+                        className="flex items-center gap-3 rounded-xl p-2.5 pr-3 border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300"
+                        style={{ background: here ? 'rgba(243,234,211,0.08)' : VELVET, borderColor: here ? 'rgba(243,234,211,0.35)' : 'transparent' }}
+                      >
+                        <span className="w-10 h-14 shrink-0 overflow-hidden rounded" style={{ background: NIGHT }} aria-hidden>
+                          {item.poster_path && <img src={`https://image.tmdb.org/t/p/w92${item.poster_path}`} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-xs" style={{ color: MIST }}>
+                            #{pad2(item.number)} · {shortDate(item.published_at, lang)}
+                            {here ? ` · ${c.current}` : ''}
+                          </span>
+                          <span className="block truncate text-[15px]" style={{ ...PIXEL, color: PAPER }}>
+                            {item.headline}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

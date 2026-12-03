@@ -220,9 +220,17 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* 03/12/2026: o peixe, os rastros, o pingo e a onda já somem com o grupo
+     deles (abaixo); parados também aqui, para o modo economia
+     (postcss-still-motion) e o check:motion acharem */
   .lkf-slosh,
   .lkf-flies,
-  .lkf-fly {
+  .lkf-fly,
+  .lkf-fish,
+  .lkf-trail--a,
+  .lkf-trail--b,
+  .lkf-drop,
+  .lkf-ripple {
     animation: none;
   }
   .lkf-bub,

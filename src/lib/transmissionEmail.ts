@@ -36,8 +36,17 @@
 //   • o rodapé pede para salvar o remetente nos contatos.
 // O resto é reputação (ver claude/transmissoes.md, "Caixa de entrada").
 //
+// O jornal (03/12/2026, 13h25): a transmissão virou a edição semanal, "algo
+// inspirado no estilo do jornal The News". Além da resenha, até 6 seções
+// (notícia da semana, homenagem, extra; jornalShared.ts). Com seções, o e-mail
+// ganha o "Nesta edição" (o índice, com o tempo de leitura) logo abaixo do olho
+// da matéria, e as seções entram depois do ingresso da previsão, cada uma com o
+// seu rótulo de emoji. O rodapé leva à edição no site (/jornal/NN).
+//
 // Função pura: a tela do Diretor monta a prévia e o e-mail final com ela, e o
 // banco guarda o resultado (a função de borda só entrega ao Resend).
+
+import { SECTION_META, jornalUrl, linkHost, readingMinutes, sectionFilled, sectionHeading, type JornalSection } from './jornalShared';
 
 export type TransmissionOracle = 'bogart' | 'fincher' | 'cypher';
 export type TransmissionMedia = 'movie' | 'tv';
@@ -63,13 +72,15 @@ export interface TransmissionContent {
   gifCaption?: string | null;
   gifWidth?: number | null;
   gifHeight?: number | null;
+  // as seções do jornal, depois da resenha
+  sections?: JornalSection[] | null;
 }
 
 export const UNSUBSCRIBE = '{{{RESEND_UNSUBSCRIBE_URL}}}';
 // quem manda (o padrão da função director-mail; o rodapé pede para salvar nos contatos)
 const SENDER = 'oraculos@cineoracle.com';
 const SITE = 'https://cineoracle.com';
-const TMDB_IMG = 'https://image.tmdb.org/t/p';
+export const TMDB_IMG = 'https://image.tmdb.org/t/p';
 
 export const ORACLES: Record<TransmissionOracle, { name: string; animal: string; image: string; role: string }> = {
   bogart: { name: 'Bogart', animal: 'o sapo', image: `${SITE}/oracles/bogart-v1.png`, role: 'O cinema de 2000 para cá' },
@@ -134,6 +145,71 @@ export function gifSlot(after: number | null | undefined, total: number): number
   return Math.min(Math.max(n || Math.ceil(total / 2), 1), total);
 }
 
+// Uma imagem numa moldura de tela (o GIF da resenha, a imagem da notícia e do
+// extra), com a legenda embaixo. A altura sai da proporção medida pela tela.
+function framedImage(src: string, alt: string, caption: string, w: number | null | undefined, h: number | null | undefined, margin: string): string {
+  const height = w && h ? Math.round((GIF_W * h) / w) : null;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:${margin};">
+              <tr>
+                <td bgcolor="#2B1A4A" style="${bg('#2B1A4A')}border-radius:14px;padding:6px;font-size:0;line-height:0;">
+                  <img src="${escapeHtml(src)}" width="${GIF_W}"${height ? ` height="${height}"` : ''} alt="${escapeHtml(alt)}" style="display:block;border:0;width:100%;max-width:${GIF_W}px;height:auto;border-radius:9px;color:#BDB4D6;font:14px Arial,sans-serif;">
+                </td>
+              </tr>${
+                caption
+                  ? `
+              <tr>
+                <td style="padding:10px 4px 0;">${gm(`<p style="margin:0;font-family:${SERIF};font-style:italic;font-size:14px;line-height:1.5;color:#A39BBD;">${escapeHtml(caption)}</p>`)}</td>
+              </tr>`
+                  : ''
+              }
+            </table>`;
+}
+
+const sectionParas = (body: string) =>
+  paragraphs(body)
+    .map((p, i, all) => gm(`<p style="margin:0 0 ${i === all.length - 1 ? 0 : 16}px;font-family:${SERIF};font-size:17px;line-height:1.7;color:#E2DCEC;">${inline(p)}</p>`))
+    .join('\n');
+
+// Uma seção do jornal: o tracejado, o rótulo, o título, a imagem, o texto e a fonte.
+function sectionHtml(sec: JornalSection): string {
+  const meta = SECTION_META[sec.kind];
+  const label = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px;"><tr><td bgcolor="${meta.ink}" style="${bg(meta.ink)}border-radius:8px;padding:5px 10px 5px 9px;white-space:nowrap;">${gmInline(`<span style="font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-size:13px;line-height:1.3;color:#F3EAD3;">${meta.emoji}&nbsp; ${meta.pt}</span>`)}</td></tr></table>`;
+  const divider = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:34px 0 26px;"><tr><td height="2" style="height:2px;font-size:0;line-height:0;background-image:repeating-linear-gradient(90deg,#3A2F5C 0 6px,rgba(0,0,0,0) 6px 12px);">&nbsp;</td></tr></table>`;
+  const title = sec.title.trim();
+  const body = sec.body.trim() ? sectionParas(sec.body) : '';
+  if (sec.kind === 'tribute') {
+    const name = (sec.person_name || title).trim();
+    const photo = sec.image_url
+      ? `<td width="96" valign="top" style="padding:0 16px 0 0;"><img src="${escapeHtml(sec.image_url)}" width="96" alt="${escapeHtml(name)}" style="display:block;border:0;width:96px;height:auto;border-radius:10px;color:#BDB4D6;font:12px Arial,sans-serif;"></td>`
+      : '';
+    return `${divider}
+            ${label}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 ${body ? 18 : 0}px;">
+              <tr>
+                ${photo}
+                <td valign="middle">
+                  ${gm(`<h2 style="margin:0;font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-size:24px;line-height:1.2;color:#F3EAD3;">${escapeHtml(name)}</h2>`)}
+                  ${sec.person_years ? gm(`<p style="margin:6px 0 0;font-size:14px;line-height:1.4;color:#A39BBD;">${escapeHtml(sec.person_years)}</p>`) : ''}
+                  ${title && sec.person_name ? gm(`<p style="margin:8px 0 0;font-family:${SERIF};font-style:italic;font-size:15px;line-height:1.5;color:#BDB4D6;">${escapeHtml(title)}</p>`) : ''}
+                </td>
+              </tr>
+            </table>
+            ${body}`;
+  }
+  const image = sec.image_url ? framedImage(sec.image_url, sec.caption || title || meta.pt, sec.caption || '', sec.image_w, sec.image_h, `0 0 ${body ? 18 : 0}px`) : '';
+  const source = sec.link_url
+    ? gm(
+        `<p style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#A39BBD;">Fonte: <a href="${escapeHtml(sec.link_url)}" style="color:#E2DCEC;font-weight:700;text-decoration:underline;">${escapeHtml(sec.link_label || linkHost(sec.link_url) || 'o link')}</a></p>`,
+      )
+    : '';
+  return `${divider}
+            ${label}
+            ${title ? gm(`<h2 style="margin:0 0 14px;font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-size:24px;line-height:1.2;color:#F3EAD3;">${escapeHtml(title)}</h2>`) : ''}
+            ${image}
+            ${body}
+            ${source}`;
+}
+
 export interface RenderOptions {
   // a prévia da tela troca o link de sair por um link inofensivo
   unsubscribeUrl?: string;
@@ -150,6 +226,26 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
   const question = c.question.trim() || defaultQuestion(c.mediaType);
   const cta = c.ctaLabel.trim() || defaultCta(c.titleName);
   const kicker = `Transmissão #${pad2(c.number)}`;
+  const sections = (c.sections ?? []).filter(sectionFilled);
+  const minutes = readingMinutes([c.headline, c.preview, c.body, ...sections.flatMap((x) => [x.title, x.body, x.person_name])]);
+  const editionUrl = jornalUrl(c.number);
+
+  // "Nesta edição": o índice do jornal, só quando há seções além da resenha
+  const indexBox = sections.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="${bg('#120D22')}border-radius:12px;margin:0 0 24px;">
+              <tr>
+                <td style="padding:14px 16px 15px;">
+                  ${gm(`<p style="margin:0 0 6px;font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-size:15px;line-height:1.3;color:#F3EAD3;">Nesta edição <span style="font-family:${SANS};font-weight:400;font-size:12px;color:#7E7699;">&nbsp;· ${minutes} min de leitura</span></p>`)}
+                  ${[
+                    `🎬&nbsp; A resenha${c.titleName ? `: ${escapeHtml(c.titleName)}` : ''}`,
+                    ...sections.map((x) => `${SECTION_META[x.kind].emoji}&nbsp; ${escapeHtml(sectionHeading(x) || SECTION_META[x.kind].pt)}`),
+                  ]
+                    .map((line) => gm(`<p style="margin:0;font-size:14px;line-height:1.75;color:#E2DCEC;">${line}</p>`))
+                    .join('\n                  ')}
+                </td>
+              </tr>
+            </table>`
+    : '';
 
   const hero = c.backdropPath
     ? `<tr><td style="padding:0;font-size:0;line-height:0;"><a href="${url}" style="text-decoration:none;"><img src="${TMDB_IMG}/w780${escapeHtml(c.backdropPath)}" width="560" alt="${escapeHtml(c.titleName ?? '')}" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;color:#BDB4D6;font:14px Arial,sans-serif;"></a></td></tr>`
@@ -161,22 +257,15 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
   const gifUrl = c.gifUrl?.trim() || null;
   const slot = gifUrl ? gifSlot(c.gifAfter, paras.length) : null;
   const caption = c.gifCaption?.trim() || '';
-  const gifH = c.gifWidth && c.gifHeight ? Math.round((GIF_W * c.gifHeight) / c.gifWidth) : null;
   const gifBlock = gifUrl
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:${slot === paras.length ? 26 : 22}px 0 ${slot === paras.length ? 0 : 26}px;">
-              <tr>
-                <td bgcolor="#2B1A4A" style="${bg('#2B1A4A')}border-radius:14px;padding:6px;font-size:0;line-height:0;">
-                  <img src="${escapeHtml(gifUrl)}" width="${GIF_W}"${gifH ? ` height="${gifH}"` : ''} alt="${escapeHtml(caption || (c.titleName ? `Uma cena de ${c.titleName}` : 'Uma cena da obra'))}" style="display:block;border:0;width:100%;max-width:${GIF_W}px;height:auto;border-radius:9px;color:#BDB4D6;font:14px Arial,sans-serif;">
-                </td>
-              </tr>${
-                caption
-                  ? `
-              <tr>
-                <td style="padding:10px 4px 0;">${gm(`<p style="margin:0;font-family:${SERIF};font-style:italic;font-size:14px;line-height:1.5;color:#A39BBD;">${escapeHtml(caption)}</p>`)}</td>
-              </tr>`
-                  : ''
-              }
-            </table>`
+    ? framedImage(
+        gifUrl,
+        caption || (c.titleName ? `Uma cena de ${c.titleName}` : 'Uma cena da obra'),
+        caption,
+        c.gifWidth,
+        c.gifHeight,
+        `${slot === paras.length ? 26 : 22}px 0 ${slot === paras.length ? 0 : 26}px`,
+      )
     : '';
 
   const body = paras
@@ -245,6 +334,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
             </table>
             ${gm(`<h1 class="co-h1" style="margin:0 0 12px;font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">${escapeHtml(c.headline.trim())}</h1>`)}
             ${c.preview.trim() ? gm(`<p style="margin:0 0 24px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.55;color:#BDB4D6;">${escapeHtml(c.preview.trim())}</p>`) : ''}
+            ${indexBox}
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td height="2" style="height:2px;font-size:0;line-height:0;background-image:repeating-linear-gradient(90deg,#3A2F5C 0 6px,rgba(0,0,0,0) 6px 12px);">&nbsp;</td></tr></table>
             ${body}
             <!-- quem transmite -->
@@ -291,11 +381,12 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
                 </td>
               </tr>
             </table>
+            ${sections.map(sectionHtml).join('\n            ')}
           </td>
         </tr>
         <tr>
           <td align="center" style="padding:24px 18px 0;font-family:${SANS};font-size:13px;line-height:1.6;color:#A39BBD;">
-            ${gm(`Transmissões dos Oráculos, a carta do CineOracle.<br>Para elas chegarem na caixa de entrada, salve ${SENDER} nos seus contatos.<br>Você recebe porque tem conta no CineOracle. <a href="${unsubscribe}" style="color:#D6D0E4;text-decoration:underline;">Sair da lista</a><br><a href="${SITE}" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a>`)}
+            ${gm(`<a href="${editionUrl}" style="color:#D6D0E4;text-decoration:underline;">Ler esta edição no site</a><br>Transmissões dos Oráculos, o jornal do CineOracle.<br>Para elas chegarem na caixa de entrada, salve ${SENDER} nos seus contatos.<br>Você recebe porque tem conta no CineOracle. <a href="${unsubscribe}" style="color:#D6D0E4;text-decoration:underline;">Sair da lista</a><br><a href="${SITE}" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a>`)}
             ${c.backdropPath || c.posterPath ? gm(`<p style="margin:10px 0 0;font-size:11px;line-height:1.5;color:#7E7699;">Imagens de filmes e séries: TMDB.</p>`) : ''}
           </td>
         </tr>
@@ -318,8 +409,20 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
     question,
     `${cta.replace(/\s*→\s*$/, '')}: ${url}`,
     '',
+    ...sections.flatMap((x) => [
+      '* * *',
+      '',
+      `${SECTION_META[x.kind].emoji} ${SECTION_META[x.kind].pt}`,
+      x.kind === 'tribute' ? [x.person_name || x.title, x.person_years].filter(Boolean).join(', ') : x.title,
+      x.kind === 'tribute' && x.person_name && x.title ? x.title : '',
+      '',
+      ...paragraphs(x.body).map((p) => `${plainInline(p)}\n`),
+      x.image_url && x.kind !== 'tribute' ? `[Imagem${x.caption ? `: ${x.caption}` : ''}] ${x.image_url}\n` : '',
+      x.link_url ? `Fonte: ${x.link_label || linkHost(x.link_url)} (${x.link_url})\n` : '',
+    ]),
     '--',
-    'Transmissões dos Oráculos, a carta do CineOracle.',
+    `Ler esta edição no site: ${editionUrl}`,
+    'Transmissões dos Oráculos, o jornal do CineOracle.',
     `Para elas chegarem na caixa de entrada, salve ${SENDER} nos seus contatos.`,
     `Você recebe porque tem conta no CineOracle. Sair da lista: ${unsubscribe}`,
   ]

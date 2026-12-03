@@ -1,0 +1,128 @@
+/* O jornal dos oráculos no site (03/12/2026). Prefixo jn-.
+   A folha de jornal: papel creme com os cantos em degrau de pixel e a sombra
+   dura embaixo (o mesmo desenho das peças em pixel do site), e a letra
+   capitular em pixel na cor do oráculo que assina. Nada anima. */
+
+.jn-sheet-wrap {
+  filter: drop-shadow(6px 6px 0 #07040f);
+}
+
+.jn-sheet {
+  background: #f3ead3;
+  color: #1b1433;
+  clip-path: polygon(
+    0 9px, 3px 9px, 3px 6px, 6px 6px, 6px 3px, 9px 3px, 9px 0,
+    calc(100% - 9px) 0, calc(100% - 9px) 3px, calc(100% - 6px) 3px, calc(100% - 6px) 6px, calc(100% - 3px) 6px, calc(100% - 3px) 9px, 100% 9px,
+    100% calc(100% - 9px), calc(100% - 3px) calc(100% - 9px), calc(100% - 3px) calc(100% - 6px), calc(100% - 6px) calc(100% - 6px), calc(100% - 6px) calc(100% - 3px), calc(100% - 9px) calc(100% - 3px), calc(100% - 9px) 100%,
+    9px 100%, 9px calc(100% - 3px), 6px calc(100% - 3px), 6px calc(100% - 6px), 3px calc(100% - 6px), 3px calc(100% - 9px), 0 calc(100% - 9px)
+  );
+}
+
+/* as duas réguas do cabeçalho de jornal: uma grossa e uma fina */
+.jn-rule-double {
+  height: 7px;
+  border-top: 3px solid #1b1433;
+  border-bottom: 1px solid #1b1433;
+}
+.jn-rule {
+  height: 0;
+  border-top: 1px solid rgba(27, 20, 51, 0.35);
+}
+.jn-rule-dash {
+  height: 2px;
+  background-image: repeating-linear-gradient(90deg, rgba(27, 20, 51, 0.45) 0 6px, transparent 6px 12px);
+}
+
+/* o texto: Georgia, com espaço de leitura; a capitular em pixel */
+.jn-body p {
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-size: 18px;
+  line-height: 1.72;
+  margin: 0 0 1.05em;
+}
+.jn-body p:last-child {
+  margin-bottom: 0;
+}
+.jn-body strong {
+  font-weight: 700;
+}
+.jn-dropcap::first-letter {
+  font-family: 'Pixelify Sans', 'Trebuchet MS', Arial, sans-serif;
+  font-weight: 700;
+  float: left;
+  font-size: 3.6em;
+  line-height: 0.82;
+  margin: 0.06em 0.1em 0 0;
+  color: var(--jn-cap, #1b1433);
+}
+
+/* moldura de pixel das imagens (a cena da obra, o GIF, a imagem da notícia) */
+.jn-frame {
+  background: #1b1433;
+  padding: 4px;
+  box-shadow: 4px 4px 0 rgba(27, 20, 51, 0.25);
+}
+.jn-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.jn-pixel-img {
+  image-rendering: pixelated;
+}
+
+/* A folha mede a si mesma (container query), não a janela: na prévia do
+   editor do Diretor ela tem 366 px numa tela de computador, e o cabeçalho, a
+   data e as colunas das seções precisam se ajustar ao papel, não à tela. */
+.jn-sheet-wrap {
+  container-type: inline-size;
+}
+.jn-sheet {
+  padding: 24px 20px;
+}
+.jn-masthead {
+  font-size: 30px;
+  font-size: clamp(28px, 8.4cqw, 50px);
+}
+.jn-headline {
+  font-size: 30px;
+  font-size: clamp(28px, 6.6cqw, 46px);
+}
+.jn-date-sep {
+  display: none;
+}
+.jn-date-day {
+  display: block;
+}
+.jn-sections {
+  display: grid;
+}
+.jn-sec-rule,
+.jn-sec-rule-2 {
+  border-top: 1px dashed rgba(27, 20, 51, 0.35);
+}
+@container (min-width: 560px) {
+  .jn-sheet {
+    padding: 36px 40px;
+  }
+  .jn-date-sep {
+    display: inline;
+  }
+  .jn-date-day {
+    display: inline;
+  }
+}
+@container (min-width: 700px) {
+  .jn-sections {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 40px;
+  }
+  .jn-sec-wide {
+    grid-column: span 2;
+  }
+  /* a 2ª seção fica ao lado da 1ª: sem tracejado em cima */
+  .jn-sec-rule-2 {
+    border-top: 0;
+  }
+}

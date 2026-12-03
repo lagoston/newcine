@@ -1,6 +1,8 @@
 import { supabase } from './supabase';
 import { tmdbFetch } from './tmdb';
 import type { TransmissionMedia, TransmissionOracle } from './transmissionEmail';
+import type { JornalSection } from './jornalShared';
+import { getPersonPage } from './people';
 
 // Transmissões dos Oráculos (03/12/2026): a carta do CineOracle por e-mail,
 // escrita na aba Transmissões do Correio da Conta Diretor. Qualquer obra (filme
@@ -46,6 +48,8 @@ export interface Transmission extends TransmissionRow {
   gif_caption?: string | null;
   gif_width?: number | null;
   gif_height?: number | null;
+  // as seções do jornal (migração 20261203160000)
+  sections?: JornalSection[] | null;
 }
 
 export interface TransmissionInput {
@@ -70,6 +74,7 @@ export interface TransmissionInput {
   gif_caption: string | null;
   gif_width: number | null;
   gif_height: number | null;
+  sections: JornalSection[];
 }
 
 export async function fetchTransmissions(): Promise<{ items: TransmissionRow[]; audience: number; nextNumber: number }> {
@@ -211,4 +216,65 @@ export async function gifBytes(src: string): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------- o jornal
+// (03/12/2026) As seções do jornal: imagem por link (como o GIF, nada sobe
+// para o Storage) e, na homenagem, a pessoa buscada no TMDB.
+
+// O link de uma imagem: o do GIF (Giphy ou .gif) ou um .jpg/.jpeg/.png em https.
+export function imageFromLink(raw: string): string | null {
+  const gif = gifFromLink(raw);
+  if (gif) return gif;
+  const text = raw.trim();
+  if (!/^https?:\/\//i.test(text) || /[\s"'<>]/.test(text) || text.length > 600) return null;
+  try {
+    const url = new URL(text);
+    if (!/\.(jpe?g|png)$/i.test(url.pathname)) return null;
+    url.protocol = 'https:';
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+// O link da fonte: qualquer https (o "http" vira "https").
+export function sourceFromLink(raw: string): string | null {
+  const text = raw.trim();
+  if (!/^https?:\/\//i.test(text) || /[\s"'<>]/.test(text) || text.length > 600) return null;
+  try {
+    const url = new URL(text);
+    url.protocol = 'https:';
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+export interface PersonHit {
+  id: number;
+  name: string;
+  department: string | null;
+  photo: string | null;
+}
+
+export async function searchPeople(query: string): Promise<PersonHit[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const data = await tmdbFetch(`/search/person?query=${encodeURIComponent(q)}&include_adult=false&page=1&language=pt-BR`);
+  return ((data?.results || []) as Record<string, unknown>[]).slice(0, 8).map((r) => ({
+    id: Number(r.id),
+    name: String(r.name || ''),
+    department: (r.known_for_department as string) || null,
+    photo: (r.profile_path as string) || null,
+  }));
+}
+
+// "1938–2026" (ou "1938–" para quem está vivo), pela página da pessoa.
+export async function personYears(id: number): Promise<string | null> {
+  const page = await getPersonPage(id).catch(() => null);
+  const born = page?.birthday?.slice(0, 4);
+  if (!born) return null;
+  const died = page?.deathday?.slice(0, 4);
+  return `${born}–${died ?? ''}`;
 }

@@ -48,6 +48,8 @@ const SecretRoom = lazy(() => import('./pages/SecretRoom'));
 const Premium = lazy(() => import('./pages/Premium'));
 const PremiumSuccess = lazy(() => import('./pages/PremiumSuccess'));
 const CategoryMovies = lazy(() => import('./pages/CategoryMovies'));
+// o jornal dos oráculos (03/12/2026): uma edição por quinta, aberta pelo ícone da Home
+const Jornal = lazy(() => import('./pages/Jornal'));
 const FlyingChip = lazy(() => import('./components/posterJackpot/FlyingChip'));
 const OracleGuide = lazy(() => import('./components/guide/OracleGuide'));
 // Pôster Poker (03/11/2026; antes O Grande Blefe): o pôquer, carregado só em /poster-poker.
@@ -171,6 +173,8 @@ function App() {
                   <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
                   <Route path="/profile/:username" element={<UserProfile />} />
                   <Route path="/community" element={<ProtectedRoute><Community /></ProtectedRoute>} />
+                  <Route path="/jornal" element={<ProtectedRoute><Jornal /></ProtectedRoute>} />
+                  <Route path="/jornal/:number" element={<ProtectedRoute><Jornal /></ProtectedRoute>} />
                   {/* A Central dos Oráculos foi extinta em 02/11/2026: as portas dela
                       (Biblioteca dos Oráculos, Poster Jackpot e Persona) moram na home.
                       Links antigos para /oracle voltam para lá, com o state junto
