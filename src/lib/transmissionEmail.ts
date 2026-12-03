@@ -1,0 +1,271 @@
+// O e-mail das Transmissões dos Oráculos (03/12/2026).
+//
+// Pedido do Bruno: "com a mesma categoria de design que vem implementando, e
+// da mesma maneira que programou visualmente os e-mail" (os da conta, em
+// supabase/templates/). Por isso o mesmo chão: noite #120D22, cartão de veludo
+// #1C1433, letra de pixel nos títulos, o ingresso de papel com o miolo escuro
+// e o botão em degradê. E as mesmas defesas contra o modo escuro do Gmail no
+// iPhone, que inverte até e-mail escuro (ver confirmar-cadastro.html): todo
+// fundo também em background-image, todo texto claro dentro de gm-s/gm-d e
+// <body class="body">.
+//
+// O que é da transmissão:
+//   • em cima, a cena da obra (o fundo do TMDB) e o selo "Transmissão #01";
+//   • a manchete em pixel e a prévia em itálico, como o olho de uma matéria;
+//   • o texto em Georgia, letra de carta, com espaço de leitura;
+//   • a assinatura do oráculo que transmite (o retrato e o que ele cuida);
+//   • o ingresso da previsão: o pôster da obra, a pergunta e a nota escondida
+//     ("?,?"), que só o site revela; o botão abre a obra no CineOracle, no menu
+//     do título, onde a previsão aparece;
+//   • embaixo, o link de sair da lista ({{{RESEND_UNSUBSCRIBE_URL}}}, que o
+//     Resend troca pelo link de cada pessoa) e o crédito do TMDB.
+// O essencial (texto, pergunta, botão e o sair) é texto: aparece mesmo com as
+// imagens bloqueadas.
+//
+// Função pura: a tela do Diretor monta a prévia e o e-mail final com ela, e o
+// banco guarda o resultado (a função de borda só entrega ao Resend).
+
+export type TransmissionOracle = 'bogart' | 'fincher' | 'cypher';
+export type TransmissionMedia = 'movie' | 'tv';
+
+export interface TransmissionContent {
+  number: number;
+  headline: string;
+  preview: string;
+  body: string;
+  mediaType: TransmissionMedia | null;
+  tmdbId: number | null;
+  titleName: string | null;
+  titleYear: number | null;
+  posterPath: string | null;
+  backdropPath: string | null;
+  oracle: TransmissionOracle;
+  question: string;
+  ctaLabel: string;
+}
+
+export const UNSUBSCRIBE = '{{{RESEND_UNSUBSCRIBE_URL}}}';
+const SITE = 'https://cineoracle.com';
+const TMDB_IMG = 'https://image.tmdb.org/t/p';
+
+export const ORACLES: Record<TransmissionOracle, { name: string; animal: string; image: string; role: string }> = {
+  bogart: { name: 'Bogart', animal: 'o sapo', image: `${SITE}/email/sapo-v1.jpg`, role: 'O cinema de 2000 para cá' },
+  fincher: { name: 'Fincher', animal: 'a raposa', image: `${SITE}/email/raposa-v1.jpg`, role: 'Os clássicos, do cinema mudo até 1999' },
+  cypher: { name: 'Cypher', animal: 'a cobra', image: `${SITE}/email/cobra-v1.jpg`, role: 'O mundo inteiro e as joias escondidas' },
+};
+
+export const pad2 = (n: number) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
+export const subjectOf = (c: Pick<TransmissionContent, 'number' | 'headline'>) => `Transmissão #${pad2(c.number)}: ${c.headline.trim()}`;
+
+// O link do botão: a página inicial com o menu da obra aberto (o mesmo endereço
+// que o site mostra com o menu aberto; no Android, abre o app; lib/appLinks.ts).
+export function titleUrl(c: Pick<TransmissionContent, 'mediaType' | 'tmdbId'>): string {
+  if (!c.mediaType || !c.tmdbId) return SITE;
+  return `${SITE}/?o=title.${c.mediaType}.${c.tmdbId}`;
+}
+
+export const defaultQuestion = (media: TransmissionMedia | null) =>
+  media === 'movie' ? 'Qual nota o Oráculo prevê para você nesse filme?' : 'Qual nota o Oráculo prevê para você nessa série?';
+export const defaultCta = (name: string | null) => (name ? `Ver minha previsão para ${name} no CineOracle →` : 'Ver minha previsão no CineOracle →');
+
+// O oráculo que combina com a obra (só a sugestão; o Diretor escolhe): antes de
+// 2000, Fincher; depois, Bogart. (Cypher, para o que vem de longe, fica a
+// critério de quem escreve.)
+export const suggestOracle = (year: number | null): TransmissionOracle => (year && year < 2000 ? 'fincher' : 'bogart');
+
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]!);
+
+// O texto: uma linha em branco separa os parágrafos; *itálico* e **negrito**.
+export function paragraphs(body: string): string[] {
+  return body
+    .replace(/\r\n?/g, '\n')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+function inline(text: string): string {
+  return escapeHtml(text)
+    .replace(/\*\*([^*\n]+?)\*\*/g, '<strong style="font-weight:700;color:#F3EAD3;">$1</strong>')
+    .replace(/\*([^\s*](?:[^*\n]*[^\s*])?)\*/g, '<em>$1</em>')
+    .replace(/\n/g, '<br>');
+}
+const plainInline = (text: string) => text.replace(/\*\*([^*\n]+?)\*\*/g, '$1').replace(/\*([^\s*](?:[^*\n]*[^\s*])?)\*/g, '$1');
+
+// texto claro dentro das duas camadas que desfazem a inversão do Gmail
+const gm = (inner: string) => `<div class="gm-s"><div class="gm-d">${inner}</div></div>`;
+const gmInline = (inner: string) => `<span class="gm-s" style="display:inline-block;"><span class="gm-d" style="display:inline-block;">${inner}</span></span>`;
+
+const SANS = "-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const PIXEL = "'Pixelify Sans','Trebuchet MS',Arial,sans-serif";
+const SERIF = "Georgia,'Times New Roman',Times,serif";
+const bg = (c: string) => `background-color:${c};background-image:linear-gradient(${c},${c});`;
+
+export interface RenderOptions {
+  // a prévia da tela troca o link de sair por um link inofensivo
+  unsubscribeUrl?: string;
+}
+
+export function renderTransmission(c: TransmissionContent, options: RenderOptions = {}): { subject: string; html: string; text: string } {
+  const unsubscribe = options.unsubscribeUrl ?? UNSUBSCRIBE;
+  const subject = subjectOf(c);
+  const oracle = ORACLES[c.oracle] ?? ORACLES.bogart;
+  const url = titleUrl(c);
+  const media = c.mediaType === 'movie' ? 'Filme' : c.mediaType === 'tv' ? 'Série' : '';
+  const titleLine = [c.titleName, c.titleYear ? String(c.titleYear) : null].filter(Boolean).join(' · ');
+  const paras = paragraphs(c.body);
+  const question = c.question.trim() || defaultQuestion(c.mediaType);
+  const cta = c.ctaLabel.trim() || defaultCta(c.titleName);
+  const kicker = `Transmissão #${pad2(c.number)}`;
+
+  const hero = c.backdropPath
+    ? `<tr><td style="padding:0;font-size:0;line-height:0;"><a href="${url}" style="text-decoration:none;"><img src="${TMDB_IMG}/w780${escapeHtml(c.backdropPath)}" width="560" alt="${escapeHtml(c.titleName ?? '')}" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;color:#BDB4D6;font:14px Arial,sans-serif;"></a></td></tr>`
+    : `<tr><td style="padding:0;font-size:0;line-height:0;"><img src="${SITE}/email/oraculos-v1.jpg" width="560" alt="Bogart, Fincher e Cypher, os oráculos do CineOracle" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;"></td></tr>`;
+
+  const body = paras
+    .map(
+      (p, i) =>
+        gm(
+          `<p style="margin:0 0 ${i === paras.length - 1 ? 0 : 20}px;font-family:${SERIF};font-size:${i === 0 ? 19 : 17}px;line-height:1.7;color:${i === 0 ? '#F3EAD3' : '#E2DCEC'};">${inline(p)}</p>`,
+        ),
+    )
+    .join('\n');
+
+  const poster = c.posterPath
+    ? `<td width="88" valign="top" style="padding:0 16px 0 0;"><a href="${url}" style="text-decoration:none;"><img src="${TMDB_IMG}/w185${escapeHtml(c.posterPath)}" width="88" alt="" style="display:block;border:0;width:88px;height:auto;border-radius:8px;"></a></td>`
+    : '';
+
+  const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<meta name="x-apple-disable-message-reformatting">
+<title>${escapeHtml(subject)}</title>
+<style>
+  @font-face { font-family: 'Pixelify Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(${SITE}/fonts/pixelify-sans-latin-wght-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 700; font-display: swap; src: url(${SITE}/fonts/courier-prime-latin-700-normal.woff2) format('woff2'); }
+  :root { color-scheme: dark; supported-color-schemes: dark; }
+  body { margin: 0; padding: 0; background: #120D22; }
+  a { color: #C4B5FD; }
+  u + .body .gm-s { background: #000000; mix-blend-mode: screen; }
+  u + .body .gm-d { background: #000000; mix-blend-mode: difference; }
+  @media (max-width: 600px) {
+    .co-px { padding-left: 22px !important; padding-right: 22px !important; }
+    .co-h1 { font-size: 27px !important; }
+    .co-btn a { display: block !important; }
+  }
+</style>
+</head>
+<body class="body" style="margin:0;padding:0;${bg('#120D22')}">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#120D22;font-size:1px;line-height:1px;">${escapeHtml(c.preview.trim())}${'&#8199;&#65279;&#847; '.repeat(40)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="${bg('#120D22')}">
+  <tr>
+    <td align="center" style="padding:28px 12px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+        <tr>
+          <td align="center" style="padding:0 0 18px;">
+            <a href="${SITE}" style="text-decoration:none;"><img src="${SITE}/email/cineoracle-v1.png" width="160" height="32" alt="CineOracle" style="display:block;border:0;width:160px;height:32px;color:#F3EAD3;font:700 20px Arial,sans-serif;"></a>
+          </td>
+        </tr>
+        ${hero}
+        <tr>
+          <td class="co-px" bgcolor="#1C1433" style="${bg('#1C1433')}padding:28px 36px 32px;font-family:${SANS};">
+            <!-- o selo: a luz vermelha de "no ar" e o número (fundos em degradê: o Gmail escuro não mexe) -->
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">
+              <tr>
+                <td valign="middle" style="white-space:nowrap;">
+                  <!-- o selo numa tabela própria: se a linha da obra quebrar no celular, ele não estica junto -->
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#3A2A12" style="${bg('#3A2A12')}border-radius:8px;padding:6px 11px 6px 10px;white-space:nowrap;">
+                  <span style="display:inline-block;width:8px;height:8px;border-radius:4px;${bg('#FF5A5F')}vertical-align:middle;"></span>&nbsp;${gmInline(`<span style="font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:14px;line-height:1.2;color:#F3EAD3;vertical-align:middle;">${kicker}</span>`)}
+                  </td></tr></table>
+                </td>
+                ${media ? `<td valign="middle" style="padding:0 0 0 10px;">${gm(`<span style="font-size:13px;line-height:1.3;color:#A39BBD;">${escapeHtml(media)}${titleLine ? `: ${escapeHtml(titleLine)}` : ''}</span>`)}</td>` : ''}
+              </tr>
+            </table>
+            ${gm(`<h1 class="co-h1" style="margin:0 0 12px;font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">${escapeHtml(c.headline.trim())}</h1>`)}
+            ${c.preview.trim() ? gm(`<p style="margin:0 0 24px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.55;color:#BDB4D6;">${escapeHtml(c.preview.trim())}</p>`) : ''}
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;"><tr><td height="2" style="height:2px;font-size:0;line-height:0;background-image:repeating-linear-gradient(90deg,#3A2F5C 0 6px,rgba(0,0,0,0) 6px 12px);">&nbsp;</td></tr></table>
+            ${body}
+            <!-- quem transmite -->
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:30px 0 0;">
+              <tr>
+                <td width="56" valign="middle" style="padding:0 14px 0 0;"><img src="${oracle.image}" width="56" height="56" alt="${oracle.name}" style="display:block;border:0;width:56px;height:56px;border-radius:28px;border:2px solid #F5C451;"></td>
+                <td valign="middle">
+                  ${gm(`<p style="margin:0;font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-size:17px;line-height:1.25;color:#F3EAD3;">Transmitido por ${oracle.name}</p>`)}
+                  ${gm(`<p style="margin:2px 0 0;font-size:13px;line-height:1.4;color:#A39BBD;">${escapeHtml(oracle.role)}</p>`)}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class="co-px" bgcolor="#1C1433" style="${bg('#1C1433')}border-radius:0 0 20px 20px;padding:0 36px 34px;font-family:${SANS};">
+            <!-- a previsão, impressa num ingresso -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3EAD3" style="${bg('#F3EAD3')}border-radius:14px;">
+              <tr>
+                <td style="padding:7px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#2B1A4A" style="${bg('#2B1A4A')}border:2px dashed #8C82A8;border-radius:9px;">
+                    <tr>
+                      <td style="padding:18px 18px 20px;">
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                          <tr>
+                            ${poster}
+                            <td valign="top">
+                              ${gm(`<p style="margin:0 0 10px;font-family:${SERIF};font-size:18px;line-height:1.4;color:#F3EAD3;">${escapeHtml(question)}</p>`)}
+                              ${gm(`<p style="margin:0;font-family:'Courier Prime','Courier New',Courier,monospace;font-weight:700;font-size:40px;line-height:1;letter-spacing:1px;color:#FFFFFF;">?,?</p>`)}
+                              ${titleLine ? gm(`<p style="margin:8px 0 0;font-size:13px;line-height:1.4;color:#BDB4D6;">${escapeHtml(titleLine)}</p>`) : ''}
+                            </td>
+                          </tr>
+                        </table>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" class="co-btn" style="margin:22px auto 0;">
+              <tr>
+                <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;background-image:linear-gradient(90deg,#7C3AED,#C026D3);">
+                  <a href="${url}" style="display:inline-block;padding:15px 26px;font-family:${SANS};font-size:16px;font-weight:700;line-height:1.3;color:#FFFFFF;text-decoration:none;border-radius:12px;text-align:center;">${gmInline(escapeHtml(cta))}</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:24px 18px 0;font-family:${SANS};font-size:13px;line-height:1.6;color:#A39BBD;">
+            ${gm(`Transmissões dos Oráculos, a carta do CineOracle.<br>Você recebe porque tem conta no CineOracle. <a href="${unsubscribe}" style="color:#D6D0E4;text-decoration:underline;">Sair da lista</a><br><a href="${SITE}" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a>`)}
+            ${c.backdropPath || c.posterPath ? gm(`<p style="margin:10px 0 0;font-size:11px;line-height:1.5;color:#7E7699;">Imagens de filmes e séries: TMDB.</p>`) : ''}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>`;
+
+  const text = [
+    kicker + (titleLine ? ` (${media}: ${titleLine})` : ''),
+    '',
+    c.headline.trim(),
+    c.preview.trim() ? `\n${c.preview.trim()}` : '',
+    '',
+    ...paras.map((p) => `${plainInline(p)}\n`),
+    `Transmitido por ${oracle.name} (${oracle.role.toLowerCase()})`,
+    '',
+    question,
+    `${cta.replace(/\s*→\s*$/, '')}: ${url}`,
+    '',
+    '--',
+    'Transmissões dos Oráculos, a carta do CineOracle.',
+    `Você recebe porque tem conta no CineOracle. Sair da lista: ${unsubscribe}`,
+  ]
+    .filter((line, i, all) => !(line === '' && all[i - 1] === ''))
+    .join('\n');
+
+  return { subject, html, text };
+}

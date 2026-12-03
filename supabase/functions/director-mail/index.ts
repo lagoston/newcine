@@ -21,6 +21,26 @@
 //   { action: 'sync' }                                   busca o que chegou de novo
 //   { action: 'send', to: string[], subject, text, replyOf?: uuid }
 //   { action: 'attachment', id: uuid, attachmentId }     o endereço temporário de um anexo
+//
+// Transmissões dos Oráculos (03/12/2026; a carta do CineOracle para todas as
+// contas, migração 20261203130000). O e-mail pronto vem do banco (a tela monta
+// e salva antes); aqui ele só é entregue ao Resend:
+//   { action: 'transmission_test', id, to? }   um teste pelo envio comum (/emails),
+//                                              para o e-mail do Diretor (ou to)
+//   { action: 'transmission_send', id, at? }   para todos, pelo Resend Broadcasts:
+//                                              põe as contas novas no segmento
+//                                              "Transmissões dos Oráculos", tira as
+//                                              que saíram, cria o broadcast e manda
+//                                              (ou agenda para at, ISO 8601)
+//   { action: 'transmission_cancel', id }      cancela o agendamento (volta a rascunho)
+//   { action: 'transmission_status', id }      pergunta ao Resend se o agendado já saiu
+// O Broadcasts não gasta a cota de e-mails comuns (100 por dia no plano grátis,
+// a mesma da confirmação de cadastro) e cuida do link de sair da lista
+// ({{{RESEND_UNSUBSCRIBE_URL}}}): quem sai não recebe mais. Mandar para todos e
+// agendar pedem o código recente do app (nível 3): o banco confere antes de a
+// função falar com o Resend (director_transmission_can_send).
+//   TRANSMISSION_FROM  opcional; padrão "Oráculos do CineOracle <oraculos@cineoracle.com>"
+//                      (responder cai no support@)
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
 const cors = {
@@ -164,6 +184,176 @@ async function attachment(db: Db, key: string, body: Raw) {
   return { ok: true, url: got.download_url ?? null, filename: got.filename ?? null };
 }
 
+// ------------------------------------------------------------ transmissões
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+// o Resend aceita 10 pedidos por segundo por conta: um a cada 120 ms, com folga
+const PACE_MS = 120;
+const UNSUBSCRIBE = '{{{RESEND_UNSUBSCRIBE_URL}}}';
+const SEGMENT_NAME = 'Transmissões dos Oráculos';
+
+async function transmission(db: Db, id: string): Promise<Raw> {
+  const { data, error } = await db.rpc('director_transmission_get', { p_id: id });
+  if (error) throw error;
+  return (data ?? {}) as Raw;
+}
+
+async function mark(db: Db, id: string, patch: Raw): Promise<Raw> {
+  const { data, error } = await db.rpc('director_transmission_mark', { p_id: id, p_patch: patch });
+  if (error) throw error;
+  return (data ?? {}) as Raw;
+}
+
+const fromAddress = () => Deno.env.get('TRANSMISSION_FROM') || 'Oráculos do CineOracle <oraculos@cineoracle.com>';
+
+async function transmissionTest(db: Db, key: string, body: Raw, token: string) {
+  const t = await transmission(db, String(body.id ?? ''));
+  if (!t.html_body || !t.subject) return { ok: false, error: 'incomplete' };
+  let to = typeof body.to === 'string' ? body.to.trim() : '';
+  if (!to) {
+    // sem sessão guardada aqui: o e-mail do Diretor vem do token de quem chamou
+    const { data } = await db.auth.getUser(token);
+    to = data.user?.email ?? '';
+  }
+  if (!EMAIL.test(to)) return { ok: false, error: 'bad_to' };
+  // no teste, o link de sair leva ao site (o de verdade só existe no broadcast)
+  const html = String(t.html_body).split(UNSUBSCRIBE).join('https://cineoracle.com');
+  const text = String(t.text_body ?? '').split(UNSUBSCRIBE).join('https://cineoracle.com');
+  const sent = await resend(key, '/emails', {
+    method: 'POST',
+    body: JSON.stringify({ from: fromAddress(), to: [to], subject: `[Teste] ${t.subject}`, html, text, reply_to: 'support@cineoracle.com' }),
+  });
+  return { ok: true, to, resendId: sent.id ?? null };
+}
+
+// As contas no Resend: as novas entram no segmento; as que deixaram de
+// receber (apagadas, bloqueadas) saem. Quem saiu da lista pelo link continua
+// fora: aqui nunca se mexe no "unsubscribed" de um contato que já existe.
+async function syncAudience(db: Db, key: string): Promise<{ segment: string; people: number; added: number; removed: number }> {
+  const { data, error } = await db.rpc('director_transmission_people');
+  if (error) throw error;
+  const d = (data ?? {}) as { people?: Raw[]; known?: Raw[]; segment?: string | null };
+  const people = (d.people ?? []).map((p) => ({ user_id: String(p.user_id), email: String(p.email).toLowerCase(), username: p.username ? String(p.username) : '' }));
+  const known = new Map((d.known ?? []).map((k) => [String(k.user_id), String(k.email).toLowerCase()]));
+
+  let segment = Deno.env.get('TRANSMISSION_SEGMENT_ID') || d.segment || '';
+  if (!segment) {
+    const made = await resend(key, '/segments', { method: 'POST', body: JSON.stringify({ name: SEGMENT_NAME }) });
+    segment = String(made.id ?? '');
+    if (!segment) throw new Error('resend_500: segmento sem id');
+    const { error: saveError } = await db.rpc('director_mail_setting', { p_key: 'transmission_segment', p_value: segment });
+    if (saveError) throw saveError;
+  }
+
+  const added: Raw[] = [];
+  const fresh = people.filter((p) => known.get(p.user_id) !== p.email);
+  for (const p of fresh) {
+    try {
+      await resend(key, '/contacts', {
+        method: 'POST',
+        body: JSON.stringify({ email: p.email, first_name: p.username || undefined, segments: [{ id: segment }] }),
+      });
+    } catch (err) {
+      // já existe no Resend (de antes, ou o e-mail trocou de conta): só põe no segmento
+      const message = err instanceof Error ? err.message : String(err);
+      if (!/resend_(409|422)|exist/i.test(message)) throw err;
+      await resend(key, `/contacts/${encodeURIComponent(p.email)}/segments/${encodeURIComponent(segment)}`, { method: 'POST' });
+    }
+    added.push({ user_id: p.user_id, email: p.email });
+    await sleep(PACE_MS);
+    // de 10 em 10, o banco anota (se a função cair no meio, a próxima continua daí)
+    if (added.length % 10 === 0) {
+      const { error: noteError } = await db.rpc('director_transmission_synced', { p_added: added.slice(-10), p_removed: [] });
+      if (noteError) throw noteError;
+    }
+  }
+  const pending = added.slice(added.length - (added.length % 10));
+
+  const current = new Set(people.map((p) => p.user_id));
+  const removed: string[] = [];
+  for (const [userId, email] of known) {
+    if (current.has(userId)) continue;
+    try {
+      await resend(key, `/contacts/${encodeURIComponent(email)}`, { method: 'DELETE' });
+    } catch (err) {
+      console.error('director-mail (tirar contato):', err instanceof Error ? err.message : err);
+    }
+    removed.push(userId);
+    await sleep(PACE_MS);
+  }
+  if (pending.length || removed.length) {
+    const { error: noteError } = await db.rpc('director_transmission_synced', { p_added: pending, p_removed: removed });
+    if (noteError) throw noteError;
+  }
+  return { segment, people: people.length, added: added.length, removed: removed.length };
+}
+
+async function transmissionSend(db: Db, key: string, body: Raw) {
+  const id = String(body.id ?? '');
+  const { data: gate, error: gateError } = await db.rpc('director_transmission_can_send', { p_id: id });
+  if (gateError) throw gateError;
+  if (!(gate as Raw)?.ok) return gate as Raw;
+
+  let at: string | null = null;
+  if (typeof body.at === 'string' && body.at) {
+    const when = new Date(body.at);
+    if (Number.isNaN(when.getTime()) || when.getTime() < Date.now() + 60_000) return { ok: false, error: 'bad_time' };
+    at = when.toISOString();
+  }
+
+  const t = await transmission(db, id);
+  const audience = await syncAudience(db, key);
+  try {
+    const made = await resend(key, '/broadcasts', {
+      method: 'POST',
+      body: JSON.stringify({
+        segment_id: audience.segment,
+        from: fromAddress(),
+        reply_to: 'support@cineoracle.com',
+        subject: t.subject,
+        html: t.html_body,
+        text: t.text_body ?? undefined,
+        name: `Transmissão #${String(t.number).padStart(2, '0')}`,
+        send: true,
+        ...(at ? { scheduled_at: at } : {}),
+      }),
+    });
+    const row = await mark(db, id, {
+      status: at ? 'scheduled' : 'sent',
+      resend_broadcast_id: made.id ?? null,
+      scheduled_for: at,
+      recipients: audience.people,
+    });
+    return { ok: true, status: row.status, recipients: audience.people, added: audience.added, removed: audience.removed };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await mark(db, id, { status: 'failed', error: message }).catch(() => undefined);
+    throw err;
+  }
+}
+
+async function transmissionCancel(db: Db, key: string, body: Raw) {
+  const id = String(body.id ?? '');
+  const t = await transmission(db, id);
+  if (t.status !== 'scheduled' || !t.resend_broadcast_id) return { ok: false, error: 'not_scheduled' };
+  await resend(key, `/broadcasts/${encodeURIComponent(String(t.resend_broadcast_id))}/cancel`, { method: 'POST' });
+  const row = await mark(db, id, { status: 'draft' });
+  return { ok: true, status: row.status };
+}
+
+async function transmissionStatus(db: Db, key: string, body: Raw) {
+  const id = String(body.id ?? '');
+  const t = await transmission(db, id);
+  if (!t.resend_broadcast_id) return { ok: true, status: t.status };
+  const got = await resend(key, `/broadcasts/${encodeURIComponent(String(t.resend_broadcast_id))}`);
+  const remote = String(got.status ?? '');
+  if (t.status === 'scheduled' && (remote === 'sent' || remote === 'queued')) {
+    const row = await mark(db, id, { status: 'sent', sent_at: got.sent_at ?? null });
+    return { ok: true, status: row.status, remote };
+  }
+  return { ok: true, status: t.status, remote };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors, status: 204 });
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
@@ -183,11 +373,17 @@ Deno.serve(async (req) => {
     if (body.action === 'sync') return json(await sync(db, key));
     if (body.action === 'send') return json(await send(db, key, body));
     if (body.action === 'attachment') return json(await attachment(db, key, body));
+    if (body.action === 'transmission_test') return json(await transmissionTest(db, key, body, (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')));
+    if (body.action === 'transmission_send') return json(await transmissionSend(db, key, body));
+    if (body.action === 'transmission_cancel') return json(await transmissionCancel(db, key, body));
+    if (body.action === 'transmission_status') return json(await transmissionStatus(db, key, body));
     return json({ ok: false, error: 'action' }, 400);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String((error as { message?: unknown })?.message ?? error);
     console.error('director-mail:', message);
-    // o erro do Resend vai inteiro para a tela do Diretor (ex.: domínio sem recebimento)
+    // o erro do Resend vai inteiro para a tela do Diretor (ex.: domínio sem
+    // recebimento); os do banco que a tela sabe explicar também
+    if (/^(not_director|need_recent_code|locked|not_found|incomplete|too_long|bad_[a-z_]+)$/.test(message)) return json({ ok: false, error: message }, 200);
     return json({ ok: false, error: message.startsWith('resend_') ? message : 'failed' }, 200);
   }
 });

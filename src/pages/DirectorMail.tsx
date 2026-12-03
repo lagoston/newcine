@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Archive, ArrowLeft, Inbox, Loader2, Mail, MailOpen, Paperclip, PenLine, RotateCw, Send, Undo2 } from 'lucide-react';
+import { Archive, ArrowLeft, Inbox, Loader2, Mail, MailOpen, Paperclip, PenLine, Radio, RotateCw, Send, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 import DirectorPage from '../components/director/DirectorPage';
 import DirectorMfaCard from '../components/director/DirectorMfaCard';
+import TransmissionsPanel from '../components/director/TransmissionsPanel';
 import { BRASS, PANEL, useDirectorLang } from '../lib/directorUi';
 import { useDirector } from '../contexts/DirectorContext';
 import { NIGHT, PAPER, MIST, VELVET, FOCUS_RING } from '../lib/oracleTheme';
@@ -32,6 +33,7 @@ const COPY = {
     title: 'Correio',
     lead: 'O que chega ao support@cineoracle.com, para ler e responder. As respostas saem de support@cineoracle.com, na mesma conversa.',
     boxes: { in: 'Entrada', sent: 'Enviados', archived: 'Arquivados' } as Record<MailBox, string>,
+    transmissions: 'Transmissões',
     refresh: 'Atualizar',
     compose: 'Escrever',
     empty: { in: 'Nada na entrada.', sent: 'Nada enviado ainda.', archived: 'Nada arquivado.' } as Record<MailBox, string>,
@@ -84,6 +86,7 @@ const COPY = {
     title: 'Mailbox',
     lead: 'What arrives at support@cineoracle.com, to read and reply. Replies go out from support@cineoracle.com, in the same thread.',
     boxes: { in: 'Inbox', sent: 'Sent', archived: 'Archived' } as Record<MailBox, string>,
+    transmissions: 'Transmissions',
     refresh: 'Refresh',
     compose: 'Write',
     empty: { in: 'Nothing in the inbox.', sent: 'Nothing sent yet.', archived: 'Nothing archived.' } as Record<MailBox, string>,
@@ -162,6 +165,8 @@ export default function DirectorMail() {
   const canUse = director.isDirector && director.mfa;
 
   const [box, setBox] = useState<MailBox>('in');
+  // a aba Transmissões (03/12/2026): as cartas dos oráculos para todos
+  const [transmissions, setTransmissions] = useState(false);
   const [rows, setRows] = useState<MailRow[] | null>(null);
   const [unread, setUnread] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -555,44 +560,64 @@ export default function DirectorMail() {
     <DirectorPage title={c.title} lead={c.lead}>
       {/* as caixas e as ações */}
       <div className="mt-6 flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label={c.title} className="inline-flex rounded-full p-1" style={PANEL}>
+        <div role="tablist" aria-label={c.title} className="inline-flex max-w-full overflow-x-auto no-scrollbar rounded-full p-1" style={PANEL}>
           {BOXES.map((b) => (
             <button
               key={b}
               type="button"
               role="tab"
-              aria-selected={box === b}
+              aria-selected={!transmissions && box === b}
               onClick={() => {
+                setTransmissions(false);
+                if (box === b) return;
                 setBox(b);
                 setRows(null);
                 setOpenId(null);
               }}
-              className={`inline-flex items-center gap-1.5 h-9 min-h-0 px-3 rounded-full text-xs font-semibold ${FOCUS_RING}`}
-              style={box === b ? { background: BRASS, color: NIGHT } : { color: PAPER }}
+              className={`shrink-0 inline-flex items-center gap-1.5 h-9 min-h-0 px-2 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold ${FOCUS_RING}`}
+              style={!transmissions && box === b ? { background: BRASS, color: NIGHT } : { color: PAPER }}
               data-box={b}
             >
-              {b === 'in' && <Inbox className="w-3.5 h-3.5" aria-hidden />}
+              {b === 'in' && <Inbox className="hidden sm:block w-3.5 h-3.5" aria-hidden />}
               {c.boxes[b]}
               {b === 'in' && unread > 0 && (
-                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] grid place-items-center" style={{ background: box === b ? NIGHT : BRASS, color: box === b ? BRASS : NIGHT }}>
+                <span className="ml-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] grid place-items-center" style={{ background: !transmissions && box === b ? NIGHT : BRASS, color: !transmissions && box === b ? BRASS : NIGHT }}>
                   {unread}
                 </span>
               )}
             </button>
           ))}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={transmissions}
+            onClick={() => setTransmissions(true)}
+            className={`shrink-0 inline-flex items-center gap-1.5 h-9 min-h-0 px-2 sm:px-3 rounded-full text-[11px] sm:text-xs font-semibold ${FOCUS_RING}`}
+            style={transmissions ? { background: BRASS, color: NIGHT } : { color: PAPER }}
+            data-box="transmissions"
+          >
+            <Radio className="hidden sm:block w-3.5 h-3.5" aria-hidden />
+            {c.transmissions}
+          </button>
         </div>
-        <button type="button" onClick={() => sync(false)} disabled={syncing} className={`${button} ml-auto`} style={{ background: VELVET, color: PAPER }} data-sync>
-          <RotateCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden />
-          {c.refresh}
-        </button>
-        <button type="button" onClick={() => setComposing((v) => !v)} className={button} style={{ background: BRASS, color: NIGHT }} data-compose>
-          <PenLine className="w-3.5 h-3.5" aria-hidden />
-          {c.compose}
-        </button>
+        {!transmissions && (
+          <>
+            <button type="button" onClick={() => sync(false)} disabled={syncing} className={`${button} ml-auto`} style={{ background: VELVET, color: PAPER }} data-sync>
+              <RotateCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} aria-hidden />
+              {c.refresh}
+            </button>
+            <button type="button" onClick={() => setComposing((v) => !v)} className={button} style={{ background: BRASS, color: NIGHT }} data-compose>
+              <PenLine className="w-3.5 h-3.5" aria-hidden />
+              {c.compose}
+            </button>
+          </>
+        )}
       </div>
 
+      {transmissions && <TransmissionsPanel lang={lang} />}
+
       {/* o Resend ainda não está ligado, ou recusou */}
-      {setup && (
+      {!transmissions && setup && (
         <section className="mt-4 rounded-2xl p-4 sm:p-5 text-sm" style={{ ...PANEL, borderColor: 'rgba(245,196,81,0.35)' }} data-setup={setup}>
           {setup === 'no_key' ? (
             <>
@@ -612,7 +637,7 @@ export default function DirectorMail() {
       )}
 
       {/* mensagem nova */}
-      {composing && (
+      {!transmissions && composing && (
         <section className="mt-4 rounded-2xl p-4 sm:p-5 grid gap-2" style={PANEL} aria-label={c.newTitle} data-compose-form>
           <h2 className="text-sm font-semibold" style={{ color: PAPER }}>
             {c.newTitle}
@@ -632,10 +657,12 @@ export default function DirectorMail() {
         </section>
       )}
 
-      <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] items-start">
-        {listPane}
-        {reader}
-      </div>
+      {!transmissions && (
+        <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] items-start">
+          {listPane}
+          {reader}
+        </div>
+      )}
     </DirectorPage>
   );
 }
