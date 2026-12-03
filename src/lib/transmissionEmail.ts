@@ -26,6 +26,16 @@
 // O essencial (texto, pergunta, botão e o sair) é texto: aparece mesmo com as
 // imagens bloqueadas.
 //
+// Caixa de entrada (03/12/2026, 11h26). O Bruno: "nos meus e-mails registrados
+// no CineOracle dos quais recebi as transmissões, ambos caíram no lixo
+// eletrônico diretamente". O domínio está autenticado (SPF e DKIM do Resend,
+// DMARC p=none); o que dava para mudar no e-mail, mudou, seguindo o guia do
+// Resend e o do Gmail ("avoid hidden or manipulative content"):
+//   • a prévia escondida perdeu o enchimento de caracteres invisíveis e o
+//     texto de 1 px na cor do fundo (ficou só display:none);
+//   • o rodapé pede para salvar o remetente nos contatos.
+// O resto é reputação (ver claude/transmissoes.md, "Caixa de entrada").
+//
 // Função pura: a tela do Diretor monta a prévia e o e-mail final com ela, e o
 // banco guarda o resultado (a função de borda só entrega ao Resend).
 
@@ -56,6 +66,8 @@ export interface TransmissionContent {
 }
 
 export const UNSUBSCRIBE = '{{{RESEND_UNSUBSCRIBE_URL}}}';
+// quem manda (o padrão da função director-mail; o rodapé pede para salvar nos contatos)
+const SENDER = 'oraculos@cineoracle.com';
 const SITE = 'https://cineoracle.com';
 const TMDB_IMG = 'https://image.tmdb.org/t/p';
 
@@ -206,7 +218,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
 </style>
 </head>
 <body class="body" style="margin:0;padding:0;${bg('#120D22')}">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#120D22;font-size:1px;line-height:1px;">${escapeHtml(c.preview.trim())}${'&#8199;&#65279;&#847; '.repeat(40)}</div>
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(c.preview.trim())}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="${bg('#120D22')}">
   <tr>
     <td align="center" style="padding:28px 12px 40px;">
@@ -283,7 +295,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
         </tr>
         <tr>
           <td align="center" style="padding:24px 18px 0;font-family:${SANS};font-size:13px;line-height:1.6;color:#A39BBD;">
-            ${gm(`Transmissões dos Oráculos, a carta do CineOracle.<br>Você recebe porque tem conta no CineOracle. <a href="${unsubscribe}" style="color:#D6D0E4;text-decoration:underline;">Sair da lista</a><br><a href="${SITE}" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a>`)}
+            ${gm(`Transmissões dos Oráculos, a carta do CineOracle.<br>Para elas chegarem na caixa de entrada, salve ${SENDER} nos seus contatos.<br>Você recebe porque tem conta no CineOracle. <a href="${unsubscribe}" style="color:#D6D0E4;text-decoration:underline;">Sair da lista</a><br><a href="${SITE}" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a>`)}
             ${c.backdropPath || c.posterPath ? gm(`<p style="margin:10px 0 0;font-size:11px;line-height:1.5;color:#7E7699;">Imagens de filmes e séries: TMDB.</p>`) : ''}
           </td>
         </tr>
@@ -308,6 +320,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
     '',
     '--',
     'Transmissões dos Oráculos, a carta do CineOracle.',
+    `Para elas chegarem na caixa de entrada, salve ${SENDER} nos seus contatos.`,
     `Você recebe porque tem conta no CineOracle. Sair da lista: ${unsubscribe}`,
   ]
     .filter((line, i, all) => !(line === '' && all[i - 1] === ''))
