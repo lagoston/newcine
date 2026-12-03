@@ -1,0 +1,156 @@
+/* ======================================================================
+   Os banners vivos (03/12/2026): o Aquário e o Pântano Encantado, kits da
+   Cobra. Carregado só com eles (components/liveBanners/LiveBannerStage.tsx),
+   fora da abertura do site.
+
+   A cena é um canvas em pixels de verdade (1 ponto da cena = 2 px da tela),
+   esticado sem suavizar. As classes começam por lb- ("live banner"); antes de
+   criar um prefixo, procure por ele em src/styles (npm run check:css avisa).
+   ====================================================================== */
+
+/* O banner em si (o fio na cor do kit e o fundo enquanto a cena carrega). */
+.co-banner--aquarium {
+  --co-line: rgba(125, 211, 252, 0.5);
+  --co-bg: linear-gradient(180deg, #2f8cc2, #134a7f);
+}
+.co-banner--swamp {
+  --co-line: rgba(176, 196, 120, 0.45);
+  --co-bg: linear-gradient(180deg, #0e1628 0 56%, #0b1a16 56%);
+}
+
+.lb-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.lb-stage.is-live {
+  pointer-events: auto;
+}
+.lb-canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+/* o que se toca (o peixe que boia, o sapo coroado): um botão de verdade em
+   cima do desenho, transparente; o foco aparece no traço de pixel */
+.lb-target {
+  position: absolute;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.lb-target:focus-visible {
+  outline: 2px dashed #fff4d6;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------
+   O resto do cartão do perfil (atrás do nome, da bio e do canhoto)
+   --------------------------------------------------------------------- */
+.lb-ambient {
+  position: absolute;
+  inset: var(--idc-cover-h, 104px) 0 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Aquário: a luz que atravessa a água e dança na parede. Dois véus da mesma
+   rede de luz (desenhada em pixel, como a cena), andando em sentidos opostos. */
+.lb-caustic {
+  position: absolute;
+  inset: -160px;
+  background-image: var(--lb-caustic);
+  background-size: 160px 160px;
+  image-rendering: pixelated;
+  opacity: 0.05;
+  will-change: transform;
+}
+.lb-caustic--a {
+  animation: lb-drift-a 26s linear infinite;
+}
+.lb-caustic--b {
+  opacity: 0.035;
+  background-size: 224px 224px;
+  animation: lb-drift-b 34s linear infinite;
+}
+@keyframes lb-drift-a {
+  to {
+    transform: translate3d(160px, 160px, 0);
+  }
+}
+@keyframes lb-drift-b {
+  to {
+    transform: translate3d(-224px, 224px, 0);
+  }
+}
+/* a luz do aquário apagada (das 22h às 8h): a parede fica escura */
+.lb-ambient--aquarium.is-off .lb-caustic {
+  opacity: 0.02;
+}
+
+/* Pântano: um fio de névoa saindo da água e, à noite, vaga-lumes. */
+.lb-mist {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 56px;
+  background: linear-gradient(180deg, rgba(196, 214, 204, 0.09), rgba(196, 214, 204, 0));
+  animation: lb-breathe 9s ease-in-out infinite;
+}
+@keyframes lb-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+.lb-fly {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  background: #f2ff96;
+  box-shadow:
+    0 0 0 2px rgba(160, 220, 80, 0.22),
+    0 0 8px 2px rgba(190, 240, 90, 0.18);
+  opacity: 0;
+  animation:
+    lb-fly-move 14s ease-in-out infinite,
+    lb-fly-blink 3.2s ease-in-out infinite;
+}
+.lb-fly:nth-child(2) { left: 9%; top: 34%; animation-delay: -2s, -0.4s; animation-duration: 15s, 3.6s; }
+.lb-fly:nth-child(3) { left: 27%; top: 68%; animation-delay: -6s, -1.6s; animation-duration: 18s, 2.8s; }
+.lb-fly:nth-child(4) { left: 44%; top: 22%; animation-delay: -9s, -2.2s; animation-duration: 13s, 3.9s; }
+.lb-fly:nth-child(5) { left: 61%; top: 56%; animation-delay: -3s, -0.9s; animation-duration: 16s, 3.1s; }
+.lb-fly:nth-child(6) { left: 76%; top: 30%; animation-delay: -11s, -2.8s; animation-duration: 17s, 4.2s; }
+.lb-fly:nth-child(7) { left: 88%; top: 74%; animation-delay: -5s, -1.2s; animation-duration: 14s, 3.4s; }
+.lb-fly:nth-child(8) { left: 53%; top: 86%; animation-delay: -8s, -2.5s; animation-duration: 19s, 2.9s; }
+@keyframes lb-fly-move {
+  25% { transform: translate3d(14px, -10px, 0); }
+  50% { transform: translate3d(-6px, -22px, 0); }
+  75% { transform: translate3d(-16px, -6px, 0); }
+}
+@keyframes lb-fly-blink {
+  0%, 100% { opacity: 0; }
+  35%, 60% { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-caustic,
+  .lb-mist,
+  .lb-fly {
+    animation: none;
+  }
+  .lb-fly {
+    opacity: 0.5;
+  }
+}

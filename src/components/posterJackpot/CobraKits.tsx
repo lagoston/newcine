@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Check, Loader2, Lock, Sparkles, User } from 'lucide-react';
 import { FlipFrame } from '../kitFrames/FlipFrame';
+import { LiveBanner } from '../liveBanners/LiveBanner';
 import { banners, type BannerId } from '../../lib/banners';
 import { frames, type FrameId } from '../../lib/frames';
 import { fetchCobraKits, fetchMyLook, kitName, type CobraKit, type CobraKitsState, type MyLook } from '../../lib/cobraKits';
@@ -78,6 +79,8 @@ export const KitPreview: React.FC<{
       style={locked ? { filter: 'grayscale(1) brightness(0.42) contrast(1.1)' } : undefined}
       aria-hidden
     >
+      {/* 03/12/2026: o aquário e o pântano (de enfeite; trancado, um quadro só) */}
+      <LiveBanner banner={kit.banner_id} still={locked} />
       <span className={`relative z-10 flex items-center h-full ${size === 'lg' ? 'gap-3.5 px-5' : 'gap-3 px-4'}`}>
         {avatar}
         {size === 'lg' && username && (

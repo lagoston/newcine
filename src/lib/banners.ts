@@ -179,6 +179,30 @@ export const banners = {
     surface: '#24211C',
     className: 'co-banner co-banner--walking-dead',
   },
+  // Kits com banner vivo (03/12/2026): a cena é um canvas em pixel, em
+  // components/liveBanners (LiveBanner, carregado sob demanda); aqui ficam o
+  // fio e o tom do perfil. O aquário pinta o resto do cartão de água funda;
+  // o pântano, de lama de noite.
+  aquarium: {
+    id: 'aquarium',
+    name: 'Aquarium Banner',
+    isPremium: false,
+    requiredTag: null,
+    kit: 'aquarium',
+    accent: '#7DD3FC',
+    surface: '#0C2338',
+    className: 'co-banner co-banner--aquarium',
+  },
+  swamp: {
+    id: 'swamp',
+    name: 'Enchanted Swamp Banner',
+    isPremium: false,
+    requiredTag: null,
+    kit: 'enchanted-swamp',
+    accent: '#B0C478',
+    surface: '#131D17',
+    className: 'co-banner co-banner--swamp',
+  },
 } as const;
 
 export type BannerId = keyof typeof banners;

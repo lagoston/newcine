@@ -543,6 +543,7 @@ export default function UserProfile() {
             actions={actions}
             connection={connectionStrip}
             seasonalDecoration={seasonalDecoration}
+            ownerId={profile.id}
             // 30/11/2026: os dois números moram no canhoto do cartão (eram
             // uma faixa à parte logo abaixo, profile/TasteHud).
             stats={{ ratedCount: ratedMoviesCount, watchMinutes: totalWatchTime }}

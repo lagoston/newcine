@@ -609,6 +609,7 @@ export default function Profile() {
           onFriendsClick={() => setShowFriendsModal(true)}
           avatarBusy={isUploadingAvatar}
           seasonalDecoration={seasonalDecoration}
+          ownerId={session?.user?.id ?? null}
           // 30/11/2026: os dois números (títulos avaliados e tempo assistindo)
           // moram no canhoto do cartão; antes eram uma faixa à parte logo abaixo.
           stats={{ ratedCount: ratedMoviesCount, watchMinutes: totalWatchTime }}

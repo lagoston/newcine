@@ -5,6 +5,7 @@ import { getFrameClass, frameUsesComponent } from '../lib/frames';
 import { FlipFrame } from './kitFrames/FlipFrame';
 import { getBannerClass, getBannerTone } from '../lib/banners';
 import { BannerFx } from './BannerFx';
+import { LiveBanner, LiveBannerAmbient } from './liveBanners/LiveBanner';
 import { getTextEffectNameClass, getTextEffectSecondaryClass } from '../lib/textEffects';
 import { NIGHT, MIST, PIXEL, tagCategoryStyle, withAlpha } from '../lib/oracleTheme';
 import { formatWatchTime } from '../lib/profileStats';
@@ -94,6 +95,10 @@ interface ProfileIdentityCardProps {
   // Perfil decorado de Halloween ou Natal (dono usando 🎃 Headless Horseman ou
   // 🎅 Ho Ho Ho). Quem calcula é useTagDecoration.
   seasonalDecoration?: SeasonalEventId | null;
+  // O dono do perfil (03/12/2026): os banners vivos dos kits Aquário e Pântano
+  // Encantado leem o estado dele (os peixes, o sapo coroado). Sem ele, a cena
+  // fica só de enfeite.
+  ownerId?: string | null;
 }
 
 // Um número do canhoto, subindo até o valor quando entra na tela.
@@ -128,6 +133,7 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
   actions,
   connection,
   seasonalDecoration = null,
+  ownerId = null,
 }) => {
   const { t, i18n } = useTranslation();
 
@@ -243,7 +249,11 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
             {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner
                 (brasas, bolhas, neve). */}
             {bannerClass && <BannerFx />}
+            {/* 03/12/2026: o aquário e o pântano dos kits da Cobra (vivos) */}
+            <LiveBanner banner={banner} ownerId={ownerId} live />
           </div>
+          {/* e a luz deles no resto do cartão, atrás do nome e da bio */}
+          <LiveBannerAmbient banner={banner} />
           {/* Fora da capa (que recorta o que passa dela): no celular o canto
               fica logo abaixo dela; no cartão largo, em cima (profileCard.css). */}
           {topRight && <div className="idc-corner">{topRight}</div>}

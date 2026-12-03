@@ -1,6 +1,6 @@
 {
  "_": "Funções do banco que a tela chama e que já foram conferidas (existem e podem ser chamadas). Ver scripts/check-rpc.mjs.",
- "conferido_em": "2026-12-02",
+ "conferido_em": "2026-12-03",
  "confirmed": [
   "ack_cobra_kit_drops",
   "add_feed_comment",
@@ -39,6 +39,8 @@
   "get_jackpot_catalog",
   "get_jackpot_contract_board",
   "get_jackpot_state",
+  "get_kit_aquarium",
+  "get_kit_swamp",
   "get_library_titles",
   "get_monthly_insights",
   "get_my_connections",
@@ -102,6 +104,8 @@
   "jackpot_ufo_catch",
   "jackpot_ufo_launch",
   "jackpot_ufo_status",
+  "kit_aquarium_collect",
+  "kit_swamp_kiss",
   "login_email_for_username",
   "mark_feed_story_viewed",
   "mesa_acervo2",

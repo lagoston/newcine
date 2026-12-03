@@ -2985,7 +2985,7 @@
       "chanceHint": "Plus a {{pct}}% chance the Snake leaves a kit (frame and banner) with it.",
       "shelfTitle": "Snake's kits",
       "count": "{{owned}} of {{total}}",
-      "shelfHint": "A frame and a banner from one title. They come from the Snake's legendary contract, on the Black Market: two legendary posters for one item.",
+      "shelfHint": "A frame and a banner. They come from the Snake's legendary contract, on the Black Market: two legendary posters for one item.",
       "lockedChip": "Legendary contract",
       "revealLeadContract": "Two legendaries on the table. The Snake opened the vault and pulled out a kit."
     }

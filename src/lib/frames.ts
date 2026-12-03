@@ -152,6 +152,29 @@ export const frames = {
     component: 'KitFrame',
     className: 'co-frame co-frame--walking-dead',
   },
+  // Kits Aquário e Pântano Encantado (03/12/2026): o vidro e a madeira com
+  // musgo, cada um com a sua segunda face, no LiveKitFrame (carregado sob
+  // demanda, com o CSS próprio). A classe é a frente, de reserva.
+  aquarium: {
+    id: 'aquarium',
+    name: 'Aquarium Frame',
+    isPremium: false,
+    requiredTag: null,
+    kit: 'aquarium',
+    renderType: 'component',
+    component: 'LiveKitFrame',
+    className: 'co-frame co-frame--aquarium',
+  },
+  swamp: {
+    id: 'swamp',
+    name: 'Enchanted Swamp Frame',
+    isPremium: false,
+    requiredTag: null,
+    kit: 'enchanted-swamp',
+    renderType: 'component',
+    component: 'LiveKitFrame',
+    className: 'co-frame co-frame--swamp',
+  },
 } as const;
 
 export type FrameId = keyof typeof frames;

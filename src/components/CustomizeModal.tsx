@@ -11,6 +11,7 @@ import { THEME_TAGS, PROGRESSION_TAGS } from '../lib/tags';
 import { fetchMyTagProgress } from '../lib/tagProgress';
 import { banners, BannerId, getBannerClass } from '../lib/banners';
 import { BannerFx } from './BannerFx';
+import { LiveBanner } from './liveBanners/LiveBanner';
 import { textEffects, TextEffectId, meetsTextEffectRequirement, getTextEffectNameClass } from '../lib/textEffects';
 import { useTranslation } from 'react-i18next';
 import OracleSheet, { SheetFade } from './OracleSheet';
@@ -441,6 +442,8 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
                   {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner
                       (.co-banner-fx também pausa e roda com o cartão: PREVIEW_ANIM_CSS) */}
                   {!isDefault && <BannerFx />}
+                  {/* 03/12/2026: o aquário e o pântano (um quadro só, na miniatura) */}
+                  <LiveBanner banner={banner.id} still />
                 </span>
                 <span className="flex items-center gap-2.5 px-2">
                   {mockAvatar}
@@ -541,6 +544,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
           <div className={`relative h-14 sm:h-16 ${bannerClass || 'idc-cover--plain'}`} style={bannerClass ? { borderWidth: '0 0 2px', borderRadius: 0 } : undefined}>
             {/* 18/11/2026 (Reborn, bateria A7): a camada de movimento do banner */}
             {bannerClass && <BannerFx />}
+            <LiveBanner banner={bannerClass ? selectedBanner : null} ownerId={session?.user?.id ?? null} />
           </div>
           <div className="relative z-10 flex items-end gap-3 px-4 pb-2.5">
             <span className="-mt-7 shrink-0 rounded-full" style={{ boxShadow: `0 0 0 4px ${VELVET}` }}>

@@ -2990,7 +2990,7 @@
       "chanceHint": "E {{pct}}% de chance de a Cobra deixar um kit (moldura e banner) junto.",
       "shelfTitle": "Kits da Cobra",
       "count": "{{owned}} de {{total}}",
-      "shelfHint": "Moldura e banner de uma obra. Vêm do contrato lendário da Cobra, no Mercado Negro: dois pôsteres lendários por um item.",
+      "shelfHint": "Moldura e banner. Vêm do contrato lendário da Cobra, no Mercado Negro: dois pôsteres lendários por um item.",
       "lockedChip": "Contrato lendário",
       "revealLeadContract": "Dois lendários na mesa. A Cobra abriu o cofre e tirou um kit."
     }
