@@ -533,7 +533,9 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
       setArmed(key);
       return;
     }
-    const saved = dirty || !open ? await save() : open;
+    // salva sempre antes de mandar: o e-mail sai montado com o desenho de agora
+    // (e um rascunho criado direto no banco, sem o HTML, ganha o HTML aqui)
+    const saved = await save();
     if (!saved) return;
     const at = scheduled ? brasiliaIso(when) : null;
     await run(
