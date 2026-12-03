@@ -91,6 +91,7 @@ const TitleLayer: React.FC<{ params: TitleParams }> = ({ params }) => {
       profileUserId={params.profileUserId}
       onAddToLibrary={params.onAddToLibrary}
       onEpisodeToggle={params.onEpisodeToggle}
+      focus={params.focus}
     />
   );
 };

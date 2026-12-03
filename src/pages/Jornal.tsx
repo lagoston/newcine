@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import JornalEdition from '../components/jornal/JornalEdition';
-import { fetchJornalEdition, fetchJornalIndex, markEditionRead, type JornalEditionData, type JornalIndexItem } from '../lib/jornal';
-import { JORNAL_NAME } from '../lib/jornalShared';
+import { fetchJornalEdition, fetchJornalIndex, fetchJornalMe, markEditionRead, type JornalEditionData, type JornalIndexItem } from '../lib/jornal';
+import { JORNAL_NAME, ticketView, type JornalMe } from '../lib/jornalShared';
 import { pad2 } from '../lib/transmissionEmail';
 import { MIST, NIGHT, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
 
@@ -15,6 +15,11 @@ import { MIST, NIGHT, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
 // inclusive pré engatilhadas através dos rascunhos". O ícone fica na Home
 // (HomeUserPanels); a edição aparece aqui na hora do envio ou do agendamento
 // (get_jornal_*, migração 20261203160000). Embaixo, as edições anteriores.
+//
+// 03/12/2026 (15h24): o ingresso da edição é de quem lê (get_jornal_me,
+// migração 20261203190000): a nota prevista, ou escrever a resenha, ou as duas
+// coisas já feitas, ou o porquê de não haver previsão. Lido depois da edição e
+// de novo quando o menu da obra, aberto pelo ingresso, fecha.
 
 const COPY = {
   pt: {
@@ -28,6 +33,7 @@ const COPY = {
     next: 'Próxima edição',
     archive: 'Edições anteriores',
     current: 'você está aqui',
+    spoiler: 'spoiler',
   },
   en: {
     loading: 'Opening the paper…',
@@ -40,6 +46,7 @@ const COPY = {
     next: 'Next issue',
     archive: 'Past issues',
     current: 'you are here',
+    spoiler: 'spoiler',
   },
 };
 
@@ -61,6 +68,10 @@ export default function Jornal() {
   const [archive, setArchive] = useState<JornalIndexItem[]>([]);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // o ingresso: undefined = lendo; null = não deu para ler
+  const [me, setMe] = useState<JornalMe | null | undefined>(undefined);
+  const [meRound, setMeRound] = useState(0);
+  const shownNumber = edition?.number ?? null;
 
   useEffect(() => {
     let alive = true;
@@ -82,6 +93,26 @@ export default function Jornal() {
       alive = false;
     };
   }, [wanted, attempt]);
+
+  useEffect(() => {
+    if (shownNumber === null) return;
+    let alive = true;
+    // ao trocar de edição o ingresso volta a "lendo"; ao reler a mesma (o menu
+    // da obra fechou), fica o que estava até a resposta chegar
+    fetchJornalMe(shownNumber)
+      .then((data) => {
+        if (alive) setMe(data);
+      })
+      .catch((error) => {
+        console.error('Jornal (ingresso):', error);
+        if (alive) setMe(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [shownNumber, meRound]);
+  useEffect(() => setMe(undefined), [shownNumber]);
+  const refreshTicket = useCallback(() => setMeRound((n) => n + 1), []);
 
   useEffect(() => {
     const before = document.title;
@@ -124,7 +155,7 @@ export default function Jornal() {
         </div>
       ) : (
         <>
-          <JornalEdition edition={edition} lang={lang} />
+          <JornalEdition edition={edition} lang={lang} ticket={ticketView(me)} onTicketChange={refreshTicket} />
 
           {(edition.prev || edition.next) && (
             <nav className="mt-6 flex items-center justify-between gap-3" aria-label={c.archive}>
@@ -168,6 +199,12 @@ export default function Jornal() {
                           <span className="block text-xs" style={{ color: MIST }}>
                             #{pad2(item.number)} · {shortDate(item.published_at, lang)}
                             {here ? ` · ${c.current}` : ''}
+                            {item.spoiler && ' '}
+                            {item.spoiler && (
+                              <span className="ml-1 px-1.5 py-px rounded font-semibold" style={{ background: 'rgba(224,82,95,0.18)', color: '#FF9BA3' }}>
+                                {c.spoiler}
+                              </span>
+                            )}
                           </span>
                           <span className="block truncate text-[15px]" style={{ ...PIXEL, color: PAPER }}>
                             {item.headline}

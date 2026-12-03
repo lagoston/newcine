@@ -63,8 +63,11 @@ export interface TransmissionContent {
   posterPath: string | null;
   backdropPath: string | null;
   oracle: TransmissionOracle;
-  question: string;
-  ctaLabel: string;
+  // 03/12/2026 (pedido do Bruno: "Na versão do e-mail, a pergunta sempre será
+  // [...] e o botão "Ver a previsão no CineOracle →""): a pergunta e o botão
+  // do e-mail são fixos; os campos deixaram de existir no editor.
+  // O carimbo de spoiler: a edição conta o que acontece na obra.
+  spoiler?: boolean;
   // o GIF: o endereço da imagem, depois de qual parágrafo (1 = depois do
   // primeiro; maior que o total = no fim do texto), a legenda e o tamanho
   gifUrl?: string | null;
@@ -98,8 +101,10 @@ export function titleUrl(c: Pick<TransmissionContent, 'mediaType' | 'tmdbId'>): 
   return `${SITE}/?o=title.${c.mediaType}.${c.tmdbId}`;
 }
 
-export const defaultQuestion = (media: TransmissionMedia | null) => (media === 'movie' ? 'Qual nota o Oráculo prevê para você nesse filme?' : 'Qual nota o Oráculo prevê para você nessa série?');
-export const defaultCta = (name: string | null) => (name ? `Ver minha previsão para ${name} no CineOracle →` : 'Ver minha previsão no CineOracle →');
+// A pergunta e o botão do e-mail, sempre os mesmos (03/12/2026). Para série, a
+// pergunta diz "nessa série".
+export const defaultQuestion = (media: TransmissionMedia | null) => (media === 'tv' ? 'Qual nota o Oráculo prevê para você nessa série?' : 'Qual nota o Oráculo prevê para você nesse filme?');
+export const EMAIL_CTA = 'Ver a previsão no CineOracle →';
 
 // O oráculo que combina com a obra (só a sugestão; o Diretor escolhe): antes de
 // 2000, Fincher; depois, Bogart. (Cypher, para o que vem de longe, fica a
@@ -210,6 +215,13 @@ function sectionHtml(sec: JornalSection): string {
             ${source}`;
 }
 
+// O carimbo de spoiler (03/12/2026): uma faixa vinho com a letra creme logo
+// acima da manchete (fundo em degradê, que o Gmail escuro não vira).
+function spoilerPill(name: string | null): string {
+  const what = name ? `Contém spoilers de ${escapeHtml(name)}` : 'Contém spoilers da obra';
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;"><tr><td bgcolor="#6B1D2A" style="${bg('#6B1D2A')}border-radius:8px;padding:6px 11px 6px 10px;border:1px solid #A8434F;">${gmInline(`<span style="font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-size:14px;line-height:1.3;color:#F3EAD3;">⚠️&nbsp; ${what}</span>`)}</td></tr></table>`;
+}
+
 export interface RenderOptions {
   // a prévia da tela troca o link de sair por um link inofensivo
   unsubscribeUrl?: string;
@@ -223,8 +235,8 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
   const media = c.mediaType === 'movie' ? 'Filme' : c.mediaType === 'tv' ? 'Série' : '';
   const titleLine = [c.titleName, c.titleYear ? String(c.titleYear) : null].filter(Boolean).join(' · ');
   const paras = paragraphs(c.body);
-  const question = c.question.trim() || defaultQuestion(c.mediaType);
-  const cta = c.ctaLabel.trim() || defaultCta(c.titleName);
+  const question = defaultQuestion(c.mediaType);
+  const cta = EMAIL_CTA;
   const kicker = `Transmissão #${pad2(c.number)}`;
   const sections = (c.sections ?? []).filter(sectionFilled);
   const minutes = readingMinutes([c.headline, c.preview, c.body, ...sections.flatMap((x) => [x.title, x.body, x.person_name])]);
@@ -332,6 +344,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
                 ${media ? `<td valign="middle" style="padding:0 0 0 10px;">${gm(`<span style="font-size:13px;line-height:1.3;color:#A39BBD;">${escapeHtml(media)}${titleLine ? `: ${escapeHtml(titleLine)}` : ''}</span>`)}</td>` : ''}
               </tr>
             </table>
+            ${c.spoiler ? spoilerPill(c.titleName) : ''}
             ${gm(`<h1 class="co-h1" style="margin:0 0 12px;font-family:${PIXEL};font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">${escapeHtml(c.headline.trim())}</h1>`)}
             ${c.preview.trim() ? gm(`<p style="margin:0 0 24px;font-family:${SERIF};font-style:italic;font-size:18px;line-height:1.55;color:#BDB4D6;">${escapeHtml(c.preview.trim())}</p>`) : ''}
             ${indexBox}
@@ -399,6 +412,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
 
   const text = [
     kicker + (titleLine ? ` (${media}: ${titleLine})` : ''),
+    c.spoiler ? `[Contém spoilers${c.titleName ? ` de ${c.titleName}` : ''}]` : '',
     '',
     c.headline.trim(),
     c.preview.trim() ? `\n${c.preview.trim()}` : '',

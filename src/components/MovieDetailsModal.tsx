@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId, useCallback } from 'react';
+import React, { useState, useEffect, useId, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
@@ -93,6 +93,10 @@ interface MovieDetailsModalProps {
   // pra quem a abriu (o modal-pai) TROCAR o filme exibido no lugar dela.
   isNested?: boolean;
   onReplaceMovie?: (movie: Movie) => void;
+  // 03/12/2026: aberto pelo ingresso do jornal para escrever (ou ver) a
+  // resenha: a gaveta das resenhas abre sozinha, uma vez, assim que a nota de
+  // quem olha chega (é ela que libera escrever). Ver TitleParams.focus.
+  focus?: 'review';
 }
 
 const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
@@ -105,7 +109,8 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   onAddToLibrary,
   onEpisodeToggle,
   isNested = false,
-  onReplaceMovie
+  onReplaceMovie,
+  focus
 }) => {
   const { session } = useAuth();
   const { t, i18n } = useTranslation();
@@ -237,6 +242,16 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
   // 24/11/2026: o Oracle DNA abre pelo símbolo na linha de ações rápidas.
   const openDna = useCallback(() => setShowDna(true), []);
   const openReviews = useCallback(() => setShowReviewsModal(true), []);
+  // o pedido do jornal (focus 'review'): abre as resenhas uma vez; a gaveta
+  // aberta assim já nasce com o campo de escrever (reviewsWrite)
+  const [reviewsWrite, setReviewsWrite] = useState(false);
+  const focusDone = useRef(false);
+  useEffect(() => {
+    if (focus !== 'review' || focusDone.current || !isOpen || !userRatingLoaded) return;
+    focusDone.current = true;
+    setReviewsWrite(true);
+    setShowReviewsModal(true);
+  }, [focus, isOpen, userRatingLoaded]);
   const openQuickAdd = useCallback(() => setShowQuickAdd(true), []);
   const openEditRating = useCallback(() => setShowEditRating(true), []);
   // "Tirar da Biblioteca" na gaveta: ela fecha e a confirmação de sempre abre
@@ -482,8 +497,12 @@ const MovieDetailsModal: React.FC<MovieDetailsModalProps> = ({
       {showReviewsModal && (
         <ReviewsModal
           movie={movie}
-          onClose={() => setShowReviewsModal(false)}
+          onClose={() => {
+            setShowReviewsModal(false);
+            setReviewsWrite(false);
+          }}
           userRating={userRating}
+          startWriting={reviewsWrite}
         />
       )}
 

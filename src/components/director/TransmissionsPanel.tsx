@@ -5,14 +5,14 @@ import { Link } from 'react-router-dom';
 import DirectorMfaCard from './DirectorMfaCard';
 import JornalSectionsEditor from './JornalSectionsEditor';
 import JornalEdition from '../jornal/JornalEdition';
-import { sectionFilled, type JornalSection } from '../../lib/jornalShared';
+import { sectionFilled, type JornalSection, type TicketView } from '../../lib/jornalShared';
 import { BRASS, PANEL } from '../../lib/directorUi';
 import { useDirector } from '../../contexts/DirectorContext';
 import { NIGHT, PAPER, MIST, VELVET, FOCUS_RING } from '../../lib/oracleTheme';
 import type { Lang } from '../../lib/directorTools';
 import {
+  EMAIL_CTA,
   ORACLES,
-  defaultCta,
   defaultQuestion,
   gifSlot,
   pad2,
@@ -93,9 +93,10 @@ const COPY = {
     body: 'Texto',
     bodyHint: 'Uma linha em branco separa os parágrafos. *itálico* e **negrito**.',
     oracle: 'Quem transmite',
-    question: 'A pergunta',
-    cta: 'O botão',
-    ctaHint: 'Abre a obra no CineOracle, no menu do título, onde a previsão aparece.',
+    spoiler: 'Carimbo de spoiler',
+    spoilerHint: 'Ligue se o texto conta o que acontece na obra. O carimbo sai no e-mail e no jornal do site.',
+    seeAs: 'Ver como',
+    ticketSample: { predict: 'Não viu', review: 'Já viu', done: 'Viu e resenhou', none: 'Sem previsão' },
     gif: 'GIF',
     gifOptional: 'opcional',
     gifPh: 'Link do GIF',
@@ -189,9 +190,10 @@ const COPY = {
     body: 'Text',
     bodyHint: 'A blank line separates paragraphs. *italic* and **bold**.',
     oracle: 'Signed by',
-    question: 'The question',
-    cta: 'The button',
-    ctaHint: 'Opens the title on CineOracle, in the title menu, where the prediction shows.',
+    spoiler: 'Spoiler stamp',
+    spoilerHint: 'Turn on if the text tells what happens in the title. The stamp shows in the email and in the paper on the site.',
+    seeAs: 'See as',
+    ticketSample: { predict: "Hasn't seen", review: 'Has seen', done: 'Seen + reviewed', none: 'No prediction' },
     gif: 'GIF',
     gifOptional: 'optional',
     gifPh: 'GIF link',
@@ -275,10 +277,8 @@ interface Form {
   work: WorkHit | null;
   oracle: TransmissionOracle;
   oracleTouched: boolean;
-  question: string;
-  questionTouched: boolean;
-  cta: string;
-  ctaTouched: boolean;
+  // o carimbo de spoiler (03/12/2026)
+  spoiler: boolean;
   // o GIF (03/12/2026): o endereço, depois de qual parágrafo, a legenda e o tamanho
   gifUrl: string | null;
   gifAfter: number | null;
@@ -298,10 +298,7 @@ const emptyForm = (number: number): Form => ({
   work: null,
   oracle: 'bogart',
   oracleTouched: false,
-  question: defaultQuestion(null),
-  questionTouched: false,
-  cta: defaultCta(null),
-  ctaTouched: false,
+  spoiler: false,
   gifUrl: null,
   gifAfter: null,
   gifCaption: '',
@@ -332,10 +329,7 @@ function formFrom(t: Transmission): Form {
     work,
     oracle: t.oracle,
     oracleTouched: true,
-    question: t.question || defaultQuestion(t.media_type),
-    questionTouched: !!t.question && t.question !== defaultQuestion(t.media_type),
-    cta: t.cta_label || defaultCta(t.title_name),
-    ctaTouched: !!t.cta_label && t.cta_label !== defaultCta(t.title_name),
+    spoiler: !!t.spoiler,
     gifUrl: t.gif_url ?? null,
     gifAfter: t.gif_after ?? null,
     gifCaption: t.gif_caption ?? '',
@@ -344,6 +338,19 @@ function formFrom(t: Transmission): Form {
     sections: Array.isArray(t.sections) ? t.sections : [],
   };
 }
+
+// a pergunta que o e-mail mostra (fixa; "nessa série" para série)
+const renderedQuestion = (f: Form) => defaultQuestion(f.work?.media ?? null);
+
+// Os casos do ingresso na prévia "No site" (03/12/2026): no site cada pessoa
+// vê o seu; aqui o Diretor escolhe qual olhar (números de exemplo).
+const TICKET_SAMPLES: Record<'predict' | 'review' | 'done' | 'none', TicketView> = {
+  predict: { kind: 'predict', predicted: 8, listed: false },
+  review: { kind: 'review', rating: 9 },
+  done: { kind: 'done', rating: 9 },
+  none: { kind: 'none', reason: 'no_persona' },
+};
+type TicketSample = keyof typeof TICKET_SAMPLES;
 
 const contentOf = (f: Form): TransmissionContent => ({
   number: f.number,
@@ -357,8 +364,7 @@ const contentOf = (f: Form): TransmissionContent => ({
   posterPath: f.work?.poster ?? null,
   backdropPath: f.work?.backdrop ?? null,
   oracle: f.oracle,
-  question: f.question,
-  ctaLabel: f.cta,
+  spoiler: f.spoiler,
   gifUrl: f.gifUrl,
   gifAfter: f.gifAfter,
   gifCaption: f.gifCaption,
@@ -459,6 +465,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
   const [width, setWidth] = useState<'phone' | 'desktop'>('phone');
   // a prévia: o e-mail ou a folha do jornal no site
   const [previewMode, setPreviewMode] = useState<'email' | 'site'>('email');
+  const [ticketSample, setTicketSample] = useState<TicketSample>('predict');
   const [testTo, setTestTo] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
@@ -512,8 +519,11 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
         poster_path: f.work?.poster ?? null,
         backdrop_path: f.work?.backdrop ?? null,
         oracle: f.oracle,
-        question: f.question,
-        cta_label: f.cta,
+        // 03/12/2026: a pergunta e o botão do e-mail são fixos (o que vai aqui
+        // é só o registro do que saiu; ninguém mais lê essas colunas)
+        question: renderedQuestion(f),
+        cta_label: EMAIL_CTA,
+        spoiler: f.spoiler,
         subject: final.subject,
         html_body: final.html,
         text_body: final.text,
@@ -593,8 +603,6 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
         ...prev,
         work,
         oracle: prev.oracleTouched ? prev.oracle : suggestOracle(work.year),
-        question: prev.questionTouched ? prev.question : defaultQuestion(work.media),
-        cta: prev.ctaTouched ? prev.cta : defaultCta(work.title),
       };
     });
     setDirty(true);
@@ -881,8 +889,9 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     poster_path: form.work?.poster ?? null,
     backdrop_path: form.work?.backdrop ?? null,
     oracle: form.oracle,
-    question: form.question,
-    cta_label: form.cta,
+    question: renderedQuestion(form),
+    cta_label: EMAIL_CTA,
+    spoiler: form.spoiler,
     gif_url: form.gifUrl,
     gif_after: form.gifAfter,
     gif_caption: form.gifCaption || null,
@@ -1177,47 +1186,28 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
             </div>
           </div>
 
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className={label} style={{ color: PAPER }} htmlFor="tr-question">
-                {c.question}
-              </label>
-              <input
-                id="tr-question"
-                value={form.question}
-                onChange={(e) =>
-                  edit({
-                    question: e.target.value.slice(0, 300),
-                    questionTouched: true,
-                  })
-                }
-                className={field}
-                style={fieldStyle}
-                data-question
-              />
-            </div>
-            <div>
-              <label className={label} style={{ color: PAPER }} htmlFor="tr-cta">
-                {c.cta}
-              </label>
-              <input
-                id="tr-cta"
-                value={form.cta}
-                onChange={(e) =>
-                  edit({
-                    cta: e.target.value.slice(0, 160),
-                    ctaTouched: true,
-                  })
-                }
-                className={field}
-                style={fieldStyle}
-                data-cta
-              />
-              <p className="mt-1.5 text-xs" style={{ color: MIST }}>
-                {c.ctaHint}
-              </p>
-            </div>
-          </div>
+          {/* o carimbo de spoiler (03/12/2026) */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={form.spoiler}
+            onClick={() => edit({ spoiler: !form.spoiler })}
+            className={`w-full flex items-start gap-3 rounded-xl p-3 text-left ${FOCUS_RING}`}
+            style={{ background: VELVET, border: `2px solid ${form.spoiler ? '#E0525F' : 'transparent'}` }}
+            data-spoiler={form.spoiler ? 'on' : 'off'}
+          >
+            <span className="mt-0.5 shrink-0 w-10 h-6 rounded-full p-0.5" style={{ background: form.spoiler ? '#E0525F' : 'rgba(243,234,211,0.18)' }} aria-hidden>
+              <span className="block w-5 h-5 rounded-full" style={{ background: PAPER, transform: form.spoiler ? 'translateX(16px)' : 'none' }} />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold" style={{ color: PAPER }}>
+                {c.spoiler}
+              </span>
+              <span className="block mt-0.5 text-xs" style={{ color: MIST }}>
+                {c.spoilerHint}
+              </span>
+            </span>
+          </button>
         </fieldset>
 
         {/* ---------- as seções do jornal (03/12/2026) ---------- */}
@@ -1259,10 +1249,30 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
               ))}
             </div>
           </div>
+          {previewMode === 'site' && (
+            <div className="flex flex-wrap items-center gap-1.5 mb-2" role="group" aria-label={c.seeAs}>
+              <span className="text-[11px] mr-0.5" style={{ color: MIST }}>
+                {c.seeAs}
+              </span>
+              {(Object.keys(TICKET_SAMPLES) as TicketSample[]).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={ticketSample === k}
+                  onClick={() => setTicketSample(k)}
+                  className={`inline-flex items-center h-7 min-h-0 px-2.5 rounded-full text-[11px] font-semibold ${FOCUS_RING}`}
+                  style={ticketSample === k ? { background: PAPER, color: NIGHT } : { background: VELVET, color: PAPER }}
+                  data-preview-ticket={k}
+                >
+                  {c.ticketSample[k]}
+                </button>
+              ))}
+            </div>
+          )}
           {previewMode === 'site' ? (
             <div className="overflow-auto rounded-xl" style={{ background: '#120D22', height: '72vh', minHeight: 520 }} data-preview-site>
               <div className="mx-auto p-3" style={{ width: width === 'phone' ? 390 : 760, maxWidth: width === 'phone' ? '100%' : undefined }}>
-                <JornalEdition edition={siteEdition} lang={lang} preview />
+                <JornalEdition edition={siteEdition} lang={lang} preview ticket={TICKET_SAMPLES[ticketSample]} />
               </div>
             </div>
           ) : (

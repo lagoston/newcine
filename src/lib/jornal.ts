@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import type { JornalSection, JornalSectionKind } from './jornalShared';
+import { ensureMovieCached } from './tmdb';
+import type { JornalMe, JornalSection, JornalSectionKind } from './jornalShared';
 import type { TransmissionMedia, TransmissionOracle } from './transmissionEmail';
 
 // O jornal no site (03/12/2026): as edições que já saíram (enviadas, ou
@@ -18,6 +19,8 @@ export interface JornalIndexItem {
   oracle: TransmissionOracle;
   published_at: string;
   kinds: JornalSectionKind[];
+  // o carimbo de spoiler (migração 20261203190000)
+  spoiler?: boolean;
 }
 
 export interface JornalEditionData {
@@ -40,6 +43,7 @@ export interface JornalEditionData {
   gif_width: number | null;
   gif_height: number | null;
   sections: JornalSection[];
+  spoiler?: boolean;
   published_at: string | null;
   prev: number | null;
   next: number | null;
@@ -61,6 +65,26 @@ export async function fetchJornalEdition(number?: number | null): Promise<Jornal
   const { data, error } = await supabase.rpc('get_jornal_edition', { p_number: number ?? null });
   if (error) throw error;
   return (data as JornalEditionData | null) ?? null;
+}
+
+// O ingresso de quem lê (03/12/2026; get_jornal_me, migração 20261203190000):
+// a nota que a pessoa deu à obra da edição, se escreveu resenha e, quando não
+// viu, a previsão. Como no menu do título, uma obra que ainda não estava no
+// banco de filmes é guardada e a previsão é pedida de novo, uma vez.
+export async function fetchJornalMe(number: number): Promise<JornalMe> {
+  const { data, error } = await supabase.rpc('get_jornal_me', { p_number: number });
+  if (error) throw error;
+  const me = (data ?? { status: 'no_title' }) as JornalMe;
+  if (me.status === 'ok' && me.rating == null && me.prediction?.status === 'not_cached' && me.tmdb_id && me.media_type) {
+    try {
+      await ensureMovieCached(me.tmdb_id, me.media_type);
+      const again = await supabase.rpc('get_title_prediction', { p_id: me.tmdb_id, p_media_type: me.media_type });
+      if (!again.error) me.prediction = again.data as JornalMe['prediction'];
+    } catch {
+      // fica sem previsão: o ingresso diz que não deu para prever agora
+    }
+  }
+  return me;
 }
 
 // A última edição lida neste aparelho (o ponto de "nova" no ícone da Home).

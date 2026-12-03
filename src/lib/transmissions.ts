@@ -50,6 +50,8 @@ export interface Transmission extends TransmissionRow {
   gif_height?: number | null;
   // as seções do jornal (migração 20261203160000)
   sections?: JornalSection[] | null;
+  // o carimbo de spoiler (migração 20261203190000)
+  spoiler?: boolean;
 }
 
 export interface TransmissionInput {
@@ -75,6 +77,7 @@ export interface TransmissionInput {
   gif_width: number | null;
   gif_height: number | null;
   sections: JornalSection[];
+  spoiler: boolean;
 }
 
 export async function fetchTransmissions(): Promise<{ items: TransmissionRow[]; audience: number; nextNumber: number }> {

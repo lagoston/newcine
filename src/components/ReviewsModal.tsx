@@ -15,11 +15,15 @@ interface ReviewsModalProps {
   movie: Movie;
   onClose: () => void;
   userRating: number | null;
+  // 03/12/2026 (o ingresso do jornal: "adaptar a pergunta e o botão para ele
+  // escrever uma resenha"): quem chega pelo botão "Escrever minha resenha"
+  // encontra o campo de escrever já aberto, se ainda não escreveu.
+  startWriting?: boolean;
 }
 
 type SortOrder = 'recent' | 'highest' | 'lowest';
 
-const ReviewsModal: React.FC<ReviewsModalProps> = ({ movie, onClose, userRating }) => {
+const ReviewsModal: React.FC<ReviewsModalProps> = ({ movie, onClose, userRating, startWriting = false }) => {
   const { session } = useAuth();
   const { t } = useTranslation();
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -58,6 +62,7 @@ const ReviewsModal: React.FC<ReviewsModalProps> = ({ movie, onClose, userRating 
       setUserReview(currentUserReview || null);
       setReviews(otherReviews);
 
+      if (startWriting && !currentUserReview && userRating !== null) setShowWriteForm(true);
       if (currentUserReview) {
         setTitle(currentUserReview.title);
         setContent(currentUserReview.content);

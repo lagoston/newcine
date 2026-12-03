@@ -1,8 +1,9 @@
 import { Fragment, type ReactNode } from 'react';
 import { ORACLE_BY_ID, PIXEL } from '../../lib/oracleTheme';
 import { overlays } from '../../overlays';
-import { ORACLES as EMAIL_ORACLES, defaultCta, defaultQuestion, gifSlot, pad2, paragraphs } from '../../lib/transmissionEmail';
-import { JORNAL_NAME, SECTION_META, linkHost, readingMinutes, sectionFilled, sectionHeading, type JornalSection } from '../../lib/jornalShared';
+import { ORACLES as EMAIL_ORACLES, gifSlot, pad2, paragraphs } from '../../lib/transmissionEmail';
+import { JORNAL_NAME, SECTION_META, linkHost, readingMinutes, sectionFilled, sectionHeading, type JornalSection, type TicketNoneReason, type TicketView } from '../../lib/jornalShared';
+import { PERSONA_THRESHOLD } from '../../lib/persona';
 import type { JornalEditionData } from '../../lib/jornal';
 import '../../styles/jornal.css';
 
@@ -17,6 +18,16 @@ import '../../styles/jornal.css';
 //
 // A mesma folha serve à página /jornal e à prévia "No site" do editor do
 // Diretor (preview: os toques não abrem nada).
+//
+// 03/12/2026 (15h24), mais dois pedidos do Bruno: o carimbo de spoiler ("um
+// carimbo de "spoiler" ativável se a edição for comprometedora em relação a
+// obra") e o ingresso de cada um ("No jornal do site, vamos adaptar para ja
+// entregar a nota prevista para o usuário, ou caso o usuário ja tenha visto
+// adaptar a pergunta e o botão para ele escrever uma resenha, e caso ele ja
+// tenha feito os dois adaptar também, e caso não tenha previsão de nota
+// adaptar também"). O ingresso chega pronto de quem desenha a folha (a página
+// lê get_jornal_me; a prévia do Diretor escolhe um dos casos); ver ticketView
+// em lib/jornalShared.ts.
 
 const INK = '#1B1433';
 const MUTED = '#5E5577';
@@ -43,6 +54,34 @@ const COPY = {
     tv: 'Série',
     source: 'Fonte',
     draft: 'Prévia',
+    stamp: 'Spoiler',
+    spoilers: 'contém spoilers',
+    spoilersOf: (name: string | null) => (name ? `Esta edição contém spoilers de ${name}.` : 'Esta edição contém spoilers.'),
+    ticket: {
+      loading: (tv: boolean) => (tv ? 'Qual nota o Oráculo prevê para você nessa série?' : 'Qual nota o Oráculo prevê para você nesse filme?'),
+      predict: 'O Oráculo prevê para você',
+      listed: 'Está na sua Watchlist.',
+      open: (name: string | null) => (name ? `Abrir ${name}` : 'Abrir a obra'),
+      outOf: 'de 10',
+      review: 'Você já viu e deu',
+      reviewSub: 'Agora conte o porquê numa resenha.',
+      reviewCta: 'Escrever minha resenha',
+      done: 'Sua nota',
+      doneSub: 'Nota dada e resenha escrita. O Oráculo anotou tudo.',
+      doneCta: 'Ver minha resenha',
+      none: {
+        no_persona: 'O Oráculo ainda está conhecendo você',
+        few_votes: 'Sem previsão para esta obra',
+        outside_series: 'Sem previsão para esta série',
+        other: 'Sem previsão agora',
+      } as Record<TicketNoneReason, string>,
+      noneSub: {
+        no_persona: `A previsão chega com a sua Persona, depois de ${PERSONA_THRESHOLD} títulos das prateleiras avaliados.`,
+        few_votes: 'Ela ainda tem poucos votos para o Oráculo prever.',
+        outside_series: 'O Oráculo prevê as séries das prateleiras dele, e esta ainda não está lá.',
+        other: 'O Oráculo não conseguiu prever agora. Tente de novo mais tarde.',
+      } as Record<TicketNoneReason, string>,
+    },
   },
   en: {
     edition: (n: number) => `Issue #${pad2(n)}`,
@@ -54,6 +93,34 @@ const COPY = {
     tv: 'Series',
     source: 'Source',
     draft: 'Preview',
+    stamp: 'Spoiler',
+    spoilers: 'contains spoilers',
+    spoilersOf: (name: string | null) => (name ? `This issue contains spoilers for ${name}.` : 'This issue contains spoilers.'),
+    ticket: {
+      loading: (tv: boolean) => (tv ? 'What rating does the Oracle predict for you on this series?' : 'What rating does the Oracle predict for you on this film?'),
+      predict: 'The Oracle predicts for you',
+      listed: "It's on your Watchlist.",
+      open: (name: string | null) => (name ? `Open ${name}` : 'Open the title'),
+      outOf: 'out of 10',
+      review: "You've seen it and gave it",
+      reviewSub: 'Now tell everyone why in a review.',
+      reviewCta: 'Write my review',
+      done: 'Your rating',
+      doneSub: 'Rated and reviewed. The Oracle took note of it all.',
+      doneCta: 'See my review',
+      none: {
+        no_persona: 'The Oracle is still getting to know you',
+        few_votes: 'No prediction for this title',
+        outside_series: 'No prediction for this series',
+        other: 'No prediction right now',
+      } as Record<TicketNoneReason, string>,
+      noneSub: {
+        no_persona: `Predictions arrive with your Persona, after ${PERSONA_THRESHOLD} shelf titles rated.`,
+        few_votes: 'It still has too few votes for the Oracle to predict.',
+        outside_series: "The Oracle predicts the series on its shelves, and this one isn't there yet.",
+        other: "The Oracle couldn't predict right now. Try again later.",
+      } as Record<TicketNoneReason, string>,
+    },
   },
 };
 
@@ -181,7 +248,55 @@ function Section({ s, lang, wide, rule }: { s: JornalSection; lang: 'pt' | 'en';
   );
 }
 
-export default function JornalEdition({ edition: e, lang, preview = false }: { edition: JornalEditionView; lang: 'pt' | 'en'; preview?: boolean }) {
+// O carimbo: tinta vermelha no papel, torto como carimbo de verdade. É só
+// enfeite (aria-hidden): quem diz "contém spoilers" em texto é a linha da obra.
+function SpoilerStamp({ text, floating }: { text: string; floating: boolean }) {
+  return (
+    <span className={`jn-stamp ${floating ? 'jn-stamp-float' : 'mt-1 mb-2'}`} aria-hidden data-jornal-spoiler>
+      {text}
+    </span>
+  );
+}
+
+// O número do ingresso: a nota (com "de 10" para quem lê com leitor de tela)
+// ou o "?,?" do e-mail.
+function TicketNumber({ value, outOf }: { value: number | null; outOf: string }) {
+  const mono = { fontFamily: "'Courier Prime','Courier New',monospace" };
+  if (value === null) {
+    return (
+      <p className="mt-2 text-[38px] leading-none font-bold" style={{ ...mono, color: '#FFFFFF' }} aria-hidden>
+        ?,?
+      </p>
+    );
+  }
+  return (
+    <p className="mt-2 leading-none tabular-nums" style={{ color: '#FFFFFF' }} data-jornal-ticket-number={value}>
+      <span className="text-[44px] font-bold" style={mono}>
+        {value}
+      </span>{' '}
+      <span className="text-[15px]" style={{ color: '#BDB4D6' }}>
+        {outOf}
+      </span>
+    </p>
+  );
+}
+
+export default function JornalEdition({
+  edition: e,
+  lang,
+  preview = false,
+  ticket = { kind: 'loading' },
+  onTicketChange,
+}: {
+  edition: JornalEditionView;
+  lang: 'pt' | 'en';
+  preview?: boolean;
+  // o ingresso de quem lê (a página lê get_jornal_me; a prévia escolhe um caso)
+  ticket?: TicketView;
+  // chamado quando o menu da obra, aberto pelo ingresso, fecha: a pessoa pode
+  // ter dado nota ou escrito a resenha, e o ingresso é lido de novo
+  onTicketChange?: () => void;
+}) {
   const c = COPY[lang];
   const sections = (e.sections ?? []).filter(sectionFilled);
   const paras = paragraphs(e.body || '');
@@ -191,14 +306,28 @@ export default function JornalEdition({ edition: e, lang, preview = false }: { e
   const role = EMAIL_ORACLES[e.oracle]?.role ?? '';
   const media = e.media_type === 'tv' ? c.tv : e.media_type === 'movie' ? c.movie : '';
   const titleLine = [e.title_name, e.title_year].filter(Boolean).join(' · ');
-  const question = e.question?.trim() || defaultQuestion(e.media_type);
-  const cta = (e.cta_label?.trim() || defaultCta(e.title_name)).replace(/\s*→\s*$/, '');
   const date = longDate(e.published_at, lang);
+  const spoiler = !!e.spoiler;
 
-  const openWork = () => {
+  // o menu da obra; 'review' abre já nas resenhas (escrever ou ver a sua)
+  const openWork = (focus?: 'review') => {
     if (preview || !e.media_type || !e.tmdb_id) return;
-    overlays.open('title', { id: e.tmdb_id, mediaType: e.media_type });
+    overlays.open('title', { id: e.tmdb_id, mediaType: e.media_type, focus, onClose: onTicketChange });
   };
+
+  // o ingresso: o rótulo, o número, a linha de baixo e o botão de cada caso
+  const tc = c.ticket;
+  const tv = e.media_type === 'tv';
+  const card: { label: string; value: number | null; sub: string | null; cta: string; focus?: 'review' } =
+    ticket.kind === 'predict'
+      ? { label: tc.predict, value: ticket.predicted, sub: ticket.listed ? tc.listed : null, cta: tc.open(e.title_name) }
+      : ticket.kind === 'review'
+        ? { label: tc.review, value: ticket.rating, sub: tc.reviewSub, cta: tc.reviewCta, focus: 'review' }
+        : ticket.kind === 'done'
+          ? { label: tc.done, value: ticket.rating, sub: tc.doneSub, cta: tc.doneCta, focus: 'review' }
+          : ticket.kind === 'none'
+            ? { label: tc.none[ticket.reason], value: null, sub: tc.noneSub[ticket.reason], cta: tc.open(e.title_name) }
+            : { label: tc.loading(tv), value: null, sub: null, cta: tc.open(e.title_name) };
 
   return (
     <div className="jn-sheet-wrap">
@@ -233,19 +362,33 @@ export default function JornalEdition({ edition: e, lang, preview = false }: { e
         {/* ---------- a matéria principal: a resenha ---------- */}
         <section className="mt-6" aria-label={c.review}>
           {e.backdrop_path && (
-            <button type="button" onClick={openWork} disabled={preview} className="block w-full min-h-0 p-0 text-left" aria-label={e.title_name ?? ''} tabIndex={preview ? -1 : 0}>
-              <span className="jn-frame block">
-                <img src={`${TMDB}/w1280${e.backdrop_path}`} alt="" loading="lazy" className="block w-full h-auto aspect-video object-cover" />
-              </span>
-            </button>
+            <div className="relative">
+              <button type="button" onClick={() => openWork()} disabled={preview} className="block w-full min-h-0 p-0 text-left" aria-label={e.title_name ?? ''} tabIndex={preview ? -1 : 0}>
+                <span className="jn-frame block">
+                  <img src={`${TMDB}/w1280${e.backdrop_path}`} alt="" loading="lazy" className="block w-full h-auto aspect-video object-cover" />
+                </span>
+              </button>
+              {spoiler && <SpoilerStamp text={c.stamp} floating />}
+            </div>
           )}
+          {spoiler && !e.backdrop_path && <SpoilerStamp text={c.stamp} floating={false} />}
           {media && (
-            <p className="mt-5 text-sm flex items-center gap-2" style={{ color: MUTED }}>
+            <p className="mt-5 text-sm flex flex-wrap items-center gap-x-2 gap-y-0.5" style={{ color: MUTED }}>
               <span className="inline-block w-2 h-2" style={{ background: '#D8443B' }} aria-hidden />
-              {media}
-              {titleLine ? `: ${titleLine}` : ''}
+              <span>
+                {media}
+                {titleLine ? `: ${titleLine}` : ''}
+              </span>
+              {spoiler && (
+                <span className="font-semibold" style={{ color: '#A3241B' }}>
+                  <span aria-hidden>· </span>
+                  {c.spoilers}
+                  <span className="sr-only"> ({c.spoilersOf(e.title_name)})</span>
+                </span>
+              )}
             </p>
           )}
+          {spoiler && !media && <p className="sr-only">{c.spoilersOf(e.title_name)}</p>}
           <h1 className="jn-headline mt-2 leading-[1.05]" style={{ ...PIXEL, color: INK }}>
             {e.headline}
           </h1>
@@ -304,22 +447,25 @@ export default function JornalEdition({ edition: e, lang, preview = false }: { e
           <div className="mt-8 p-[6px]" style={{ background: INK }}>
             <div className="p-4 sm:p-5 flex gap-4" style={{ background: '#2B1A4A', outline: '2px dashed #8C82A8', outlineOffset: '-8px' }}>
               {e.poster_path && <img src={`${TMDB}/w185${e.poster_path}`} alt="" width={84} className="w-[84px] h-auto self-start" loading="lazy" />}
-              <div className="min-w-0">
+              <div className="min-w-0" aria-live="polite" data-jornal-ticket={ticket.kind === 'none' ? `none:${ticket.reason}` : ticket.kind}>
                 <p className="text-[17px] leading-snug" style={{ fontFamily: 'Georgia, serif', color: '#F3EAD3' }}>
-                  {question}
+                  {card.label}
                 </p>
-                <p className="mt-2 text-[38px] leading-none font-bold" style={{ fontFamily: "'Courier Prime','Courier New',monospace", color: '#FFFFFF' }} aria-hidden>
-                  ?,?
-                </p>
+                <TicketNumber value={card.value} outOf={tc.outOf} />
+                {card.sub && (
+                  <p className="mt-2 text-sm leading-snug" style={{ color: '#BDB4D6' }}>
+                    {card.sub}
+                  </p>
+                )}
                 <button
                   type="button"
-                  onClick={openWork}
+                  onClick={() => openWork(card.focus)}
                   disabled={preview}
                   className="mt-4 inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl text-sm font-bold text-white disabled:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300"
                   style={{ background: 'linear-gradient(90deg,#7C3AED,#C026D3)' }}
                   data-jornal-cta
                 >
-                  {cta}
+                  {card.cta}
                 </button>
               </div>
             </div>

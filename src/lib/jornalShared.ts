@@ -65,3 +65,52 @@ export function readingMinutes(texts: (string | null | undefined)[]): number {
   const words = texts.join(' ').trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));
 }
+
+// ----------------------------------------------------- o ingresso de cada um
+//
+// 03/12/2026, pedido do Bruno: "No jornal do site, vamos adaptar para ja
+// entregar a nota prevista para o usuário, ou caso o usuário ja tenha visto
+// adaptar a pergunta e o botão para ele escrever uma resenha, e caso ele ja
+// tenha feito os dois adaptar também, e caso não tenha previsão de nota
+// adaptar também". O e-mail é igual para todos (a pergunta e o botão fixos); a
+// folha do site lê a conta de quem abre (get_jornal_me, migração
+// 20261203190000) e o ingresso vira um destes:
+//   predict  não viu e há previsão: a nota que o Oráculo prevê;
+//   review   já viu (deu nota) e não escreveu resenha: a nota dela + escrever;
+//   done     deu nota e escreveu: as duas coisas feitas + ver a resenha;
+//   none     não viu e não há previsão (sem Persona, poucos votos, série de
+//            fora das prateleiras, falha): o porquê + abrir a obra;
+//   loading  ainda lendo (a pergunta do e-mail, com o "?,?").
+
+export interface JornalMe {
+  v?: number;
+  status: 'ok' | 'anon' | 'no_title';
+  media_type?: 'movie' | 'tv';
+  tmdb_id?: number;
+  rating?: number | null;
+  listed?: boolean;
+  reviewed?: boolean;
+  prediction?: { status?: string; predictedRating?: unknown } | null;
+}
+
+export type TicketNoneReason = 'no_persona' | 'few_votes' | 'outside_series' | 'other';
+
+export type TicketView =
+  | { kind: 'loading' }
+  | { kind: 'predict'; predicted: number; listed: boolean }
+  | { kind: 'review'; rating: number }
+  | { kind: 'done'; rating: number }
+  | { kind: 'none'; reason: TicketNoneReason };
+
+// undefined = ainda lendo; null = a leitura falhou
+export function ticketView(me: JornalMe | null | undefined): TicketView {
+  if (me === undefined) return { kind: 'loading' };
+  if (!me || me.status !== 'ok') return { kind: 'none', reason: 'other' };
+  if (typeof me.rating === 'number') return me.reviewed ? { kind: 'done', rating: me.rating } : { kind: 'review', rating: me.rating };
+  const p = me.prediction;
+  if (p && p.status === 'ok' && typeof p.predictedRating === 'number' && Number.isFinite(p.predictedRating)) {
+    return { kind: 'predict', predicted: p.predictedRating, listed: !!me.listed };
+  }
+  const reason = p?.status;
+  return { kind: 'none', reason: reason === 'no_persona' || reason === 'few_votes' || reason === 'outside_series' ? reason : 'other' };
+}

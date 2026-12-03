@@ -30,6 +30,10 @@ export interface TitleParams {
   onEpisodeToggle?: () => void;
   // Chamado uma vez quando o menu fecha, por qualquer caminho (X, Esc, voltar).
   onClose?: () => void;
+  // 03/12/2026 (o ingresso do jornal): 'review' abre o menu já com a gaveta das
+  // resenhas por cima e, para quem deu nota e ainda não escreveu, com o campo
+  // de escrever aberto. Não entra no endereço (?o=…): recarregar abre só o menu.
+  focus?: 'review';
 }
 
 export interface JackpotParams {

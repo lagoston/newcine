@@ -126,3 +126,27 @@
     border-top: 0;
   }
 }
+
+/* O carimbo de spoiler (03/12/2026): tinta vermelha, a moldura dupla de
+   carimbo de borracha e o tombo de um carimbo batido com pressa. Sobre a cena
+   da obra ele pega a borda de cima (metade no papel, metade na foto). */
+.jn-stamp {
+  display: inline-block;
+  font-family: 'Pixelify Sans', 'Trebuchet MS', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  font-size: clamp(20px, 4.6cqw, 30px);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #a3241b;
+  background: #f3ead3;
+  padding: 0.3em 0.55em 0.34em;
+  border: 3px solid #a3241b;
+  box-shadow: inset 0 0 0 2px #f3ead3, inset 0 0 0 4px #a3241b;
+  transform: rotate(-7deg);
+}
+.jn-stamp-float {
+  position: absolute;
+  top: -16px;
+  right: 12px;
+}
