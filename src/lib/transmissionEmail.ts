@@ -13,7 +13,11 @@
 //   • em cima, a cena da obra (o fundo do TMDB) e o selo "Transmissão #01";
 //   • a manchete em pixel e a prévia em itálico, como o olho de uma matéria;
 //   • o texto em Georgia, letra de carta, com espaço de leitura;
-//   • a assinatura do oráculo que transmite (o retrato e o que ele cuida);
+//   • (desde 03/12/2026, 10h23) um GIF de um momento marcante da obra, entre
+//     dois parágrafos, numa moldura de tela, com a legenda embaixo. O Bruno:
+//     "não quero abusar muito, apenas um gif de algum momento marcante da série
+//     que tenha relação com a transmissão". Um só;
+//   • a assinatura do oráculo que transmite (o retrato em pixel e o que ele cuida);
 //   • o ingresso da previsão: o pôster da obra, a pergunta e a nota escondida
 //     ("?,?"), que só o site revela; o botão abre a obra no CineOracle, no menu
 //     do título, onde a previsão aparece;
@@ -42,6 +46,13 @@ export interface TransmissionContent {
   oracle: TransmissionOracle;
   question: string;
   ctaLabel: string;
+  // o GIF: o endereço da imagem, depois de qual parágrafo (1 = depois do
+  // primeiro; maior que o total = no fim do texto), a legenda e o tamanho
+  gifUrl?: string | null;
+  gifAfter?: number | null;
+  gifCaption?: string | null;
+  gifWidth?: number | null;
+  gifHeight?: number | null;
 }
 
 export const UNSUBSCRIBE = '{{{RESEND_UNSUBSCRIBE_URL}}}';
@@ -49,9 +60,9 @@ const SITE = 'https://cineoracle.com';
 const TMDB_IMG = 'https://image.tmdb.org/t/p';
 
 export const ORACLES: Record<TransmissionOracle, { name: string; animal: string; image: string; role: string }> = {
-  bogart: { name: 'Bogart', animal: 'o sapo', image: `${SITE}/email/sapo-v1.jpg`, role: 'O cinema de 2000 para cá' },
-  fincher: { name: 'Fincher', animal: 'a raposa', image: `${SITE}/email/raposa-v1.jpg`, role: 'Os clássicos, do cinema mudo até 1999' },
-  cypher: { name: 'Cypher', animal: 'a cobra', image: `${SITE}/email/cobra-v1.jpg`, role: 'O mundo inteiro e as joias escondidas' },
+  bogart: { name: 'Bogart', animal: 'o sapo', image: `${SITE}/oracles/bogart-v1.png`, role: 'O cinema de 2000 para cá' },
+  fincher: { name: 'Fincher', animal: 'a raposa', image: `${SITE}/oracles/fincher-v1.png`, role: 'Os clássicos, do cinema mudo até 1999' },
+  cypher: { name: 'Cypher', animal: 'a cobra', image: `${SITE}/oracles/cypher-v1.png`, role: 'O mundo inteiro e as joias escondidas' },
 };
 
 export const pad2 = (n: number) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
@@ -64,8 +75,7 @@ export function titleUrl(c: Pick<TransmissionContent, 'mediaType' | 'tmdbId'>): 
   return `${SITE}/?o=title.${c.mediaType}.${c.tmdbId}`;
 }
 
-export const defaultQuestion = (media: TransmissionMedia | null) =>
-  media === 'movie' ? 'Qual nota o Oráculo prevê para você nesse filme?' : 'Qual nota o Oráculo prevê para você nessa série?';
+export const defaultQuestion = (media: TransmissionMedia | null) => (media === 'movie' ? 'Qual nota o Oráculo prevê para você nesse filme?' : 'Qual nota o Oráculo prevê para você nessa série?');
 export const defaultCta = (name: string | null) => (name ? `Ver minha previsão para ${name} no CineOracle →` : 'Ver minha previsão no CineOracle →');
 
 // O oráculo que combina com a obra (só a sugestão; o Diretor escolhe): antes de
@@ -101,6 +111,17 @@ const PIXEL = "'Pixelify Sans','Trebuchet MS',Arial,sans-serif";
 const SERIF = "Georgia,'Times New Roman',Times,serif";
 const bg = (c: string) => `background-color:${c};background-image:linear-gradient(${c},${c});`;
 
+// largura do texto no cartão (560 − 2 × 36) e a da imagem dentro da moldura
+const TEXT_W = 488;
+const GIF_W = TEXT_W - 12;
+
+// Onde o GIF entra: depois do parágrafo n (1 a total); sem parágrafo, nada.
+export function gifSlot(after: number | null | undefined, total: number): number | null {
+  if (!total) return null;
+  const n = Math.round(Number(after) || 0);
+  return Math.min(Math.max(n || Math.ceil(total / 2), 1), total);
+}
+
 export interface RenderOptions {
   // a prévia da tela troca o link de sair por um link inofensivo
   unsubscribeUrl?: string;
@@ -122,13 +143,38 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
     ? `<tr><td style="padding:0;font-size:0;line-height:0;"><a href="${url}" style="text-decoration:none;"><img src="${TMDB_IMG}/w780${escapeHtml(c.backdropPath)}" width="560" alt="${escapeHtml(c.titleName ?? '')}" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;color:#BDB4D6;font:14px Arial,sans-serif;"></a></td></tr>`
     : `<tr><td style="padding:0;font-size:0;line-height:0;"><img src="${SITE}/email/oraculos-v1.jpg" width="560" alt="Bogart, Fincher e Cypher, os oráculos do CineOracle" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;"></td></tr>`;
 
+  // O GIF: uma tela (moldura escura em degradê, que o Gmail escuro não vira) com
+  // a imagem e a legenda embaixo. A altura sai da proporção medida pela tela
+  // (o Outlook guarda o espaço certo); sem medida, a imagem decide.
+  const gifUrl = c.gifUrl?.trim() || null;
+  const slot = gifUrl ? gifSlot(c.gifAfter, paras.length) : null;
+  const caption = c.gifCaption?.trim() || '';
+  const gifH = c.gifWidth && c.gifHeight ? Math.round((GIF_W * c.gifHeight) / c.gifWidth) : null;
+  const gifBlock = gifUrl
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:${slot === paras.length ? 26 : 22}px 0 ${slot === paras.length ? 0 : 26}px;">
+              <tr>
+                <td bgcolor="#2B1A4A" style="${bg('#2B1A4A')}border-radius:14px;padding:6px;font-size:0;line-height:0;">
+                  <img src="${escapeHtml(gifUrl)}" width="${GIF_W}"${gifH ? ` height="${gifH}"` : ''} alt="${escapeHtml(caption || (c.titleName ? `Uma cena de ${c.titleName}` : 'Uma cena da obra'))}" style="display:block;border:0;width:100%;max-width:${GIF_W}px;height:auto;border-radius:9px;color:#BDB4D6;font:14px Arial,sans-serif;">
+                </td>
+              </tr>${
+                caption
+                  ? `
+              <tr>
+                <td style="padding:10px 4px 0;">${gm(`<p style="margin:0;font-family:${SERIF};font-style:italic;font-size:14px;line-height:1.5;color:#A39BBD;">${escapeHtml(caption)}</p>`)}</td>
+              </tr>`
+                  : ''
+              }
+            </table>`
+    : '';
+
   const body = paras
-    .map(
-      (p, i) =>
-        gm(
-          `<p style="margin:0 0 ${i === paras.length - 1 ? 0 : 20}px;font-family:${SERIF};font-size:${i === 0 ? 19 : 17}px;line-height:1.7;color:${i === 0 ? '#F3EAD3' : '#E2DCEC'};">${inline(p)}</p>`,
-        ),
-    )
+    .map((p, i) => {
+      const last = i === paras.length - 1;
+      // antes do GIF o parágrafo não leva a margem de baixo (a moldura tem a dela)
+      const gap = last || slot === i + 1 ? 0 : 20;
+      const para = gm(`<p style="margin:0 0 ${gap}px;font-family:${SERIF};font-size:${i === 0 ? 19 : 17}px;line-height:1.7;color:${i === 0 ? '#F3EAD3' : '#E2DCEC'};">${inline(p)}</p>`);
+      return slot === i + 1 ? `${para}\n${gifBlock}` : para;
+    })
     .join('\n');
 
   const poster = c.posterPath
@@ -254,7 +300,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
     c.headline.trim(),
     c.preview.trim() ? `\n${c.preview.trim()}` : '',
     '',
-    ...paras.map((p) => `${plainInline(p)}\n`),
+    ...paras.map((p, i) => `${plainInline(p)}\n${slot === i + 1 && gifUrl ? `\n[GIF${caption ? `: ${caption}` : ''}] ${gifUrl}\n` : ''}`),
     `Transmitido por ${oracle.name} (${oracle.role.toLowerCase()})`,
     '',
     question,

@@ -16,7 +16,8 @@ import '../../styles/posterJackpot.css';
 // revelação quando um giro com ficha especial traz um kit e a prateleira dos
 // cinco kits na Coleção (os que faltam ficam em silhueta, como no pôquer).
 
-const COBRA_AVATAR = '/avatar-cobra.webp';
+// a Cobra é o Cypher: o retrato dele em pixel (03/12/2026; a foto padrão é das contas novas)
+const COBRA_AVATAR = '/oracles/cypher-v1.png';
 
 // Os kits (com "tenho"), a chance, as revelações pendentes e a cara da
 // pessoa (foto, nome, moldura e banner em uso).

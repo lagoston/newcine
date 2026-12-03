@@ -189,14 +189,22 @@ export interface OracleCard {
   id: OracleId;
   name: string;
   img: string;     // carta pixel art (creme)
-  avatar: string;  // retrato redondo do bicho (sapo, raposa, cobra)
+  avatar: string;  // retrato do oráculo em pixel (o mentor do Guia, na cor dele)
   color: string;   // cor do bicho, usada como informação (nome, brilho)
 }
 
+// 03/12/2026, pedido do Bruno: "Vamos deixar essas fotos default apenas para o
+// propósito que elas foram cunhadas, representar usuários novos criados, e não
+// os oráculos. Para representar os oráculos nas mais diversas camadas, vamos
+// utilizar as versões 'pixeladas' que você criou". As fotos /avatar-*.webp
+// ficam só para as contas novas; o oráculo é o mentor em pixel da Biblioteca
+// dos Oráculos com os olhos do Guia (mentorArt.ts + guide/mascot.ts), na cor
+// dele, num medalhão da mesma cor (public/oracles/*-v1.png, 27 × 27 pontos
+// ampliados 8 vezes; ~0,5 KB cada, contra 57–90 KB das fotos).
 export const ORACLES: OracleCard[] = [
-  { id: 'bogart', name: 'Bogart', img: '/assets/BOGART.webp', avatar: '/avatar-sapo.webp', color: '#7BC25A' },
-  { id: 'fincher', name: 'Fincher', img: '/assets/FINCHER.webp', avatar: '/avatar-raposa.webp', color: '#EE7A3E' },
-  { id: 'cypher', name: 'Cypher', img: '/assets/CYPHER.webp', avatar: '/avatar-cobra.webp', color: '#E2C84A' },
+  { id: 'bogart', name: 'Bogart', img: '/assets/BOGART.webp', avatar: '/oracles/bogart-v1.png', color: '#7BC25A' },
+  { id: 'fincher', name: 'Fincher', img: '/assets/FINCHER.webp', avatar: '/oracles/fincher-v1.png', color: '#EE7A3E' },
+  { id: 'cypher', name: 'Cypher', img: '/assets/CYPHER.webp', avatar: '/oracles/cypher-v1.png', color: '#E2C84A' },
 ];
 
 export const ORACLE_BY_ID: Record<OracleId, OracleCard> = {

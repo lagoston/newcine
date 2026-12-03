@@ -40,6 +40,12 @@ export interface Transmission extends TransmissionRow {
   html_body: string | null;
   text_body: string | null;
   resend_broadcast_id: string | null;
+  // o GIF (03/12/2026; migração 20261203140000)
+  gif_url?: string | null;
+  gif_after?: number | null;
+  gif_caption?: string | null;
+  gif_width?: number | null;
+  gif_height?: number | null;
 }
 
 export interface TransmissionInput {
@@ -59,6 +65,11 @@ export interface TransmissionInput {
   subject: string;
   html_body: string;
   text_body: string;
+  gif_url: string | null;
+  gif_after: number | null;
+  gif_caption: string | null;
+  gif_width: number | null;
+  gif_height: number | null;
 }
 
 export async function fetchTransmissions(): Promise<{ items: TransmissionRow[]; audience: number; nextNumber: number }> {
@@ -138,4 +149,66 @@ export async function searchWorks(query: string): Promise<WorkHit[]> {
       backdrop: (r.backdrop_path as string) || null,
       overview: String(r.overview || ''),
     }));
+}
+
+// ---------------------------------------------------------------- o GIF
+// (03/12/2026) Um GIF por transmissão, por link: o e-mail busca a imagem onde
+// ela já mora (Giphy, Tenor…). Nada sobe para o Storage do Supabase, cujo
+// Cached Egress do plano grátis já passou do teto neste ciclo.
+
+// O link que a pessoa colou → o endereço da imagem, ou null.
+//   giphy.com/gifs/nome-ID, giphy.com/embed/ID, media*.giphy.com/media/…/ID/…
+//   → https://media.giphy.com/media/ID/giphy.gif (sem os rastreadores);
+//   qualquer https que termine em .gif (o "copiar endereço da imagem" do Tenor).
+export function gifFromLink(raw: string): string | null {
+  const text = raw.trim();
+  if (!/^https?:\/\//i.test(text) || /[\s"'<>]/.test(text) || text.length > 600) return null;
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const host = url.hostname.toLowerCase();
+  const path = url.pathname;
+  if (host === 'giphy.com' || host.endsWith('.giphy.com')) {
+    const page = path.match(/^\/(?:gifs|embed|stickers)\/(?:[^/]*-)?([A-Za-z0-9]{6,})\/?$/);
+    const media = path.match(/^\/media\/(?:v1\.[^/]+\/)?([A-Za-z0-9]{6,})\//);
+    const direct = host === 'i.giphy.com' ? path.match(/^\/([A-Za-z0-9]{6,})\.gif$/) : null;
+    const id = page?.[1] ?? media?.[1] ?? direct?.[1];
+    return id ? `https://media.giphy.com/media/${id}/giphy.gif` : null;
+  }
+  if (!/\.gif$/i.test(path)) return null;
+  url.protocol = 'https:';
+  return url.toString();
+}
+
+// Abre a imagem para saber se existe e o tamanho dela (a largura e a altura).
+export function measureGif(src: string, timeoutMs = 15000): Promise<{ width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const timer = window.setTimeout(() => reject(new Error('timeout')), timeoutMs);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      if (img.naturalWidth > 0 && img.naturalHeight > 0) resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      else reject(new Error('empty'));
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      reject(new Error('error'));
+    };
+    img.referrerPolicy = 'no-referrer';
+    img.src = src;
+  });
+}
+
+// O peso do arquivo, quando o servidor conta (sem contar, null).
+export async function gifBytes(src: string): Promise<number | null> {
+  try {
+    const res = await fetch(src, { method: 'HEAD', mode: 'cors', credentials: 'omit', referrerPolicy: 'no-referrer' });
+    const n = Number(res.headers.get('content-length'));
+    return res.ok && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
 }

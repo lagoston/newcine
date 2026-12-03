@@ -40,12 +40,13 @@ export function posterOfPrize(prize: Pick<PokerTeaserPrize, 'image' | 'payload' 
 
 export type PokerOracleId = 'bogart' | 'cypher' | 'fincher';
 
-// Os três oráculos na mesa: o rosto redondo (o mesmo avatar do app) e a cor
-// do bicho (de ORACLES). Rival novo cai no genérico (carrierOf → null).
+// Os três oráculos na mesa: o rosto redondo (o mesmo retrato em pixel do app,
+// desde 03/12/2026; as fotos padrão ficam para as contas novas) e a cor do
+// bicho (de ORACLES). Rival novo cai no genérico (carrierOf → null).
 export const POKER_ORACLES: Record<PokerOracleId, { id: PokerOracleId; avatar: string; color: string }> = {
-  bogart: { id: 'bogart', avatar: '/avatar-sapo.webp', color: '#7BC25A' },
-  cypher: { id: 'cypher', avatar: '/avatar-cobra.webp', color: '#E2C84A' },
-  fincher: { id: 'fincher', avatar: '/avatar-raposa.webp', color: '#EE7A3E' },
+  bogart: { id: 'bogart', avatar: '/oracles/bogart-v1.png', color: '#7BC25A' },
+  cypher: { id: 'cypher', avatar: '/oracles/cypher-v1.png', color: '#E2C84A' },
+  fincher: { id: 'fincher', avatar: '/oracles/fincher-v1.png', color: '#EE7A3E' },
 };
 
 // Ordem da mesa (sentido horário a partir de você): Sapo, Raposo, Cobra.

@@ -1,17 +1,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CalendarClock, Check, Loader2, Monitor, Plus, Radio, RotateCw, Search, Send, Smartphone, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, Film, Loader2, Monitor, Plus, Radio, RotateCw, Search, Send, Smartphone, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import DirectorMfaCard from './DirectorMfaCard';
 import { BRASS, PANEL } from '../../lib/directorUi';
 import { useDirector } from '../../contexts/DirectorContext';
 import { NIGHT, PAPER, MIST, VELVET, FOCUS_RING } from '../../lib/oracleTheme';
 import type { Lang } from '../../lib/directorTools';
-import { ORACLES, defaultCta, defaultQuestion, pad2, renderTransmission, subjectOf, suggestOracle, type TransmissionContent, type TransmissionOracle } from '../../lib/transmissionEmail';
+import {
+  ORACLES,
+  defaultCta,
+  defaultQuestion,
+  gifSlot,
+  pad2,
+  paragraphs,
+  renderTransmission,
+  subjectOf,
+  suggestOracle,
+  type TransmissionContent,
+  type TransmissionOracle,
+} from '../../lib/transmissionEmail';
 import {
   cancelTransmission,
   discardTransmission,
   fetchTransmission,
   fetchTransmissions,
+  gifBytes,
+  gifFromLink,
+  measureGif,
   saveTransmission,
   searchWorks,
   sendTransmission,
@@ -77,6 +92,22 @@ const COPY = {
     question: 'A pergunta',
     cta: 'O botão',
     ctaHint: 'Abre a obra no CineOracle, no menu do título, onde a previsão aparece.',
+    gif: 'GIF',
+    gifOptional: 'opcional',
+    gifPh: 'Link do GIF',
+    gifAdd: 'Pôr',
+    gifHint: 'Um só, de um momento marcante da obra. Do Giphy, serve o link da página; do Tenor, copie o endereço da imagem (termina em .gif).',
+    gifBadLink: 'Esse link não é de um GIF. Use o link do Giphy ou o endereço da imagem (termina em .gif).',
+    gifFail: 'Não consegui abrir esse GIF. Confira o link.',
+    gifChecking: 'Abrindo o GIF…',
+    gifWhere: 'Entra depois do',
+    gifPara: (n: number) => `${n}º parágrafo`,
+    gifNoText: 'Escreva o texto: o GIF entra entre os parágrafos.',
+    gifCaption: 'Legenda',
+    gifCaptionPh: 'Westworld, 1ª temporada',
+    gifRemove: 'Tirar o GIF',
+    gifSize: (w: number, h: number, weight: string | null) => `${w} × ${h}${weight ? ` · ${weight}` : ''}`,
+    gifHeavy: 'Pesado: demora a abrir no celular. Se der, escolha uma versão menor do mesmo GIF.',
     phone: 'Celular',
     desktop: 'Computador',
     previewTitle: 'Prévia do e-mail',
@@ -115,6 +146,7 @@ const COPY = {
       no_key: 'Falta a chave do Resend nos segredos das funções (ver a aba Entrada).',
       need_recent_code: 'Digite o código do app de novo (vale 15 minutos).',
       not_scheduled: 'Ela não está mais agendada.',
+      bad_gif: 'O link do GIF não foi aceito.',
       generic: 'Não deu certo. Tente de novo.',
     } as Record<string, string>,
   },
@@ -150,6 +182,22 @@ const COPY = {
     question: 'The question',
     cta: 'The button',
     ctaHint: 'Opens the title on CineOracle, in the title menu, where the prediction shows.',
+    gif: 'GIF',
+    gifOptional: 'optional',
+    gifPh: 'GIF link',
+    gifAdd: 'Add',
+    gifHint: 'Just one, from a memorable moment of the title. From Giphy, the page link works; from Tenor, copy the image address (ends in .gif).',
+    gifBadLink: "That link isn't a GIF. Use the Giphy link or the image address (ends in .gif).",
+    gifFail: "Couldn't open that GIF. Check the link.",
+    gifChecking: 'Opening the GIF…',
+    gifWhere: 'Goes after the',
+    gifPara: (n: number) => `paragraph ${n}`,
+    gifNoText: 'Write the text: the GIF goes between paragraphs.',
+    gifCaption: 'Caption',
+    gifCaptionPh: 'Westworld, season 1',
+    gifRemove: 'Remove the GIF',
+    gifSize: (w: number, h: number, weight: string | null) => `${w} × ${h}${weight ? ` · ${weight}` : ''}`,
+    gifHeavy: 'Heavy: slow to open on phones. If you can, pick a smaller version of the same GIF.',
     phone: 'Phone',
     desktop: 'Desktop',
     previewTitle: 'E-mail preview',
@@ -188,6 +236,7 @@ const COPY = {
       no_key: 'The Resend key is missing from the function secrets (see the Inbox tab).',
       need_recent_code: 'Type the app code again (valid for 15 minutes).',
       not_scheduled: "It's no longer scheduled.",
+      bad_gif: "The GIF link wasn't accepted.",
       generic: "Didn't work. Try again.",
     } as Record<string, string>,
   },
@@ -195,9 +244,9 @@ const COPY = {
 
 const ORACLE_IDS: TransmissionOracle[] = ['bogart', 'fincher', 'cypher'];
 const ORACLE_AVATAR: Record<TransmissionOracle, string> = {
-  bogart: '/avatar-sapo.webp',
-  fincher: '/avatar-raposa.webp',
-  cypher: '/avatar-cobra.webp',
+  bogart: '/oracles/bogart-v1.png',
+  fincher: '/oracles/fincher-v1.png',
+  cypher: '/oracles/cypher-v1.png',
 };
 const TMDB = 'https://image.tmdb.org/t/p';
 
@@ -214,6 +263,12 @@ interface Form {
   questionTouched: boolean;
   cta: string;
   ctaTouched: boolean;
+  // o GIF (03/12/2026): o endereço, depois de qual parágrafo, a legenda e o tamanho
+  gifUrl: string | null;
+  gifAfter: number | null;
+  gifCaption: string;
+  gifWidth: number | null;
+  gifHeight: number | null;
 }
 
 const emptyForm = (number: number): Form => ({
@@ -229,6 +284,11 @@ const emptyForm = (number: number): Form => ({
   questionTouched: false,
   cta: defaultCta(null),
   ctaTouched: false,
+  gifUrl: null,
+  gifAfter: null,
+  gifCaption: '',
+  gifWidth: null,
+  gifHeight: null,
 });
 
 function formFrom(t: Transmission): Form {
@@ -257,6 +317,11 @@ function formFrom(t: Transmission): Form {
     questionTouched: !!t.question && t.question !== defaultQuestion(t.media_type),
     cta: t.cta_label || defaultCta(t.title_name),
     ctaTouched: !!t.cta_label && t.cta_label !== defaultCta(t.title_name),
+    gifUrl: t.gif_url ?? null,
+    gifAfter: t.gif_after ?? null,
+    gifCaption: t.gif_caption ?? '',
+    gifWidth: t.gif_width ?? null,
+    gifHeight: t.gif_height ?? null,
   };
 }
 
@@ -274,7 +339,19 @@ const contentOf = (f: Form): TransmissionContent => ({
   oracle: f.oracle,
   question: f.question,
   ctaLabel: f.cta,
+  gifUrl: f.gifUrl,
+  gifAfter: f.gifAfter,
+  gifCaption: f.gifCaption,
+  gifWidth: f.gifWidth,
+  gifHeight: f.gifHeight,
 });
+
+// o peso do GIF: KB abaixo de 1 MB
+function weightText(bytes: number | null, lang: Lang): string | null {
+  if (!bytes) return null;
+  if (bytes < 1048576) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1048576).toLocaleString(lang === 'pt' ? 'pt-BR' : 'en-US', { maximumFractionDigits: 1 })} MB`;
+}
 
 function whenText(iso: string | null, lang: Lang): string {
   if (!iso) return '';
@@ -342,6 +419,10 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
   const [armed, setArmed] = useState<string | null>(null);
   const [when, setWhen] = useState<Hour>(tomorrowAt20);
   const [askCode, setAskCode] = useState(false);
+  // o GIF: o link digitado, abrindo, o erro e o peso (só para mostrar)
+  const [gifLink, setGifLink] = useState('');
+  const [gifState, setGifState] = useState<'idle' | 'checking' | 'bad' | 'fail'>('idle');
+  const [gifWeight, setGifWeight] = useState<number | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const formRef = useRef<Form | null>(null);
   formRef.current = form;
@@ -391,6 +472,11 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
         subject: final.subject,
         html_body: final.html,
         text_body: final.text,
+        gif_url: f.gifUrl,
+        gif_after: f.gifAfter,
+        gif_caption: f.gifCaption.trim() || null,
+        gif_width: f.gifWidth,
+        gif_height: f.gifHeight,
       });
       setOpen(saved);
       setForm((prev) => (prev ? { ...prev, id: saved.id, number: saved.number } : prev));
@@ -413,10 +499,39 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     return () => window.clearTimeout(saveTimer.current);
   }, [dirty, form, locked, save]);
 
+  // o peso do GIF de um rascunho aberto (quando o servidor conta)
+  const gifShown = form?.gifUrl ?? null;
+  useEffect(() => {
+    if (!gifShown) return;
+    let alive = true;
+    void gifBytes(gifShown).then((n) => alive && setGifWeight(n));
+    return () => {
+      alive = false;
+    };
+  }, [gifShown]);
+
   const edit = (patch: Partial<Form>) => {
     setForm((prev) => (prev ? { ...prev, ...patch } : prev));
     setDirty(true);
     setArmed(null);
+  };
+
+  const addGif = async () => {
+    const src = gifFromLink(gifLink);
+    if (!src) {
+      setGifState('bad');
+      return;
+    }
+    setGifState('checking');
+    try {
+      const size = await measureGif(src);
+      const total = paragraphs(formRef.current?.body ?? '').length;
+      edit({ gifUrl: src, gifWidth: size.width, gifHeight: size.height, gifAfter: gifSlot(null, total) });
+      setGifLink('');
+      setGifState('idle');
+    } catch {
+      setGifState('fail');
+    }
   };
 
   const pickWork = (work: WorkHit) => {
@@ -465,6 +580,9 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
       setSaveState('idle');
       setArmed(null);
       setAskCode(false);
+      setGifLink('');
+      setGifState('idle');
+      setGifWeight(null);
       window.scrollTo({ top: 0 });
     } catch (error) {
       console.error('Transmissões (abrir):', error);
@@ -479,6 +597,9 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     setSaveState('idle');
     setArmed(null);
     setAskCode(false);
+    setGifLink('');
+    setGifState('idle');
+    setGifWeight(null);
   };
 
   const close = async () => {
@@ -691,6 +812,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     headline: form.headline || '…',
   });
   const ready = !!form.work && !!form.headline.trim() && !!form.body.trim();
+  const gifParas = paragraphs(form.body).length;
 
   return (
     <section className="mt-4" aria-label={subjectPreview} data-transmission-editor={form.id ?? 'new'}>
@@ -826,6 +948,120 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
             <p className="mt-1.5 text-xs" style={{ color: MIST }}>
               {c.bodyHint}
             </p>
+          </div>
+
+          {/* o GIF (03/12/2026): um só, entre os parágrafos */}
+          <div data-gif-field>
+            <span className={label} style={{ color: PAPER }}>
+              {c.gif}{' '}
+              <span className="font-normal" style={{ color: MIST }}>
+                ({c.gifOptional})
+              </span>
+            </span>
+            {form.gifUrl ? (
+              <div className="rounded-xl p-2.5 flex flex-wrap gap-3" style={{ background: VELVET }} data-gif={form.gifUrl}>
+                <span className="w-32 shrink-0 rounded-lg overflow-hidden self-start" style={{ background: NIGHT, padding: 3 }}>
+                  <img src={form.gifUrl} alt="" referrerPolicy="no-referrer" className="block w-full h-auto rounded-md" />
+                </span>
+                <div className="min-w-[180px] flex-1 grid gap-2.5 content-start">
+                  {gifParas > 0 ? (
+                    <label className="grid gap-1 text-xs" style={{ color: MIST }}>
+                      {c.gifWhere}
+                      <select value={gifSlot(form.gifAfter, gifParas) ?? 1} onChange={(e) => edit({ gifAfter: Number(e.target.value) })} className={`${field} py-2`} style={fieldStyle} data-gif-after>
+                        {Array.from({ length: gifParas }, (_, i) => (
+                          <option key={i} value={i + 1}>
+                            {c.gifPara(i + 1)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <p className="text-xs" style={{ color: MIST }}>
+                      {c.gifNoText}
+                    </p>
+                  )}
+                  <label className="grid gap-1 text-xs" style={{ color: MIST }}>
+                    {c.gifCaption}
+                    <input
+                      value={form.gifCaption}
+                      onChange={(e) => edit({ gifCaption: e.target.value.slice(0, 200) })}
+                      placeholder={c.gifCaptionPh}
+                      className={`${field} py-2`}
+                      style={fieldStyle}
+                      data-gif-caption
+                    />
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {form.gifWidth && form.gifHeight && (
+                      <span className="text-[11px] tabular-nums" style={{ color: MIST }} data-gif-size>
+                        {c.gifSize(form.gifWidth, form.gifHeight, weightText(gifWeight, lang))}
+                      </span>
+                    )}
+                    {!locked && (
+                      <button
+                        type="button"
+                        onClick={() => edit({ gifUrl: null, gifAfter: null, gifCaption: '', gifWidth: null, gifHeight: null })}
+                        className={`${button} ml-auto h-8 px-3`}
+                        style={{ background: NIGHT, color: PAPER }}
+                        data-gif-remove
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden />
+                        {c.gifRemove}
+                      </button>
+                    )}
+                  </div>
+                  {gifWeight !== null && gifWeight > 5 * 1048576 && (
+                    <p className="text-xs" style={{ color: '#F5C451' }} data-gif-heavy>
+                      {c.gifHeavy}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="flex gap-2">
+                  <div className="relative flex-1 min-w-0">
+                    <Film className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: MIST }} aria-hidden />
+                    <input
+                      value={gifLink}
+                      onChange={(e) => {
+                        setGifLink(e.target.value);
+                        if (gifState !== 'checking') setGifState('idle');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          void addGif();
+                        }
+                      }}
+                      type="url"
+                      inputMode="url"
+                      autoCapitalize="none"
+                      placeholder={c.gifPh}
+                      aria-label={c.gifPh}
+                      aria-invalid={gifState === 'bad' || gifState === 'fail'}
+                      className={`${field} pl-9`}
+                      style={fieldStyle}
+                      data-gif-link
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void addGif()}
+                    disabled={!gifLink.trim() || gifState === 'checking'}
+                    className={button}
+                    style={{ background: VELVET, color: PAPER, border: '1px solid rgba(243,234,211,0.18)' }}
+                    data-gif-add
+                  >
+                    {gifState === 'checking' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Plus className="w-3.5 h-3.5" aria-hidden />}
+                    {c.gifAdd}
+                  </button>
+                </div>
+                <p className="mt-1.5 text-xs" style={{ color: gifState === 'bad' || gifState === 'fail' ? '#FF8A8E' : MIST }} aria-live="polite" data-gif-hint>
+                  {gifState === 'bad' ? c.gifBadLink : gifState === 'fail' ? c.gifFail : gifState === 'checking' ? c.gifChecking : c.gifHint}
+                </p>
+              </>
+            )}
           </div>
 
           {/* quem transmite */}

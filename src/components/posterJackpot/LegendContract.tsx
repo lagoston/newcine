@@ -32,7 +32,8 @@ import '../../styles/posterJackpot.css';
 //   • LegendReveal: o que saiu do cofre, um kit ou a ficha lendária.
 // ===========================================================================
 
-const COBRA_AVATAR = '/avatar-cobra.webp';
+// a Cobra é o Cypher: o retrato dele em pixel (03/12/2026; a foto padrão é das contas novas)
+const COBRA_AVATAR = '/oracles/cypher-v1.png';
 const keyOf = (p: { id: number; effect: string }) => `${p.id}:${p.effect}`;
 
 export const LegendOffer: React.FC<{ on: boolean; disabled: boolean; size: number; onPick: () => void }> = ({ on, disabled, size, onPick }) => {

@@ -496,7 +496,7 @@ const Machine: React.FC<{
               {/* Com a ficha especial, a chance do kit da Cobra (enquanto faltar algum). */}
               {kind === 'special' && kitOnSpin && (
                 <li className="inline-flex items-center gap-[3px] sm:gap-1.5 text-[10.5px] sm:text-[12px]" style={{ color: '#CFE9DA' }}>
-                  <img src="/avatar-cobra.webp" alt="" className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full" />
+                  <img src="/oracles/cypher-v1.png" alt="" className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full" />
                   {t('jackpot.kits.oddsLabel')}
                   <span className="font-semibold tabular-nums" style={{ color: '#FFF4D6' }}>{kitPct}%</span>
                 </li>
