@@ -115,8 +115,10 @@ const makeFiller = (catalog: CatalogPoster[], owned: Set<string>, kind: ChipKind
     const free = open(item);
     const effects = (free.length ? free : versions).filter((effect) => effect !== 'none');
     const plain = kind !== 'special' && (free.length ? free : versions).includes('none');
+    // 03/12/2026 (pedido do Bruno: reduzir o efeito da ficha comum): 3% dos
+    // giros, como no banco (antes 5%)
     const effect: PosterEffect =
-      plain && (Math.random() > 0.05 || !effects.length)
+      plain && (Math.random() > 0.03 || !effects.length)
         ? 'none'
         : effects.length
           ? weighted(effects, (e) => EFFECT_META[e as Exclude<PosterEffect, 'none'>].odds)

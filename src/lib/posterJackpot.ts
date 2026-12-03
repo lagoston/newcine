@@ -27,10 +27,13 @@ export const RARITY_META: Record<PosterRarity, { color: string; glow: string; od
   // 25/11/2026 (pedido do Bruno): raro 32% e épico 9% (antes 28% e 13%; os 4
   // pontos do épico foram para o raro). No banco: migração
   // 20261125190000_jackpot_chances_ovni_numero_vago.sql.
+  // 03/12/2026 (pedido do Bruno: "lendário 1%, épico 8%, raro 35%, e comum
+  // 56%"): antes raro 32%, épico 9% e lendário 3%. No banco: migração
+  // 20261203040000_jackpot_chances_dezembro.sql.
   common: { color: '#B9B4AE', glow: 'rgba(185,180,174,0.5)', odds: 56 },
-  rare: { color: '#5EA8FF', glow: 'rgba(94,168,255,0.6)', odds: 32 },
-  epic: { color: '#C77DFF', glow: 'rgba(199,125,255,0.65)', odds: 9 },
-  legendary: { color: '#FFC83D', glow: 'rgba(255,200,61,0.7)', odds: 3 },
+  rare: { color: '#5EA8FF', glow: 'rgba(94,168,255,0.6)', odds: 35 },
+  epic: { color: '#C77DFF', glow: 'rgba(199,125,255,0.65)', odds: 8 },
+  legendary: { color: '#FFC83D', glow: 'rgba(255,200,61,0.7)', odds: 1 },
 };
 
 export const EFFECT_META: Record<Exclude<PosterEffect, 'none'>, { color: string; odds: number }> = {
