@@ -1,8 +1,22 @@
 import { Fragment, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { ORACLE_BY_ID, PIXEL } from '../../lib/oracleTheme';
 import { overlays } from '../../overlays';
 import { ORACLES as EMAIL_ORACLES, gifSlot, pad2, paragraphs } from '../../lib/transmissionEmail';
-import { JORNAL_NAME, SECTION_META, linkHost, readingMinutes, sectionFilled, sectionHeading, type JornalSection, type TicketNoneReason, type TicketView } from '../../lib/jornalShared';
+import {
+  JORNAL_NAME,
+  SECTION_META,
+  crossTitle,
+  linkHost,
+  readingMinutes,
+  sectionFilled,
+  sectionHeading,
+  splitRefs,
+  type JornalSection,
+  type RefMap,
+  type TicketNoneReason,
+  type TicketView,
+} from '../../lib/jornalShared';
 import { PERSONA_THRESHOLD } from '../../lib/persona';
 import type { JornalEditionData } from '../../lib/jornal';
 import '../../styles/jornal.css';
@@ -28,6 +42,18 @@ import '../../styles/jornal.css';
 // adaptar também"). O ingresso chega pronto de quem desenha a folha (a página
 // lê get_jornal_me; a prévia do Diretor escolhe um dos casos); ver ticketView
 // em lib/jornalShared.ts.
+//
+// 04/12/2026 (11h12), o Bruno: "Adicionar referencia de transmissão anterior,
+// que quando citada de uma maneira específica a torna clicavel para acessar a
+// transmissão referida e uma transmissão cruzada, que permite conectar duas
+// obras em uma mesma transmissão".
+//   • "Transmissão #01" no texto vira link para /jornal/1 quando a edição está
+//     em refs (o banco diz quais: anteriores e já publicadas), sublinhado na
+//     cor do oráculo, com a manchete no title;
+//   • cruzada (cross_work): "Edição cruzada #02" no cabeçalho; as duas cenas
+//     cortadas na diagonal, com a costura creme e o × no meio (cada metade
+//     abre a sua obra); a linha das obras com o ×; e dois ingressos, um por
+//     obra, cada um com o caso de quem lê (crossTicket).
 
 const INK = '#1B1433';
 const MUTED = '#5E5577';
@@ -46,6 +72,8 @@ export type JornalEditionView = Omit<JornalEditionData, 'prev' | 'next'> & { pre
 const COPY = {
   pt: {
     edition: (n: number) => `Edição #${pad2(n)}`,
+    editionCross: (n: number) => `Edição cruzada #${pad2(n)}`,
+    and: 'e',
     minutes: (m: number) => `${m} min de leitura`,
     inThis: 'Nesta edição',
     review: 'A resenha',
@@ -85,6 +113,8 @@ const COPY = {
   },
   en: {
     edition: (n: number) => `Issue #${pad2(n)}`,
+    editionCross: (n: number) => `Crossover issue #${pad2(n)}`,
+    and: 'and',
     minutes: (m: number) => `${m} min read`,
     inThis: 'In this issue',
     review: 'The review',
@@ -124,31 +154,48 @@ const COPY = {
   },
 };
 
-// *itálico* e **negrito**, como no e-mail
-function inline(text: string): ReactNode[] {
+// as citações (04/12/2026): "Transmissão #01" vira link para a edição quando
+// ela está em refs (anterior e já publicada); senão, fica texto
+function withRefs(text: string, refs: RefMap | undefined, preview: boolean, key: string): ReactNode[] {
+  if (!refs) return [text];
+  return splitRefs(text).map((part, i) => {
+    if (typeof part === 'string') return part;
+    const headline = refs[part.ref];
+    if (headline === undefined) return part.text;
+    const title = `#${pad2(part.ref)}: ${headline}`;
+    return preview ? (
+      <span key={`${key}-${i}`} className="jn-ref" title={title} data-jornal-ref={part.ref}>
+        {part.text}
+      </span>
+    ) : (
+      <Link key={`${key}-${i}`} to={`/jornal/${part.ref}`} className="jn-ref inline min-h-0 min-w-0" title={title} data-jornal-ref={part.ref}>
+        {part.text}
+      </Link>
+    );
+  });
+}
+
+// *itálico* e **negrito**, como no e-mail; e as citações
+function inline(text: string, refs?: RefMap, preview = false): ReactNode[] {
   const out: ReactNode[] = [];
   const re = /\*\*([^*\n]+?)\*\*|\*([^\s*](?:[^*\n]*[^\s*])?)\*/g;
   let last = 0;
-  let m: RegExpExecArray | null;
   let k = 0;
+  const plain = (t: string) => {
+    t.split('\n').forEach((line, j) => {
+      if (j) out.push(<br key={`b${k++}`} />);
+      out.push(...withRefs(line, refs, preview, `t${k++}`));
+    });
+  };
+  let m: RegExpExecArray | null;
   while ((m = re.exec(text))) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    out.push(m[1] ? <strong key={k++}>{m[1]}</strong> : <em key={k++}>{m[2]}</em>);
+    if (m.index > last) plain(text.slice(last, m.index));
+    const key = k++;
+    out.push(m[1] ? <strong key={key}>{withRefs(m[1], refs, preview, `s${key}`)}</strong> : <em key={key}>{withRefs(m[2], refs, preview, `e${key}`)}</em>);
     last = m.index + m[0].length;
   }
-  if (last < text.length) out.push(text.slice(last));
-  const result: ReactNode[] = [];
-  out.forEach((part, i) => {
-    if (typeof part !== 'string') {
-      result.push(part);
-      return;
-    }
-    part.split('\n').forEach((line, j) => {
-      if (j) result.push(<br key={`b${i}-${j}`} />);
-      result.push(line);
-    });
-  });
-  return result;
+  if (last < text.length) plain(text.slice(last));
+  return out;
 }
 
 function longDate(iso: string | null, lang: 'pt' | 'en'): string {
@@ -186,13 +233,13 @@ function Chip({ kind, lang }: { kind: JornalSection['kind']; lang: 'pt' | 'en' }
   );
 }
 
-function Section({ s, lang, wide, rule }: { s: JornalSection; lang: 'pt' | 'en'; wide: boolean; rule: string }) {
+function Section({ s, lang, wide, rule, refs, preview }: { s: JornalSection; lang: 'pt' | 'en'; wide: boolean; rule: string; refs?: RefMap; preview: boolean }) {
   const c = COPY[lang];
   const paras = paragraphs(s.body || '');
   const body = paras.length ? (
     <div className="jn-body" style={{ color: INK }}>
       {paras.map((p, i) => (
-        <p key={i}>{inline(p)}</p>
+        <p key={i}>{inline(p, refs, preview)}</p>
       ))}
     </div>
   ) : null;
@@ -281,11 +328,75 @@ function TicketNumber({ value, outOf }: { value: number | null; outOf: string })
   );
 }
 
+type TicketCopy = (typeof COPY)[keyof typeof COPY]['ticket'];
+
+// Um ingresso: o pôster, o rótulo, o número, a linha de baixo e o botão do
+// caso de quem lê. Na cruzada (04/12/2026) são dois, um por obra.
+function TicketCard({
+  ticket,
+  name,
+  media,
+  poster,
+  small,
+  tc,
+  preview,
+  which,
+  onOpen,
+}: {
+  ticket: TicketView;
+  name: string | null;
+  media: 'movie' | 'tv' | null;
+  poster: string | null;
+  small: boolean;
+  tc: TicketCopy;
+  preview: boolean;
+  which: 'main' | 'cross';
+  onOpen: (focus?: 'review') => void;
+}) {
+  const card: { label: string; value: number | null; sub: string | null; cta: string; focus?: 'review' } =
+    ticket.kind === 'predict'
+      ? { label: tc.predict, value: ticket.predicted, sub: ticket.listed ? tc.listed : null, cta: tc.open(name) }
+      : ticket.kind === 'review'
+        ? { label: tc.review, value: ticket.rating, sub: tc.reviewSub, cta: tc.reviewCta, focus: 'review' }
+        : ticket.kind === 'done'
+          ? { label: tc.done, value: ticket.rating, sub: tc.doneSub, cta: tc.doneCta, focus: 'review' }
+          : ticket.kind === 'none'
+            ? { label: tc.none[ticket.reason], value: null, sub: tc.noneSub[ticket.reason], cta: tc.open(name) }
+            : { label: tc.loading(media === 'tv'), value: null, sub: null, cta: tc.open(name) };
+  return (
+    <div className="flex gap-4 min-w-0" data-jornal-work={which}>
+      {poster && <img src={`${TMDB}/w185${poster}`} alt="" width={small ? 72 : 84} className={`${small ? 'w-[72px]' : 'w-[84px]'} h-auto self-start`} loading="lazy" />}
+      <div className="min-w-0" aria-live="polite" data-jornal-ticket={ticket.kind === 'none' ? `none:${ticket.reason}` : ticket.kind}>
+        <p className="text-[17px] leading-snug" style={{ fontFamily: 'Georgia, serif', color: '#F3EAD3' }}>
+          {card.label}
+        </p>
+        <TicketNumber value={card.value} outOf={tc.outOf} />
+        {card.sub && (
+          <p className="mt-2 text-sm leading-snug" style={{ color: '#BDB4D6' }}>
+            {card.sub}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => onOpen(card.focus)}
+          disabled={preview}
+          className="mt-4 inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl text-sm font-bold text-white disabled:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300"
+          style={{ background: 'linear-gradient(90deg,#7C3AED,#C026D3)' }}
+          data-jornal-cta
+        >
+          {card.cta}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function JornalEdition({
   edition: e,
   lang,
   preview = false,
   ticket = { kind: 'loading' },
+  crossTicket = { kind: 'loading' },
   onTicketChange,
 }: {
   edition: JornalEditionView;
@@ -293,6 +404,8 @@ export default function JornalEdition({
   preview?: boolean;
   // o ingresso de quem lê (a página lê get_jornal_me; a prévia escolhe um caso)
   ticket?: TicketView;
+  // o da segunda obra, na transmissão cruzada
+  crossTicket?: TicketView;
   // chamado quando o menu da obra, aberto pelo ingresso, fecha: a pessoa pode
   // ter dado nota ou escrito a resenha, e o ingresso é lido de novo
   onTicketChange?: () => void;
@@ -304,34 +417,38 @@ export default function JornalEdition({
   const minutes = readingMinutes([e.headline, e.preview, e.body, ...sections.flatMap((s) => [s.title, s.body, s.person_name])]);
   const oracle = ORACLE_BY_ID[e.oracle] ?? ORACLE_BY_ID.bogart;
   const role = EMAIL_ORACLES[e.oracle]?.role ?? '';
-  const media = e.media_type === 'tv' ? c.tv : e.media_type === 'movie' ? c.movie : '';
+  const mediaOf = (m: 'movie' | 'tv' | null | undefined) => (m === 'tv' ? c.tv : m === 'movie' ? c.movie : '');
+  const media = mediaOf(e.media_type);
   const titleLine = [e.title_name, e.title_year].filter(Boolean).join(' · ');
   const date = longDate(e.published_at, lang);
   const spoiler = !!e.spoiler;
+  // a cruzada (04/12/2026): a segunda obra
+  const x = e.cross_work && e.cross_work.tmdb_id ? e.cross_work : null;
+  const xTitleLine = x ? [x.title_name, x.title_year].filter(Boolean).join(' · ') : '';
+  const names = x ? crossTitle(e.title_name, x.title_name) : e.title_name;
+  const spoilerNames = x ? [e.title_name, x.title_name].filter(Boolean).join(` ${c.and} `) : e.title_name;
+  const editionLabel = x ? c.editionCross(e.number) : c.edition(e.number);
+  // as citações que viram link (o banco manda só as anteriores já publicadas)
+  const refs: RefMap | undefined = e.refs?.length ? Object.fromEntries(e.refs.map((r) => [r.number, r.headline])) : undefined;
 
   // o menu da obra; 'review' abre já nas resenhas (escrever ou ver a sua)
-  const openWork = (focus?: 'review') => {
-    if (preview || !e.media_type || !e.tmdb_id) return;
-    overlays.open('title', { id: e.tmdb_id, mediaType: e.media_type, focus, onClose: onTicketChange });
+  const openWork = (which: 'main' | 'cross', focus?: 'review') => {
+    if (preview) return;
+    const id = which === 'cross' ? x?.tmdb_id : e.tmdb_id;
+    const mediaType = which === 'cross' ? x?.media_type : e.media_type;
+    if (!id || !mediaType) return;
+    overlays.open('title', { id, mediaType, focus, onClose: onTicketChange });
   };
 
-  // o ingresso: o rótulo, o número, a linha de baixo e o botão de cada caso
   const tc = c.ticket;
-  const tv = e.media_type === 'tv';
-  const card: { label: string; value: number | null; sub: string | null; cta: string; focus?: 'review' } =
-    ticket.kind === 'predict'
-      ? { label: tc.predict, value: ticket.predicted, sub: ticket.listed ? tc.listed : null, cta: tc.open(e.title_name) }
-      : ticket.kind === 'review'
-        ? { label: tc.review, value: ticket.rating, sub: tc.reviewSub, cta: tc.reviewCta, focus: 'review' }
-        : ticket.kind === 'done'
-          ? { label: tc.done, value: ticket.rating, sub: tc.doneSub, cta: tc.doneCta, focus: 'review' }
-          : ticket.kind === 'none'
-            ? { label: tc.none[ticket.reason], value: null, sub: tc.noneSub[ticket.reason], cta: tc.open(e.title_name) }
-            : { label: tc.loading(tv), value: null, sub: null, cta: tc.open(e.title_name) };
+  // as cenas da cruzada: o fundo de cada obra (sem fundo, o pôster)
+  const aSrc = e.backdrop_path ? `${TMDB}/w1280${e.backdrop_path}` : e.poster_path ? `${TMDB}/w780${e.poster_path}` : null;
+  const bSrc = x?.backdrop_path ? `${TMDB}/w1280${x.backdrop_path}` : x?.poster_path ? `${TMDB}/w780${x.poster_path}` : null;
+  const crossHero = !!x && !!(aSrc || bSrc);
 
   return (
     <div className="jn-sheet-wrap">
-      <article className="jn-sheet" aria-label={`${JORNAL_NAME}, ${c.edition(e.number)}`} data-jornal-edition={e.number}>
+      <article className="jn-sheet" aria-label={`${JORNAL_NAME}, ${editionLabel}`} data-jornal-edition={e.number} data-jornal-cross={x ? `${x.media_type}:${x.tmdb_id}` : undefined}>
         {/* ---------- o cabeçalho de jornal ---------- */}
         <header className="text-center">
           <div className="flex items-center justify-center gap-1.5" aria-hidden>
@@ -345,7 +462,7 @@ export default function JornalEdition({
           <div className="jn-rule-double mt-4" aria-hidden />
           {/* no celular, em duas linhas: o número e o tempo; embaixo, a data */}
           <p className="py-2 text-[13px] leading-relaxed" style={{ color: INK }}>
-            <span className="font-semibold">{c.edition(e.number)}</span>
+            <span className="font-semibold">{editionLabel}</span>
             <span aria-hidden> · </span>
             <span>{c.minutes(minutes)}</span>
             <span className="jn-date-day">
@@ -361,34 +478,69 @@ export default function JornalEdition({
 
         {/* ---------- a matéria principal: a resenha ---------- */}
         <section className="mt-6" aria-label={c.review}>
-          {e.backdrop_path && (
+          {crossHero ? (
+            // as duas cenas cortadas na diagonal; cada metade abre a sua obra
             <div className="relative">
-              <button type="button" onClick={() => openWork()} disabled={preview} className="block w-full min-h-0 p-0 text-left" aria-label={e.title_name ?? ''} tabIndex={preview ? -1 : 0}>
-                <span className="jn-frame block">
-                  <img src={`${TMDB}/w1280${e.backdrop_path}`} alt="" loading="lazy" className="block w-full h-auto aspect-video object-cover" />
-                </span>
-              </button>
+              <div className="jn-frame">
+                <div className="jn-cross">
+                  <button type="button" onClick={() => openWork('main')} disabled={preview} tabIndex={preview ? -1 : 0} className="jn-cross-a" aria-label={e.title_name ?? ''}>
+                    {aSrc && <img src={aSrc} alt="" loading="lazy" />}
+                  </button>
+                  <button type="button" onClick={() => openWork('cross')} disabled={preview} tabIndex={preview ? -1 : 0} className="jn-cross-b" aria-label={x?.title_name ?? ''}>
+                    {bSrc && <img src={bSrc} alt="" loading="lazy" />}
+                  </button>
+                  <svg className="jn-cross-seam" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+                    <line x1="57" y1="0" x2="43" y2="100" />
+                  </svg>
+                  <span className="jn-cross-x" aria-hidden>
+                    ×
+                  </span>
+                </div>
+              </div>
               {spoiler && <SpoilerStamp text={c.stamp} floating />}
             </div>
+          ) : (
+            e.backdrop_path && (
+              <div className="relative">
+                <button type="button" onClick={() => openWork('main')} disabled={preview} className="block w-full min-h-0 p-0 text-left" aria-label={e.title_name ?? ''} tabIndex={preview ? -1 : 0}>
+                  <span className="jn-frame block">
+                    <img src={`${TMDB}/w1280${e.backdrop_path}`} alt="" loading="lazy" className="block w-full h-auto aspect-video object-cover" />
+                  </span>
+                </button>
+                {spoiler && <SpoilerStamp text={c.stamp} floating />}
+              </div>
+            )
           )}
-          {spoiler && !e.backdrop_path && <SpoilerStamp text={c.stamp} floating={false} />}
+          {spoiler && !crossHero && !e.backdrop_path && <SpoilerStamp text={c.stamp} floating={false} />}
           {media && (
-            <p className="mt-5 text-sm flex flex-wrap items-center gap-x-2 gap-y-0.5" style={{ color: MUTED }}>
+            <p className="mt-5 text-sm flex flex-wrap items-center gap-x-2 gap-y-0.5" style={{ color: MUTED }} data-jornal-works>
               <span className="inline-block w-2 h-2" style={{ background: '#D8443B' }} aria-hidden />
               <span>
                 {media}
                 {titleLine ? `: ${titleLine}` : ''}
               </span>
+              {x && (
+                <>
+                  <span className="font-bold" style={{ ...PIXEL, color: INK }} aria-hidden>
+                    ×
+                  </span>
+                  <span className="sr-only">{c.and}</span>
+                  <span>
+                    {mediaOf(x.media_type)}
+                    {xTitleLine ? `: ${xTitleLine}` : ''}
+                  </span>
+                </>
+              )}
               {spoiler && (
                 <span className="font-semibold" style={{ color: '#A3241B' }}>
                   <span aria-hidden>· </span>
                   {c.spoilers}
-                  <span className="sr-only"> ({c.spoilersOf(e.title_name)})</span>
+                  <span className="sr-only"> ({c.spoilersOf(spoilerNames)})</span>
                 </span>
               )}
             </p>
           )}
-          {spoiler && !media && <p className="sr-only">{c.spoilersOf(e.title_name)}</p>}
+          {spoiler && !media && <p className="sr-only">{c.spoilersOf(spoilerNames)}</p>}
           <h1 className="jn-headline mt-2 leading-[1.05]" style={{ ...PIXEL, color: INK }}>
             {e.headline}
           </h1>
@@ -406,7 +558,7 @@ export default function JornalEdition({
               <ul className="mt-1.5 grid gap-0.5 text-[15px]" style={{ color: INK }}>
                 <li>
                   <span aria-hidden>🎬</span> {c.review}
-                  {e.title_name ? `: ${e.title_name}` : ''}
+                  {names ? `: ${names}` : ''}
                 </li>
                 {sections.map((s) => (
                   <li key={s.id}>
@@ -422,7 +574,7 @@ export default function JornalEdition({
           <div className="jn-body" style={{ color: INK, ['--jn-cap' as string]: ORACLE_INK[e.oracle] ?? INK }}>
             {paras.map((p, i) => (
               <Fragment key={i}>
-                <p className={i === 0 ? 'jn-dropcap' : undefined}>{inline(p)}</p>
+                <p className={i === 0 ? 'jn-dropcap' : undefined}>{inline(p, refs, preview)}</p>
                 {slot === i + 1 && e.gif_url && (
                   <Figure src={e.gif_url} alt={e.gif_caption || (e.title_name ? `Uma cena de ${e.title_name}` : '')} caption={e.gif_caption} w={e.gif_width} h={e.gif_height} />
                 )}
@@ -443,31 +595,20 @@ export default function JornalEdition({
             </div>
           </div>
 
-          {/* a previsão, num ingresso escuro sobre o papel */}
+          {/* a previsão, num ingresso escuro sobre o papel (na cruzada, um por obra) */}
           <div className="mt-8 p-[6px]" style={{ background: INK }}>
-            <div className="p-4 sm:p-5 flex gap-4" style={{ background: '#2B1A4A', outline: '2px dashed #8C82A8', outlineOffset: '-8px' }}>
-              {e.poster_path && <img src={`${TMDB}/w185${e.poster_path}`} alt="" width={84} className="w-[84px] h-auto self-start" loading="lazy" />}
-              <div className="min-w-0" aria-live="polite" data-jornal-ticket={ticket.kind === 'none' ? `none:${ticket.reason}` : ticket.kind}>
-                <p className="text-[17px] leading-snug" style={{ fontFamily: 'Georgia, serif', color: '#F3EAD3' }}>
-                  {card.label}
-                </p>
-                <TicketNumber value={card.value} outOf={tc.outOf} />
-                {card.sub && (
-                  <p className="mt-2 text-sm leading-snug" style={{ color: '#BDB4D6' }}>
-                    {card.sub}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => openWork(card.focus)}
-                  disabled={preview}
-                  className="mt-4 inline-flex items-center justify-center min-h-[44px] px-4 rounded-xl text-sm font-bold text-white disabled:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300"
-                  style={{ background: 'linear-gradient(90deg,#7C3AED,#C026D3)' }}
-                  data-jornal-cta
-                >
-                  {card.cta}
-                </button>
-              </div>
+            <div className="p-4 sm:p-5" style={{ background: '#2B1A4A', outline: '2px dashed #8C82A8', outlineOffset: '-8px' }}>
+              {x ? (
+                <div className="jn-tickets">
+                  <TicketCard ticket={ticket} name={e.title_name} media={e.media_type} poster={e.poster_path} small tc={tc} preview={preview} which="main" onOpen={(f) => openWork('main', f)} />
+                  <div className="jn-tickets-x" aria-hidden>
+                    <span>×</span>
+                  </div>
+                  <TicketCard ticket={crossTicket} name={x.title_name} media={x.media_type} poster={x.poster_path} small tc={tc} preview={preview} which="cross" onOpen={(f) => openWork('cross', f)} />
+                </div>
+              ) : (
+                <TicketCard ticket={ticket} name={e.title_name} media={e.media_type} poster={e.poster_path} small={false} tc={tc} preview={preview} which="main" onOpen={(f) => openWork('main', f)} />
+              )}
             </div>
           </div>
         </section>
@@ -485,6 +626,8 @@ export default function JornalEdition({
                   wide={sections.length % 2 === 1 && i === sections.length - 1}
                   // um tracejado entre as seções: no celular entre todas; no computador, só da 2ª fileira em diante
                   rule={i === 0 ? '' : i === 1 ? 'jn-sec-rule-2' : 'jn-sec-rule'}
+                  refs={refs}
+                  preview={preview}
                 />
               ))}
             </div>
@@ -494,7 +637,7 @@ export default function JornalEdition({
         <div className="jn-rule mt-6" aria-hidden />
         <p className="pt-3 text-center text-xs" style={{ color: MUTED }}>
           {JORNAL_NAME} · CineOracle
-          {e.backdrop_path || e.poster_path ? ' · TMDB' : ''}
+          {e.backdrop_path || e.poster_path || x ? ' · TMDB' : ''}
         </p>
       </article>
     </div>

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import JornalEdition from '../components/jornal/JornalEdition';
 import { fetchJornalEdition, fetchJornalIndex, fetchJornalMe, markEditionRead, type JornalEditionData, type JornalIndexItem } from '../lib/jornal';
-import { JORNAL_NAME, ticketView, type JornalMe } from '../lib/jornalShared';
+import { JORNAL_NAME, crossTicketView, ticketView, type JornalMe } from '../lib/jornalShared';
 import { pad2 } from '../lib/transmissionEmail';
 import { MIST, NIGHT, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
 
@@ -20,6 +20,9 @@ import { MIST, NIGHT, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
 // migração 20261203190000): a nota prevista, ou escrever a resenha, ou as duas
 // coisas já feitas, ou o porquê de não haver previsão. Lido depois da edição e
 // de novo quando o menu da obra, aberto pelo ingresso, fecha.
+//
+// 04/12/2026: na transmissão cruzada, um ingresso por obra (crossTicketView);
+// no arquivo, os dois pôsteres, um sobre o outro.
 
 const COPY = {
   pt: {
@@ -155,7 +158,7 @@ export default function Jornal() {
         </div>
       ) : (
         <>
-          <JornalEdition edition={edition} lang={lang} ticket={ticketView(me)} onTicketChange={refreshTicket} />
+          <JornalEdition edition={edition} lang={lang} ticket={ticketView(me)} crossTicket={crossTicketView(me)} onTicketChange={refreshTicket} />
 
           {(edition.prev || edition.next) && (
             <nav className="mt-6 flex items-center justify-between gap-3" aria-label={c.archive}>
@@ -192,9 +195,21 @@ export default function Jornal() {
                         className="flex items-center gap-3 rounded-xl p-2.5 pr-3 border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fuchsia-300"
                         style={{ background: here ? 'rgba(243,234,211,0.08)' : VELVET, borderColor: here ? 'rgba(243,234,211,0.35)' : 'transparent' }}
                       >
-                        <span className="w-10 h-14 shrink-0 overflow-hidden rounded" style={{ background: NIGHT }} aria-hidden>
-                          {item.poster_path && <img src={`https://image.tmdb.org/t/p/w92${item.poster_path}`} alt="" className="w-full h-full object-cover" loading="lazy" />}
-                        </span>
+                        {item.cross_work ? (
+                          // a cruzada: os dois pôsteres, o segundo por cima e um pouco para o lado
+                          <span className="relative w-[52px] h-14 shrink-0" aria-hidden data-jornal-archive-cross>
+                            <span className="absolute left-0 top-0 w-10 h-14 overflow-hidden rounded" style={{ background: NIGHT }}>
+                              {item.poster_path && <img src={`https://image.tmdb.org/t/p/w92${item.poster_path}`} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                            </span>
+                            <span className="absolute left-3 top-0 w-10 h-14 overflow-hidden rounded" style={{ background: NIGHT, boxShadow: `-2px 0 0 ${NIGHT}` }}>
+                              {item.cross_work.poster_path && <img src={`https://image.tmdb.org/t/p/w92${item.cross_work.poster_path}`} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="w-10 h-14 shrink-0 overflow-hidden rounded" style={{ background: NIGHT }} aria-hidden>
+                            {item.poster_path && <img src={`https://image.tmdb.org/t/p/w92${item.poster_path}`} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                          </span>
+                        )}
                         <span className="min-w-0 flex-1">
                           <span className="block text-xs" style={{ color: MIST }}>
                             #{pad2(item.number)} · {shortDate(item.published_at, lang)}

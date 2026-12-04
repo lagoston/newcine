@@ -82,15 +82,21 @@ export function readingMinutes(texts: (string | null | undefined)[]): number {
 //            fora das prateleiras, falha): o porquê + abrir a obra;
 //   loading  ainda lendo (a pergunta do e-mail, com o "?,?").
 
-export interface JornalMe {
-  v?: number;
-  status: 'ok' | 'anon' | 'no_title';
+// a relação de quem lê com uma obra (get_jornal_me)
+export interface JornalRelation {
   media_type?: 'movie' | 'tv';
   tmdb_id?: number;
   rating?: number | null;
   listed?: boolean;
   reviewed?: boolean;
   prediction?: { status?: string; predictedRating?: unknown } | null;
+}
+
+export interface JornalMe extends JornalRelation {
+  v?: number;
+  status: 'ok' | 'anon' | 'no_title';
+  // na transmissão cruzada (04/12/2026), a relação com a segunda obra
+  cross?: JornalRelation | null;
 }
 
 export type TicketNoneReason = 'no_persona' | 'few_votes' | 'outside_series' | 'other';
@@ -113,4 +119,75 @@ export function ticketView(me: JornalMe | null | undefined): TicketView {
   }
   const reason = p?.status;
   return { kind: 'none', reason: reason === 'no_persona' || reason === 'few_votes' || reason === 'outside_series' ? reason : 'other' };
+}
+
+// O ingresso da segunda obra de uma transmissão cruzada (04/12/2026): a mesma
+// regra, com a relação que vem em "cross".
+export function crossTicketView(me: JornalMe | null | undefined): TicketView {
+  if (me === undefined) return { kind: 'loading' };
+  if (!me || me.status !== 'ok' || !me.cross) return { kind: 'none', reason: 'other' };
+  return ticketView({ ...me.cross, status: 'ok' });
+}
+
+// ------------------------------------------------- a transmissão cruzada
+//
+// 04/12/2026, pedido do Bruno: "uma transmissão cruzada, que permite conectar
+// duas obras em uma mesma transmissão". A primeira obra continua nas colunas
+// de sempre; a segunda fica em cross_work (migração 20261204150000). O e-mail
+// e a folha do jornal mostram as duas lado a lado, e o ingresso do site lê a
+// relação de quem lê com cada uma.
+
+export interface CrossWork {
+  media_type: 'movie' | 'tv';
+  tmdb_id: number;
+  title_name: string | null;
+  title_year: number | null;
+  poster_path: string | null;
+  backdrop_path: string | null;
+}
+
+// "Westworld × Ex Machina"
+export const crossTitle = (a: string | null | undefined, b: string | null | undefined) => [a, b].filter(Boolean).join(' × ');
+
+// ------------------------------------------------------------ as citações
+//
+// 04/12/2026, pedido do Bruno: "Adicionar referencia de transmissão anterior,
+// que quando citada de uma maneira específica a torna clicavel para acessar a
+// transmissão referida". A maneira: escrever "Transmissão #01" no texto (com
+// ou sem acento, maiúscula ou minúscula, com ou sem o zero). Vira link só para
+// uma edição anterior que já saiu (no e-mail, enviada ou agendada); senão fica
+// texto. A mesma regra está no banco (director.jornal_refs), que diz ao site
+// quais citações de uma edição viram link.
+
+const REF_RE = /\bTransmiss[ãa]o\s+#0*(\d{1,4})(?!\d)/gi;
+// uma nova a cada uso (a regex global guarda onde parou)
+export const refRegex = () => new RegExp(REF_RE.source, 'gi');
+
+// as edições que viram link: número → manchete
+export type RefMap = Record<number, string>;
+
+export const refToken = (n: number) => `Transmissão #${String(n).padStart(2, '0')}`;
+
+// os números citados (sem repetir, em ordem)
+export function refNumbers(texts: (string | null | undefined)[]): number[] {
+  const found = new Set<number>();
+  for (const text of texts) {
+    if (!text) continue;
+    for (const m of text.matchAll(refRegex())) found.add(Number(m[1]));
+  }
+  return [...found].filter((n) => n > 0).sort((a, b) => a - b);
+}
+
+// o texto em pedaços: o que é texto e o que é citação (com o número)
+export function splitRefs(text: string): (string | { ref: number; text: string })[] {
+  const out: (string | { ref: number; text: string })[] = [];
+  let last = 0;
+  for (const m of text.matchAll(refRegex())) {
+    const at = m.index ?? 0;
+    if (at > last) out.push(text.slice(last, at));
+    out.push({ ref: Number(m[1]), text: m[0] });
+    last = at + m[0].length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
 }

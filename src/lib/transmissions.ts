@@ -1,7 +1,7 @@
 import { supabase } from './supabase';
 import { tmdbFetch } from './tmdb';
 import type { TransmissionMedia, TransmissionOracle } from './transmissionEmail';
-import type { JornalSection } from './jornalShared';
+import type { CrossWork, JornalSection } from './jornalShared';
 import { getPersonPage } from './people';
 
 // Transmissões dos Oráculos (03/12/2026): a carta do CineOracle por e-mail,
@@ -31,6 +31,8 @@ export interface TransmissionRow {
   recipients: number | null;
   last_error: string | null;
   updated_at: string;
+  // a segunda obra da transmissão cruzada (migração 20261204150000)
+  cross_work?: CrossWork | null;
 }
 
 export interface Transmission extends TransmissionRow {
@@ -78,6 +80,8 @@ export interface TransmissionInput {
   gif_height: number | null;
   sections: JornalSection[];
   spoiler: boolean;
+  // null tira o cruzamento (04/12/2026)
+  cross_work: CrossWork | null;
 }
 
 export async function fetchTransmissions(): Promise<{ items: TransmissionRow[]; audience: number; nextNumber: number }> {

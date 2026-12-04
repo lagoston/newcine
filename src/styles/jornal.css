@@ -150,3 +150,138 @@
   top: -16px;
   right: 12px;
 }
+
+/* As citações (04/12/2026): "Transmissão #01" vira link sublinhado na cor do
+   oráculo que assina (a mesma da capitular). */
+.jn-ref {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--jn-cap, #1b1433);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+a.jn-ref:hover {
+  background: rgba(27, 20, 51, 0.08);
+}
+a.jn-ref:focus-visible {
+  outline: 2px solid #1b1433;
+  outline-offset: 2px;
+}
+
+/* A transmissão cruzada (04/12/2026): as cenas das duas obras cortadas na
+   diagonal, cada metade um botão (o recorte também recorta o toque), com a
+   costura creme e o × num quadrado de papel no meio. */
+.jn-cross {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #2b1a4a;
+}
+.jn-cross-a,
+.jn-cross-b {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 57%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  display: block;
+  background: #2b1a4a;
+  cursor: pointer;
+}
+.jn-cross-a {
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 75.44% 100%, 0 100%);
+}
+.jn-cross-b {
+  right: 0;
+  clip-path: polygon(24.56% 0, 100% 0, 100% 100%, 0 100%);
+}
+.jn-cross-a:disabled,
+.jn-cross-b:disabled {
+  cursor: default;
+}
+.jn-cross-a img,
+.jn-cross-b img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.jn-cross-a:focus-visible img,
+.jn-cross-b:focus-visible img {
+  filter: brightness(1.15);
+  outline: 3px solid #f5c451;
+  outline-offset: -8px;
+}
+.jn-cross-seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.jn-cross-seam line {
+  stroke: #f3ead3;
+  stroke-width: 4px;
+  vector-effect: non-scaling-stroke;
+}
+.jn-cross-x {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-family: 'Pixelify Sans', 'Trebuchet MS', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  color: #1b1433;
+  background: #f3ead3;
+  box-shadow: 3px 3px 0 #07040f;
+  clip-path: polygon(0 4px, 4px 4px, 4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px));
+}
+
+/* os dois ingressos da cruzada: um embaixo do outro, com um tracejado e o ×;
+   na folha larga, lado a lado, com o tracejado de pé */
+.jn-tickets {
+  display: grid;
+  gap: 16px;
+}
+.jn-tickets-x {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Pixelify Sans', 'Trebuchet MS', Arial, sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  line-height: 1;
+  color: #f5c451;
+}
+.jn-tickets-x::before,
+.jn-tickets-x::after {
+  content: '';
+  flex: 1;
+  border-top: 2px dashed rgba(140, 130, 168, 0.7);
+}
+@container (min-width: 640px) {
+  .jn-tickets {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 18px;
+  }
+  .jn-tickets-x {
+    flex-direction: column;
+  }
+  .jn-tickets-x::before,
+  .jn-tickets-x::after {
+    border-top: 0;
+    border-left: 2px dashed rgba(140, 130, 168, 0.7);
+    width: 0;
+  }
+}

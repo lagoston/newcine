@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, CalendarClock, Check, Film, Loader2, Monitor, Plus, Radio, RotateCw, Search, Send, Smartphone, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CalendarClock, Check, Film, Link2, Link2Off, Loader2, Monitor, Plus, Radio, RotateCw, Search, Send, Smartphone, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import DirectorMfaCard from './DirectorMfaCard';
 import JornalSectionsEditor from './JornalSectionsEditor';
 import JornalEdition from '../jornal/JornalEdition';
-import { sectionFilled, type JornalSection, type TicketView } from '../../lib/jornalShared';
+import { refNumbers, refToken, sectionFilled, type CrossWork, type JornalSection, type RefMap, type TicketView } from '../../lib/jornalShared';
 import { BRASS, PANEL } from '../../lib/directorUi';
 import { useDirector } from '../../contexts/DirectorContext';
 import { NIGHT, PAPER, MIST, VELVET, FOCUS_RING } from '../../lib/oracleTheme';
@@ -20,6 +20,7 @@ import {
   renderTransmission,
   subjectOf,
   suggestOracle,
+  type CrossContent,
   type TransmissionContent,
   type TransmissionOracle,
 } from '../../lib/transmissionEmail';
@@ -80,7 +81,13 @@ const COPY = {
     noWork: 'sem obra',
     back: 'Voltar às transmissões',
     work: 'A obra',
+    works: 'As obras (transmissão cruzada)',
     workPh: 'Buscar filme ou série…',
+    crossAdd: 'Cruzar com outra obra',
+    crossHint: 'Uma resenha que liga duas obras: o e-mail e o jornal mostram as duas lado a lado, e no site cada leitor vê a previsão de cada uma.',
+    crossPh: 'Buscar a segunda obra…',
+    crossRemove: 'Tirar',
+    crossCancel: 'Cancelar',
     change: 'Trocar',
     movie: 'Filme',
     tv: 'Série',
@@ -91,7 +98,13 @@ const COPY = {
     preview: 'Prévia',
     previewHint: 'A linha que aparece ao lado do assunto na caixa de entrada.',
     body: 'Texto',
-    bodyHint: 'Uma linha em branco separa os parágrafos. *itálico* e **negrito**.',
+    bodyHint: 'Uma linha em branco separa os parágrafos. *itálico* e **negrito**. Para citar uma edição anterior, escreva Transmissão #01: vira link.',
+    cite: 'Citar uma transmissão',
+    citeNone: 'Ainda não há transmissão anterior enviada ou agendada para citar.',
+    refOk: (n: number, h: string) => `${refToken(n)} vira link: ${h}`,
+    refLater: (n: number) => `${refToken(n)} fica sem link: só dá para citar uma edição anterior a esta.`,
+    refDraft: (n: number) => `${refToken(n)} fica sem link: ainda não saiu nem está agendada.`,
+    refMissing: (n: number) => `${refToken(n)} fica sem link: essa edição não existe.`,
     oracle: 'Quem transmite',
     spoiler: 'Carimbo de spoiler',
     spoilerHint: 'Ligue se o texto conta o que acontece na obra. O carimbo sai no e-mail e no jornal do site.',
@@ -147,6 +160,7 @@ const COPY = {
     stillScheduled: 'Ainda agendada.',
     failed: (m: string) => `O Resend recusou: ${m}`,
     errors: {
+      bad_cross: 'A segunda obra não foi aceita (precisa ser outra obra).',
       incomplete: 'Falta a obra, a manchete ou o texto.',
       no_unsubscribe: 'O e-mail ficou sem o link de sair da lista. Salve de novo.',
       locked: 'Esta transmissão já saiu ou está agendada.',
@@ -177,7 +191,13 @@ const COPY = {
     noWork: 'no title',
     back: 'Back to transmissions',
     work: 'The title',
+    works: 'The titles (crossover)',
     workPh: 'Search a film or series…',
+    crossAdd: 'Cross with another title',
+    crossHint: 'A review that links two titles: the email and the paper show both side by side, and on the site each reader sees the prediction for each one.',
+    crossPh: 'Search the second title…',
+    crossRemove: 'Remove',
+    crossCancel: 'Cancel',
     change: 'Change',
     movie: 'Film',
     tv: 'Series',
@@ -188,7 +208,13 @@ const COPY = {
     preview: 'Preview',
     previewHint: 'The line shown next to the subject in the inbox.',
     body: 'Text',
-    bodyHint: 'A blank line separates paragraphs. *italic* and **bold**.',
+    bodyHint: 'A blank line separates paragraphs. *italic* and **bold**. To cite a past issue, write Transmissão #01: it becomes a link.',
+    cite: 'Cite a transmission',
+    citeNone: 'No past transmission sent or scheduled to cite yet.',
+    refOk: (n: number, h: string) => `${refToken(n)} becomes a link: ${h}`,
+    refLater: (n: number) => `${refToken(n)} stays plain: you can only cite an issue before this one.`,
+    refDraft: (n: number) => `${refToken(n)} stays plain: it hasn't gone out and isn't scheduled.`,
+    refMissing: (n: number) => `${refToken(n)} stays plain: that issue doesn't exist.`,
     oracle: 'Signed by',
     spoiler: 'Spoiler stamp',
     spoilerHint: 'Turn on if the text tells what happens in the title. The stamp shows in the email and in the paper on the site.',
@@ -244,6 +270,7 @@ const COPY = {
     stillScheduled: 'Still scheduled.',
     failed: (m: string) => `Resend refused: ${m}`,
     errors: {
+      bad_cross: "The second title wasn't accepted (it must be a different title).",
       incomplete: 'The title, the headline or the text is missing.',
       no_unsubscribe: 'The e-mail lost its unsubscribe link. Save again.',
       locked: 'This transmission already went out or is scheduled.',
@@ -275,6 +302,8 @@ interface Form {
   preview: string;
   body: string;
   work: WorkHit | null;
+  // a segunda obra da transmissão cruzada (04/12/2026)
+  cross: WorkHit | null;
   oracle: TransmissionOracle;
   oracleTouched: boolean;
   // o carimbo de spoiler (03/12/2026)
@@ -296,6 +325,7 @@ const emptyForm = (number: number): Form => ({
   preview: '',
   body: '',
   work: null,
+  cross: null,
   oracle: 'bogart',
   oracleTouched: false,
   spoiler: false,
@@ -320,6 +350,10 @@ function formFrom(t: Transmission): Form {
           overview: '',
         }
       : null;
+  const x = t.cross_work;
+  const cross: WorkHit | null = x
+    ? { id: x.tmdb_id, media: x.media_type, title: x.title_name ?? '', year: x.title_year, poster: x.poster_path, backdrop: x.backdrop_path, overview: '' }
+    : null;
   return {
     id: t.id,
     number: t.number,
@@ -327,6 +361,7 @@ function formFrom(t: Transmission): Form {
     preview: t.preview,
     body: t.body,
     work,
+    cross,
     oracle: t.oracle,
     oracleTouched: true,
     spoiler: !!t.spoiler,
@@ -352,7 +387,23 @@ const TICKET_SAMPLES: Record<'predict' | 'review' | 'done' | 'none', TicketView>
 };
 type TicketSample = keyof typeof TICKET_SAMPLES;
 
-const contentOf = (f: Form): TransmissionContent => ({
+// a segunda obra para o banco e para o e-mail
+const crossWorkOf = (w: WorkHit | null): CrossWork | null =>
+  w ? { media_type: w.media, tmdb_id: w.id, title_name: w.title || null, title_year: w.year, poster_path: w.poster, backdrop_path: w.backdrop } : null;
+const crossContentOf = (w: WorkHit | null): CrossContent | null =>
+  w ? { mediaType: w.media, tmdbId: w.id, titleName: w.title || null, titleYear: w.year, posterPath: w.poster, backdropPath: w.backdrop } : null;
+
+// As edições que esta pode citar com link (04/12/2026): as anteriores já
+// enviadas ou agendadas (agendada sai antes desta, que tem número maior).
+function refMapOf(items: TransmissionRow[] | null, number: number): RefMap {
+  const map: RefMap = {};
+  for (const it of items ?? []) {
+    if (it.number > 0 && it.number < number && (it.status === 'sent' || it.status === 'scheduled')) map[it.number] = it.headline;
+  }
+  return map;
+}
+
+const contentOf = (f: Form, refs: RefMap): TransmissionContent => ({
   number: f.number,
   headline: f.headline,
   preview: f.preview,
@@ -371,6 +422,8 @@ const contentOf = (f: Form): TransmissionContent => ({
   gifWidth: f.gifWidth,
   gifHeight: f.gifHeight,
   sections: f.sections,
+  cross: crossContentOf(f.cross),
+  refs,
 });
 
 // o peso do GIF: KB abaixo de 1 MB
@@ -439,6 +492,85 @@ function errorText(result: TransmissionCall | null, c: (typeof COPY)['pt']): str
   return c.errors[code] ?? c.errors.generic;
 }
 
+// A busca da segunda obra da transmissão cruzada (04/12/2026): a mesma busca
+// da primeira (filmes e séries do TMDB), sem a obra que já está escolhida.
+function CrossSearch({ c, exclude, onPick, onCancel }: { c: (typeof COPY)[Lang]; exclude: string | null; onPick: (w: WorkHit) => void; onCancel: () => void }) {
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<WorkHit[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) {
+      setHits(null);
+      return;
+    }
+    setBusy(true);
+    const timer = window.setTimeout(async () => {
+      try {
+        setHits((await searchWorks(term)).filter((h) => `${h.media}:${h.id}` !== exclude));
+      } catch (error) {
+        console.error('Transmissões (busca da segunda obra):', error);
+        setHits([]);
+      } finally {
+        setBusy(false);
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [q, exclude]);
+  const fieldStyle = { background: VELVET, color: PAPER, border: '1px solid rgba(243,234,211,0.12)' };
+  return (
+    <div className="mt-2" data-cross-picker>
+      <div className="flex items-center gap-2">
+        <div className="relative flex-1 min-w-0">
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: MIST }} aria-hidden />
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={c.crossPh}
+            aria-label={c.crossPh}
+            autoFocus
+            className="w-full rounded-xl px-3 py-2.5 pl-9 text-sm outline-none"
+            style={fieldStyle}
+            data-cross-search
+          />
+          {busy && <Loader2 className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 animate-spin" style={{ color: MIST }} aria-hidden />}
+        </div>
+        <button type="button" onClick={onCancel} className={`inline-flex items-center h-10 min-h-0 px-3.5 rounded-full text-xs font-semibold ${FOCUS_RING}`} style={{ background: NIGHT, color: PAPER }}>
+          {c.crossCancel}
+        </button>
+      </div>
+      {hits && (
+        <ul className="mt-2 grid gap-1 max-h-80 overflow-y-auto" data-cross-hits>
+          {hits.length === 0 ? (
+            <li className="text-xs px-1 py-2" style={{ color: MIST }}>
+              {c.noResults}
+            </li>
+          ) : (
+            hits.map((h) => (
+              <li key={`${h.media}:${h.id}`}>
+                <button type="button" onClick={() => onPick(h)} className={`w-full text-left flex items-center gap-2.5 rounded-lg p-2 ${FOCUS_RING}`} style={{ background: VELVET }} data-cross-hit={`${h.media}:${h.id}`}>
+                  <span className="w-8 h-12 shrink-0 rounded overflow-hidden" style={{ background: NIGHT }} aria-hidden>
+                    {h.poster && <img src={`${TMDB}/w92${h.poster}`} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm" style={{ color: PAPER }}>
+                      {h.title}
+                    </span>
+                    <span className="block text-xs" style={{ color: MIST }}>
+                      {h.media === 'tv' ? c.tv : c.movie}
+                      {h.year ? ` · ${h.year}` : ''}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function StatusChip({ status, label }: { status: string; label: string }) {
   const tone = status === 'sent' ? '#86E3CC' : status === 'scheduled' ? BRASS : status === 'failed' ? '#FF8A8E' : MIST;
   return (
@@ -475,9 +607,18 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
   const [gifLink, setGifLink] = useState('');
   const [gifState, setGifState] = useState<'idle' | 'checking' | 'bad' | 'fail'>('idle');
   const [gifWeight, setGifWeight] = useState<number | null>(null);
+  // a cruzada: buscando a segunda obra; a citação: a lista aberta
+  const [crossPicking, setCrossPicking] = useState(false);
+  const [citing, setCiting] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const formRef = useRef<Form | null>(null);
   formRef.current = form;
+  // as edições que esta pode citar com link
+  const formNumber = form?.number ?? 0;
+  const refMap = useMemo(() => refMapOf(items, formNumber), [items, formNumber]);
+  const refMapRef = useRef<RefMap>(refMap);
+  refMapRef.current = refMap;
 
   const load = useCallback(async () => {
     try {
@@ -497,14 +638,14 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
   }, [load]);
 
   const locked = !!open && (open.status === 'scheduled' || open.status === 'sent');
-  const content = useMemo(() => (form ? contentOf(form) : null), [form]);
+  const content = useMemo(() => (form ? contentOf(form, refMap) : null), [form, refMap]);
   const previewHtml = useMemo(() => (content ? renderTransmission(content, { unsubscribeUrl: '#sair' }).html : ''), [content]);
 
   // salva o rascunho (com o e-mail montado: o banco guarda o que vai sair)
   const save = useCallback(async (): Promise<Transmission | null> => {
     const f = formRef.current;
     if (!f) return null;
-    const final = renderTransmission(contentOf(f));
+    const final = renderTransmission(contentOf(f, refMapRef.current));
     setSaveState('saving');
     try {
       const saved = await saveTransmission({
@@ -533,6 +674,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
         gif_width: f.gifWidth,
         gif_height: f.gifHeight,
         sections: f.sections.filter(sectionFilled),
+        cross_work: crossWorkOf(f.cross),
       });
       setOpen(saved);
       setForm((prev) => (prev ? { ...prev, id: saved.id, number: saved.number } : prev));
@@ -610,6 +752,31 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     setQuery('');
   };
 
+  // a segunda obra (04/12/2026)
+  const pickCross = (work: WorkHit) => {
+    edit({ cross: work });
+    setCrossPicking(false);
+  };
+
+  // citar: põe "Transmissão #NN" onde o cursor está no texto
+  const cite = (n: number) => {
+    const f = formRef.current;
+    if (!f) return;
+    const el = bodyRef.current;
+    const token = refToken(n);
+    const start = el ? el.selectionStart : f.body.length;
+    const end = el ? el.selectionEnd : start;
+    const before = f.body.slice(0, start);
+    const pad = before && !/\s$/.test(before) ? ' ' : '';
+    const caret = (before + pad + token).length;
+    edit({ body: (before + pad + token + f.body.slice(end)).slice(0, 20000) });
+    setCiting(false);
+    window.requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+    });
+  };
+
   // a busca da obra, 350 ms depois de parar de digitar
   useEffect(() => {
     const q = query.trim();
@@ -643,6 +810,8 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
       setGifLink('');
       setGifState('idle');
       setGifWeight(null);
+      setCrossPicking(false);
+      setCiting(false);
       setWhen(nextFreeThursday(items));
       window.scrollTo({ top: 0 });
     } catch (error) {
@@ -661,6 +830,8 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     setGifLink('');
     setGifState('idle');
     setGifWeight(null);
+    setCrossPicking(false);
+    setCiting(false);
     setWhen(nextFreeThursday(items));
   };
 
@@ -875,6 +1046,17 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
   });
   const ready = !!form.work && !!form.headline.trim() && !!form.body.trim();
   const gifParas = paragraphs(form.body).length;
+  // as citações (04/12/2026): o que dá para citar e o que o texto cita
+  const citeable = Object.entries(refMap)
+    .map(([n, h]) => [Number(n), h] as [number, string])
+    .sort((a, b) => b[0] - a[0]);
+  const refChecks = refNumbers([form.body, ...form.sections.flatMap((x) => [x.title, x.body])]).map((n) => {
+    const h = refMap[n];
+    if (h !== undefined) return { n, ok: true, text: c.refOk(n, h) };
+    if (n >= form.number) return { n, ok: false, text: c.refLater(n) };
+    if ((items ?? []).some((it) => it.number === n)) return { n, ok: false, text: c.refDraft(n) };
+    return { n, ok: false, text: c.refMissing(n) };
+  });
   // a folha do jornal com o que está no formulário (a prévia "No site"); a data
   // é a do envio, a do agendamento ou, no rascunho, a marcada no campo de agendar
   const siteEdition = {
@@ -898,6 +1080,8 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     gif_width: form.gifWidth,
     gif_height: form.gifHeight,
     sections: form.sections,
+    cross_work: crossWorkOf(form.cross),
+    refs: Object.entries(refMap).map(([n, h]) => ({ number: Number(n), headline: h })),
     published_at: open?.status === 'sent' ? open.sent_at : open?.status === 'scheduled' ? open.scheduled_for : brasiliaIso(when) || null,
   };
 
@@ -918,10 +1102,10 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
       <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,430px)] items-start">
         {/* ---------- o formulário ---------- */}
         <fieldset disabled={locked} className="rounded-2xl p-4 sm:p-5 grid gap-4 min-w-0 lg:col-start-1" style={PANEL}>
-          {/* a obra */}
+          {/* a obra (e, na transmissão cruzada, a segunda) */}
           <div>
             <span className={label} style={{ color: PAPER }}>
-              {c.work}
+              {form.cross ? c.works : c.work}
             </span>
             {form.work ? (
               <div className="flex items-center gap-3 rounded-xl p-2.5" style={{ background: VELVET }} data-work={`${form.work.media}:${form.work.id}`}>
@@ -984,6 +1168,62 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
                 )}
               </div>
             )}
+            {/* a transmissão cruzada (04/12/2026): a segunda obra */}
+            {form.work &&
+              (form.cross ? (
+                <>
+                  <p className="py-1 text-center text-lg font-bold leading-none" style={{ color: BRASS }} aria-hidden>
+                    ×
+                  </p>
+                  <div className="flex items-center gap-3 rounded-xl p-2.5" style={{ background: VELVET }} data-cross-work={`${form.cross.media}:${form.cross.id}`}>
+                    <span className="w-10 h-14 shrink-0 rounded overflow-hidden" style={{ background: NIGHT }} aria-hidden>
+                      {form.cross.poster && <img src={`${TMDB}/w92${form.cross.poster}`} alt="" className="w-full h-full object-cover" />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold" style={{ color: PAPER }}>
+                        {form.cross.title}
+                      </span>
+                      <span className="block text-xs" style={{ color: MIST }}>
+                        {form.cross.media === 'tv' ? c.tv : c.movie}
+                        {form.cross.year ? ` · ${form.cross.year}` : ''}
+                      </span>
+                    </span>
+                    {!locked && (
+                      <span className="flex flex-wrap justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            edit({ cross: null });
+                            setCrossPicking(true);
+                          }}
+                          className={button}
+                          style={{ background: NIGHT, color: PAPER }}
+                          data-cross-change
+                        >
+                          {c.change}
+                        </button>
+                        <button type="button" onClick={() => edit({ cross: null })} className={button} style={{ background: NIGHT, color: PAPER }} data-cross-remove>
+                          {c.crossRemove}
+                        </button>
+                      </span>
+                    )}
+                  </div>
+                </>
+              ) : crossPicking ? (
+                <CrossSearch c={c} exclude={`${form.work.media}:${form.work.id}`} onPick={pickCross} onCancel={() => setCrossPicking(false)} />
+              ) : (
+                !locked && (
+                  <div className="mt-2">
+                    <button type="button" onClick={() => setCrossPicking(true)} className={button} style={{ background: NIGHT, color: PAPER }} data-cross-add>
+                      <Plus className="w-3.5 h-3.5" aria-hidden />
+                      {c.crossAdd}
+                    </button>
+                    <p className="mt-1.5 text-xs" style={{ color: MIST }}>
+                      {c.crossHint}
+                    </p>
+                  </div>
+                )
+              ))}
           </div>
 
           {/* a manchete e o assunto */}
@@ -1021,6 +1261,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
             </label>
             <textarea
               id="tr-body"
+              ref={bodyRef}
               value={form.body}
               onChange={(e) => edit({ body: e.target.value.slice(0, 20000) })}
               rows={16}
@@ -1035,6 +1276,43 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
             <p className="mt-1.5 text-xs" style={{ color: MIST }}>
               {c.bodyHint}
             </p>
+            {/* citar uma transmissão anterior (04/12/2026) */}
+            {!locked && (
+              <button type="button" onClick={() => setCiting((v) => !v)} aria-expanded={citing} className={`${button} mt-2`} style={{ background: NIGHT, color: PAPER }} data-cite-open>
+                <Link2 className="w-3.5 h-3.5" aria-hidden />
+                {c.cite}
+              </button>
+            )}
+            {citing && (
+              <ul className="mt-2 grid gap-1 max-h-56 overflow-y-auto" data-cite-list>
+                {citeable.length === 0 ? (
+                  <li className="text-xs px-1 py-2" style={{ color: MIST }}>
+                    {c.citeNone}
+                  </li>
+                ) : (
+                  citeable.map(([n, h]) => (
+                    <li key={n}>
+                      <button type="button" onClick={() => cite(n)} className={`w-full text-left rounded-lg px-2.5 py-2 text-sm ${FOCUS_RING}`} style={{ background: VELVET, color: PAPER }} data-cite={n}>
+                        <span className="font-semibold tabular-nums" style={{ color: BRASS }}>
+                          #{pad2(n)}
+                        </span>{' '}
+                        {h}
+                      </button>
+                    </li>
+                  ))
+                )}
+              </ul>
+            )}
+            {refChecks.length > 0 && (
+              <ul className="mt-2 grid gap-1 text-xs" data-ref-checks>
+                {refChecks.map((r) => (
+                  <li key={r.n} className="flex items-start gap-1.5" style={{ color: r.ok ? '#86E3CC' : '#FFB4A9' }} data-ref-check={r.n} data-ref-ok={r.ok ? 'yes' : 'no'}>
+                    {r.ok ? <Link2 className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden /> : <Link2Off className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden />}
+                    <span>{r.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {/* o GIF (03/12/2026): um só, entre os parágrafos */}
@@ -1272,7 +1550,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
           {previewMode === 'site' ? (
             <div className="overflow-auto rounded-xl" style={{ background: '#120D22', height: '72vh', minHeight: 520 }} data-preview-site>
               <div className="mx-auto p-3" style={{ width: width === 'phone' ? 390 : 760, maxWidth: width === 'phone' ? '100%' : undefined }}>
-                <JornalEdition edition={siteEdition} lang={lang} preview ticket={TICKET_SAMPLES[ticketSample]} />
+                <JornalEdition edition={siteEdition} lang={lang} preview ticket={TICKET_SAMPLES[ticketSample]} crossTicket={TICKET_SAMPLES[ticketSample]} />
               </div>
             </div>
           ) : (
