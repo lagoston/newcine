@@ -33,7 +33,14 @@ export interface TransmissionRow {
   updated_at: string;
   // a segunda obra da transmissão cruzada (migração 20261204150000)
   cross_work?: CrossWork | null;
+  // a agenda do CineOracle (migração 20261204210000): agendada no Resend (o
+  // jeito antigo, travada) e já saindo (travada)
+  in_resend?: boolean;
+  dispatching?: boolean;
 }
+
+// O filtro de cor da cena da obra (04/12/2026)
+export type HeroTint = 'rosa' | 'roxo' | 'dourado';
 
 export interface Transmission extends TransmissionRow {
   preview: string;
@@ -54,6 +61,10 @@ export interface Transmission extends TransmissionRow {
   sections?: JornalSection[] | null;
   // o carimbo de spoiler (migração 20261203190000)
   spoiler?: boolean;
+  // o tamanho do GIF (30 a 100% da largura) e o filtro da cena (migração 20261204210000)
+  gif_scale?: number | null;
+  hero_tint?: HeroTint | null;
+  dispatch_started_at?: string | null;
 }
 
 export interface TransmissionInput {
@@ -82,6 +93,8 @@ export interface TransmissionInput {
   spoiler: boolean;
   // null tira o cruzamento (04/12/2026)
   cross_work: CrossWork | null;
+  gif_scale: number | null;
+  hero_tint: HeroTint | null;
 }
 
 export async function fetchTransmissions(): Promise<{ items: TransmissionRow[]; audience: number; nextNumber: number }> {
@@ -126,7 +139,22 @@ async function call(body: Record<string, unknown>): Promise<TransmissionCall> {
 export const testTransmission = (id: string, to?: string) => call({ action: 'transmission_test', id, to: to || undefined });
 // at: quando sair (ISO 8601); sem at, sai agora
 export const sendTransmission = (id: string, at?: string | null) => call({ action: 'transmission_send', id, at: at || undefined });
+// o agendamento que o Resend guardava (o jeito antigo, até 04/12/2026)
 export const cancelTransmission = (id: string) => call({ action: 'transmission_cancel', id });
+
+// A agenda do CineOracle (04/12/2026, migração 20261204210000): agendar só anota
+// a hora no banco (pede o código recente do app); no dia, o banco manda sozinho.
+// Dá para mudar a data e voltar a rascunho até sair.
+export async function scheduleTransmission(id: string, at: string): Promise<TransmissionCall> {
+  const { data, error } = await supabase.rpc('director_transmission_schedule', { p_id: id, p_at: at });
+  if (error) throw error;
+  return (data ?? { ok: false, error: 'failed' }) as TransmissionCall;
+}
+export async function unscheduleTransmission(id: string): Promise<TransmissionCall> {
+  const { data, error } = await supabase.rpc('director_transmission_unschedule', { p_id: id });
+  if (error) throw error;
+  return (data ?? { ok: false, error: 'failed' }) as TransmissionCall;
+}
 export const transmissionStatus = (id: string) => call({ action: 'transmission_status', id });
 
 // A obra: busca no TMDB (pelo tmdb-proxy), em português, com o pôster e a cena.

@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ORACLE_BY_ID, PIXEL } from '../../lib/oracleTheme';
 import { overlays } from '../../overlays';
-import { ORACLES as EMAIL_ORACLES, gifSlot, pad2, paragraphs } from '../../lib/transmissionEmail';
+import { ORACLES as EMAIL_ORACLES, clampScale, gifSlot, pad2, paragraphs } from '../../lib/transmissionEmail';
 import {
   JORNAL_NAME,
   SECTION_META,
@@ -207,9 +207,11 @@ function longDate(iso: string | null, lang: 'pt' | 'en'): string {
   }
 }
 
-function Figure({ src, alt, caption, w, h }: { src: string; alt: string; caption?: string | null; w?: number | null; h?: number | null }) {
+// scale (04/12/2026): o GIF em 30 a 100% da coluna, centralizado
+function Figure({ src, alt, caption, w, h, scale }: { src: string; alt: string; caption?: string | null; w?: number | null; h?: number | null; scale?: number | null }) {
+  const pct = clampScale(scale);
   return (
-    <figure className="my-7">
+    <figure className="my-7 mx-auto" style={pct < 100 ? { width: `${pct}%` } : undefined} data-jornal-gif-scale={pct}>
       <div className="jn-frame">
         <img src={src} alt={alt} width={w ?? undefined} height={h ?? undefined} loading="lazy" referrerPolicy="no-referrer" />
       </div>
@@ -445,6 +447,8 @@ export default function JornalEdition({
   const aSrc = e.backdrop_path ? `${TMDB}/w1280${e.backdrop_path}` : e.poster_path ? `${TMDB}/w780${e.poster_path}` : null;
   const bSrc = x?.backdrop_path ? `${TMDB}/w1280${x.backdrop_path}` : x?.poster_path ? `${TMDB}/w780${x.poster_path}` : null;
   const crossHero = !!x && !!(aSrc || bSrc);
+  // o filtro de cor da cena (04/12/2026): rosa, roxo ou dourado
+  const tintClass = e.hero_tint ? ` jn-tint jn-tint-${e.hero_tint}` : '';
 
   return (
     <div className="jn-sheet-wrap">
@@ -482,7 +486,7 @@ export default function JornalEdition({
             // as duas cenas cortadas na diagonal; cada metade abre a sua obra
             <div className="relative">
               <div className="jn-frame">
-                <div className="jn-cross">
+                <div className={`jn-cross${tintClass}`} data-jornal-tint={e.hero_tint ?? undefined}>
                   <button type="button" onClick={() => openWork('main')} disabled={preview} tabIndex={preview ? -1 : 0} className="jn-cross-a" aria-label={e.title_name ?? ''}>
                     {aSrc && <img src={aSrc} alt="" loading="lazy" />}
                   </button>
@@ -504,7 +508,9 @@ export default function JornalEdition({
               <div className="relative">
                 <button type="button" onClick={() => openWork('main')} disabled={preview} className="block w-full min-h-0 p-0 text-left" aria-label={e.title_name ?? ''} tabIndex={preview ? -1 : 0}>
                   <span className="jn-frame block">
-                    <img src={`${TMDB}/w1280${e.backdrop_path}`} alt="" loading="lazy" className="block w-full h-auto aspect-video object-cover" />
+                    <span className={`block relative${tintClass}`} data-jornal-tint={e.hero_tint ?? undefined}>
+                      <img src={`${TMDB}/w1280${e.backdrop_path}`} alt="" loading="lazy" className="block w-full h-auto aspect-video object-cover" />
+                    </span>
                   </span>
                 </button>
                 {spoiler && <SpoilerStamp text={c.stamp} floating />}
@@ -576,7 +582,7 @@ export default function JornalEdition({
               <Fragment key={i}>
                 <p className={i === 0 ? 'jn-dropcap' : undefined}>{inline(p, refs, preview)}</p>
                 {slot === i + 1 && e.gif_url && (
-                  <Figure src={e.gif_url} alt={e.gif_caption || (e.title_name ? `Uma cena de ${e.title_name}` : '')} caption={e.gif_caption} w={e.gif_width} h={e.gif_height} />
+                  <Figure src={e.gif_url} alt={e.gif_caption || (e.title_name ? `Uma cena de ${e.title_name}` : '')} caption={e.gif_caption} w={e.gif_width} h={e.gif_height} scale={e.gif_scale} />
                 )}
               </Fragment>
             ))}

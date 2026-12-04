@@ -20,6 +20,8 @@ import {
   renderTransmission,
   subjectOf,
   suggestOracle,
+  HERO_TINTS,
+  clampScale,
   type CrossContent,
   type TransmissionContent,
   type TransmissionOracle,
@@ -33,10 +35,13 @@ import {
   gifFromLink,
   measureGif,
   saveTransmission,
+  scheduleTransmission,
   searchWorks,
   sendTransmission,
   testTransmission,
   transmissionStatus,
+  unscheduleTransmission,
+  type HeroTint,
   type Transmission,
   type TransmissionCall,
   type TransmissionRow,
@@ -67,7 +72,7 @@ type Hour = { date: string; time: string };
 const COPY = {
   pt: {
     lead: (n: number) =>
-      `O jornal dos oráculos: uma edição por quinta-feira, por e-mail e no site (o ícone do jornal na Home), para todas as contas com e-mail confirmado (hoje, ${n}). Sai pelo envio de listas do Resend, com o link de sair da lista.`,
+      `O jornal dos oráculos: uma edição por terça-feira, por e-mail e no site (o ícone do jornal na Home), para todas as contas com e-mail confirmado (hoje, ${n}). Sai pelo envio de listas do Resend, com o link de sair da lista.`,
     newOne: 'Nova transmissão',
     empty: 'Nenhuma transmissão ainda. A primeira vira a #01.',
     loadFail: 'Não consegui abrir as Transmissões.',
@@ -126,13 +131,18 @@ const COPY = {
     gifRemove: 'Tirar o GIF',
     gifSize: (w: number, h: number, weight: string | null) => `${w} × ${h}${weight ? ` · ${weight}` : ''}`,
     gifHeavy: 'Pesado: demora a abrir no celular. Se der, escolha uma versão menor do mesmo GIF.',
+    gifScale: (n: number) => `Tamanho: ${n}% da largura do texto`,
+    gifScaleSteps: { 50: 'Pequeno', 75: 'Médio', 100: 'Inteiro' } as Record<number, string>,
+    tint: 'Filtro da cena',
+    tintHint: 'Uma cor leve por cima da cena da obra, para diferenciar edições do mesmo título.',
+    tints: { none: 'Sem filtro', rosa: 'Rosa', roxo: 'Roxo', dourado: 'Dourado' } as Record<string, string>,
     phone: 'Celular',
     desktop: 'Computador',
     previewTitle: 'Prévia',
     previewEmail: 'E-mail',
     previewSite: 'No site',
     onSite: 'Ver no site',
-    scheduleThursday: 'O jornal sai às quintas: a próxima quinta livre já vem marcada.',
+    scheduleThursday: 'O jornal sai às terças, às 6h30: a próxima terça livre já vem marcada.',
     saved: 'Salvo',
     saving: 'Salvando…',
     saveFail: 'Não salvou. Tente de novo.',
@@ -148,7 +158,13 @@ const COPY = {
     sendArmed: (n: number) => `Confirmar: enviar agora para ${n}`,
     schedule: 'Agendar',
     scheduleArmed: (when: string) => `Confirmar: sair em ${when}`,
-    scheduleHint: 'Horário de Brasília.',
+    scheduleHint: 'Horário de Brasília. Fica guardada aqui e sai sozinha na hora; dá para editar até lá.',
+    ownScheduled: (when: string, n: number) => `Sai sozinha em ${when} para ${n} pessoas. Até lá dá para editar: o que estiver salvo é o que sai.`,
+    resendScheduled: (when: string) => `Agendada no Resend para ${when} (o jeito antigo). Em instantes ela vem para a agenda do CineOracle e fica editável.`,
+    dispatching: 'Saindo agora. Daqui a pouco ela aparece como enviada.',
+    moveDate: 'Mudar a data',
+    moveArmed: (when: string) => `Confirmar: sair em ${when}`,
+    moved: (when: string) => `Agora sai em ${when}.`,
     sent: (n: number) => `Enviada para ${n} pessoas.`,
     scheduled: (when: string) => `Agendada para ${when}.`,
     needCode: 'Mandar para todos pede o código do app digitado há menos de 15 minutos.',
@@ -156,6 +172,7 @@ const COPY = {
     scheduledAt: (when: string, n: number | null) => `Sai em ${when}${n ? ` para ${n} pessoas` : ''}.`,
     cancel: 'Cancelar o agendamento',
     canceled: 'Agendamento cancelado. Voltou a ser rascunho.',
+    newDate: 'Nova data',
     check: 'Conferir se já saiu',
     stillScheduled: 'Ainda agendada.',
     failed: (m: string) => `O Resend recusou: ${m}`,
@@ -177,7 +194,7 @@ const COPY = {
   },
   en: {
     lead: (n: number) =>
-      `The oracles' paper: one issue every Thursday, by e-mail and on the site (the paper icon on Home), to every account with a confirmed e-mail (today, ${n}). Goes out through Resend's list sending, with the unsubscribe link.`,
+      `The oracles' paper: one issue every Tuesday, by e-mail and on the site (the paper icon on Home), to every account with a confirmed e-mail (today, ${n}). Goes out through Resend's list sending, with the unsubscribe link.`,
     newOne: 'New transmission',
     empty: 'No transmissions yet. The first one becomes #01.',
     loadFail: "Couldn't open Transmissions.",
@@ -236,13 +253,18 @@ const COPY = {
     gifRemove: 'Remove the GIF',
     gifSize: (w: number, h: number, weight: string | null) => `${w} × ${h}${weight ? ` · ${weight}` : ''}`,
     gifHeavy: 'Heavy: slow to open on phones. If you can, pick a smaller version of the same GIF.',
+    gifScale: (n: number) => `Size: ${n}% of the text width`,
+    gifScaleSteps: { 50: 'Small', 75: 'Medium', 100: 'Full' } as Record<number, string>,
+    tint: 'Scene filter',
+    tintHint: "A light color over the title's scene, to tell issues of the same title apart.",
+    tints: { none: 'No filter', rosa: 'Pink', roxo: 'Purple', dourado: 'Gold' } as Record<string, string>,
     phone: 'Phone',
     desktop: 'Desktop',
     previewTitle: 'Preview',
     previewEmail: 'E-mail',
     previewSite: 'On the site',
     onSite: 'See on the site',
-    scheduleThursday: 'The paper comes out on Thursdays: the next free Thursday is already set.',
+    scheduleThursday: 'The paper comes out on Tuesdays at 6:30: the next free Tuesday is already set.',
     saved: 'Saved',
     saving: 'Saving…',
     saveFail: "Didn't save. Try again.",
@@ -258,7 +280,13 @@ const COPY = {
     sendArmed: (n: number) => `Confirm: send now to ${n}`,
     schedule: 'Schedule',
     scheduleArmed: (when: string) => `Confirm: goes out ${when}`,
-    scheduleHint: 'Brasília time.',
+    scheduleHint: 'Brasília time. It stays here and goes out by itself on time; you can edit it until then.',
+    ownScheduled: (when: string, n: number) => `Goes out by itself on ${when} to ${n} people. You can edit it until then: whatever is saved is what goes out.`,
+    resendScheduled: (when: string) => `Scheduled in Resend for ${when} (the old way). It moves to the CineOracle schedule in a moment and becomes editable.`,
+    dispatching: 'Going out now. It shows as sent in a moment.',
+    moveDate: 'Change the date',
+    moveArmed: (when: string) => `Confirm: goes out ${when}`,
+    moved: (when: string) => `Now it goes out on ${when}.`,
     sent: (n: number) => `Sent to ${n} people.`,
     scheduled: (when: string) => `Scheduled for ${when}.`,
     needCode: 'Sending to everyone needs the app code typed in the last 15 minutes.',
@@ -266,6 +294,7 @@ const COPY = {
     scheduledAt: (when: string, n: number | null) => `Goes out on ${when}${n ? ` to ${n} people` : ''}.`,
     cancel: 'Cancel the schedule',
     canceled: 'Schedule canceled. Back to draft.',
+    newDate: 'New date',
     check: 'Check if it went out',
     stillScheduled: 'Still scheduled.',
     failed: (m: string) => `Resend refused: ${m}`,
@@ -314,6 +343,9 @@ interface Form {
   gifCaption: string;
   gifWidth: number | null;
   gifHeight: number | null;
+  // 04/12/2026: o tamanho do GIF (30 a 100% da largura) e o filtro da cena
+  gifScale: number;
+  heroTint: HeroTint | null;
   // as seções do jornal (03/12/2026), depois da resenha
   sections: JornalSection[];
 }
@@ -334,6 +366,8 @@ const emptyForm = (number: number): Form => ({
   gifCaption: '',
   gifWidth: null,
   gifHeight: null,
+  gifScale: 100,
+  heroTint: null,
   sections: [],
 });
 
@@ -370,6 +404,8 @@ function formFrom(t: Transmission): Form {
     gifCaption: t.gif_caption ?? '',
     gifWidth: t.gif_width ?? null,
     gifHeight: t.gif_height ?? null,
+    gifScale: clampScale(t.gif_scale),
+    heroTint: t.hero_tint ?? null,
     sections: Array.isArray(t.sections) ? t.sections : [],
   };
 }
@@ -421,6 +457,8 @@ const contentOf = (f: Form, refs: RefMap): TransmissionContent => ({
   gifCaption: f.gifCaption,
   gifWidth: f.gifWidth,
   gifHeight: f.gifHeight,
+  gifScale: f.gifScale,
+  heroTint: f.heroTint,
   sections: f.sections,
   cross: crossContentOf(f.cross),
   refs,
@@ -464,27 +502,38 @@ function tomorrowAt20(): Hour {
 // a data (aaaa-mm-dd) de um instante no calendário de Brasília
 const brDate = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
 
-// O jornal sai às quintas (o Bruno: "vamos lançar uma nova edição toda quinta
-// feira"): o campo de agendar já vem com a próxima quinta às 8h de Brasília que
-// não tenha edição agendada ou enviada (hoje, se for quinta e faltar mais de
-// uma hora para as 8h).
-function nextFreeThursday(items: TransmissionRow[] | null): Hour {
+// O jornal sai às terças às 6h30 (04/12/2026; o Bruno: "Nas datas do
+// agendamento ja deixe automatizado para todas terça feira as 6:30, veja o
+// padrão que fiz nos ultimos e siga para os outros (claro, possibilitando
+// muda-lo manualmente)"; antes eram as quintas às 8h): o campo de agendar já
+// vem com a próxima terça às 6h30 de Brasília que não tenha edição agendada ou
+// enviada (hoje, se for terça e faltar mais de uma hora).
+function nextFreeTuesday(items: TransmissionRow[] | null): Hour {
   const taken = new Set(
     (items ?? []).filter((t) => (t.status === 'scheduled' || t.status === 'sent') && (t.scheduled_for || t.sent_at)).map((t) => brDate(new Date((t.scheduled_for || t.sent_at) as string))),
   );
   const now = Date.now();
-  for (let k = 0; k < 120; k += 1) {
+  for (let k = 0; k < 800; k += 1) {
     const d = new Date(now + k * 24 * 3600 * 1000);
-    if (new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(d) !== 'Thu') continue;
+    if (new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short' }).format(d) !== 'Tue') continue;
     const date = brDate(d);
-    if (Date.parse(`${date}T08:00:00-03:00`) < now + 3600 * 1000 || taken.has(date)) continue;
-    return { date, time: '08:00' };
+    if (Date.parse(`${date}T06:30:00-03:00`) < now + 3600 * 1000 || taken.has(date)) continue;
+    return { date, time: '06:30' };
   }
   return tomorrowAt20();
 }
 
+// um instante no calendário e no relógio de Brasília, para os campos de data e hora
+function hourOf(iso: string): Hour {
+  const d = new Date(iso);
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+  return { date: brDate(d), time };
+}
+
 // "2026-12-05" + "20:00" no horário de Brasília (sem horário de verão desde 2019)
 const brasiliaIso = (h: Hour) => (h.date && h.time ? `${h.date}T${h.time}:00-03:00` : '');
+// o instante guardado, no mesmo formato (para saber se a data mudou)
+const hourIso = (iso: string | null) => (iso ? brasiliaIso(hourOf(iso)) : '');
 
 function errorText(result: TransmissionCall | null, c: (typeof COPY)['pt']): string {
   const code = result?.error ?? '';
@@ -637,7 +686,10 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     void load();
   }, [load]);
 
-  const locked = !!open && (open.status === 'scheduled' || open.status === 'sent');
+  // 04/12/2026: a agendada pelo CineOracle continua editável até sair; trava a
+  // que saiu, a que está saindo e a que o Resend ainda guarda (o jeito antigo)
+  const locked = !!open && (open.status === 'sent' || (open.status === 'scheduled' && (!!open.resend_broadcast_id || !!open.dispatch_started_at)));
+  const ownScheduled = !!open && open.status === 'scheduled' && !open.resend_broadcast_id && !open.dispatch_started_at;
   const content = useMemo(() => (form ? contentOf(form, refMap) : null), [form, refMap]);
   const previewHtml = useMemo(() => (content ? renderTransmission(content, { unsubscribeUrl: '#sair' }).html : ''), [content]);
 
@@ -673,6 +725,8 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
         gif_caption: f.gifCaption.trim() || null,
         gif_width: f.gifWidth,
         gif_height: f.gifHeight,
+        gif_scale: f.gifUrl ? f.gifScale : null,
+        hero_tint: f.heroTint,
         sections: f.sections.filter(sectionFilled),
         cross_work: crossWorkOf(f.cross),
       });
@@ -812,7 +866,8 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
       setGifWeight(null);
       setCrossPicking(false);
       setCiting(false);
-      setWhen(nextFreeThursday(items));
+      // a agendada abre com a data dela no campo de "Mudar a data"
+      setWhen(t.status === 'scheduled' && t.scheduled_for ? hourOf(t.scheduled_for) : nextFreeTuesday(items));
       window.scrollTo({ top: 0 });
     } catch (error) {
       console.error('Transmissões (abrir):', error);
@@ -832,7 +887,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     setGifWeight(null);
     setCrossPicking(false);
     setCiting(false);
-    setWhen(nextFreeThursday(items));
+    setWhen(nextFreeTuesday(items));
   };
 
   const close = async () => {
@@ -894,7 +949,8 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     const at = scheduled ? brasiliaIso(when) : null;
     await run(
       key,
-      () => sendTransmission(saved.id, at),
+      // agendar só anota a hora no banco (04/12/2026); mandar agora vai ao Resend
+      () => (at ? scheduleTransmission(saved.id, at) : sendTransmission(saved.id, null)),
       async (r) => {
         if (r.status === 'scheduled') toast.success(c.scheduled(whenText(at, lang)));
         else toast.success(c.sent(r.recipients ?? 0));
@@ -917,10 +973,35 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     if (!open) return;
     await run(
       'cancel',
-      () => cancelTransmission(open.id),
+      () => (open.resend_broadcast_id ? cancelTransmission(open.id) : unscheduleTransmission(open.id)),
       async () => {
         toast.success(c.canceled);
         await openOne(open.id);
+        void load();
+      },
+    );
+  };
+
+  // mudar a data de uma agendada (pede o código recente, como agendar)
+  const doMove = async () => {
+    if (!open) return;
+    if (!canSendNow) {
+      setAskCode(true);
+      return;
+    }
+    if (armed !== 'move') {
+      setArmed('move');
+      return;
+    }
+    const saved = await save();
+    if (!saved) return;
+    const at = brasiliaIso(when);
+    await run(
+      'move',
+      () => scheduleTransmission(saved.id, at),
+      async () => {
+        toast.success(c.moved(whenText(at, lang)));
+        await openOne(saved.id);
         void load();
       },
     );
@@ -1079,11 +1160,50 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
     gif_caption: form.gifCaption || null,
     gif_width: form.gifWidth,
     gif_height: form.gifHeight,
+    gif_scale: form.gifScale,
+    hero_tint: form.heroTint,
     sections: form.sections,
     cross_work: crossWorkOf(form.cross),
     refs: Object.entries(refMap).map(([n, h]) => ({ number: Number(n), headline: h })),
     published_at: open?.status === 'sent' ? open.sent_at : open?.status === 'scheduled' ? open.scheduled_for : brasiliaIso(when) || null,
   };
+
+  // o teste vale para o rascunho e para a agendada (04/12/2026: editável até sair)
+  const testCard = (
+    <div className="rounded-2xl p-4 sm:p-5 grid gap-3" style={PANEL}>
+      <h3 className="text-sm font-semibold" style={{ color: PAPER }}>
+        {c.testTitle}
+      </h3>
+      <div className="flex flex-wrap gap-2">
+        <input
+          value={testTo}
+          onChange={(e) => setTestTo(e.target.value)}
+          type="email"
+          autoCapitalize="none"
+          placeholder={c.testPh}
+          aria-label={c.testTitle}
+          className={`${field} flex-1 min-w-[200px]`}
+          style={fieldStyle}
+          data-test-to
+        />
+        <button
+          type="button"
+          onClick={doTest}
+          disabled={!!busy || !ready}
+          className={button}
+          style={{
+            background: VELVET,
+            color: PAPER,
+            border: '1px solid rgba(243,234,211,0.18)',
+          }}
+          data-test
+        >
+          {busy === 'test' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Send className="w-3.5 h-3.5" aria-hidden />}
+          {c.test}
+        </button>
+      </div>
+      </div>
+  );
 
   return (
     <section className="mt-4" aria-label={subjectPreview} data-transmission-editor={form.id ?? 'new'}>
@@ -1224,6 +1344,41 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
                   </div>
                 )
               ))}
+            {/* o filtro de cor da cena (04/12/2026): para diferenciar edições do mesmo título */}
+            {form.work && (
+              <div className="mt-3" role="radiogroup" aria-label={c.tint} data-tint-field>
+                <span className="block text-xs mb-1.5" style={{ color: MIST }}>
+                  {c.tint}
+                </span>
+                <span className="flex flex-wrap gap-1.5">
+                  {(['none', 'rosa', 'roxo', 'dourado'] as const).map((k) => {
+                    const on = (form.heroTint ?? 'none') === k;
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        role="radio"
+                        aria-checked={on}
+                        onClick={() => edit({ heroTint: k === 'none' ? null : k })}
+                        className={`inline-flex items-center gap-1.5 h-8 min-h-0 px-3 rounded-full text-xs font-semibold ${FOCUS_RING}`}
+                        style={on ? { background: PAPER, color: NIGHT } : { background: VELVET, color: PAPER }}
+                        data-tint={k}
+                      >
+                        <span
+                          className="w-3.5 h-3.5 rounded-full"
+                          style={k === 'none' ? { border: `1.5px dashed ${on ? NIGHT : MIST}` } : { background: HERO_TINTS[k] }}
+                          aria-hidden
+                        />
+                        {c.tints[k]}
+                      </button>
+                    );
+                  })}
+                </span>
+                <p className="mt-1.5 text-xs" style={{ color: MIST }}>
+                  {c.tintHint}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* a manchete e o assunto */}
@@ -1356,6 +1511,36 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
                       data-gif-caption
                     />
                   </label>
+                  {/* o tamanho (04/12/2026): 30 a 100% da largura do texto */}
+                  <div className="grid gap-1.5 text-xs" style={{ color: MIST }} data-gif-scale-field>
+                    <span className="tabular-nums">{c.gifScale(form.gifScale)}</span>
+                    <input
+                      type="range"
+                      min={30}
+                      max={100}
+                      step={5}
+                      value={form.gifScale}
+                      onChange={(e) => edit({ gifScale: clampScale(Number(e.target.value)) })}
+                      aria-label={c.gifScale(form.gifScale)}
+                      className="w-full accent-[#F5C451]"
+                      data-gif-scale
+                    />
+                    <span className="flex flex-wrap gap-1.5">
+                      {[50, 75, 100].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          aria-pressed={form.gifScale === n}
+                          onClick={() => edit({ gifScale: n })}
+                          className={`inline-flex items-center h-7 min-h-0 px-2.5 rounded-full text-[11px] font-semibold ${FOCUS_RING}`}
+                          style={form.gifScale === n ? { background: PAPER, color: NIGHT } : { background: NIGHT, color: PAPER }}
+                          data-gif-scale-step={n}
+                        >
+                          {c.gifScaleSteps[n]}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {form.gifWidth && form.gifHeight && (
                       <span className="text-[11px] tabular-nums" style={{ color: MIST }} data-gif-size>
@@ -1576,21 +1761,70 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
         <div className="grid gap-4 min-w-0 lg:col-start-1">
           {/* ---------- enviar ---------- */}
           {open?.status === 'sent' || open?.status === 'scheduled' ? (
-            <div className="rounded-2xl p-4 sm:p-5 grid gap-3" style={{ ...PANEL, borderColor: 'rgba(245,196,81,0.3)' }} data-sent-card>
+            <div className="rounded-2xl p-4 sm:p-5 grid gap-3" style={{ ...PANEL, borderColor: 'rgba(245,196,81,0.3)' }} data-sent-card data-schedule-kind={ownScheduled ? 'own' : open.status === 'scheduled' ? (open.dispatch_started_at ? 'dispatching' : 'resend') : 'sent'}>
               <p className="text-sm" style={{ color: PAPER }}>
-                {open.status === 'sent' ? c.sentAt(whenText(open.sent_at, lang), open.recipients) : c.scheduledAt(whenText(open.scheduled_for, lang), open.recipients)}
+                {open.status === 'sent'
+                  ? c.sentAt(whenText(open.sent_at, lang), open.recipients)
+                  : open.dispatch_started_at
+                    ? c.dispatching
+                    : ownScheduled
+                      ? c.ownScheduled(whenText(open.scheduled_for, lang), audience)
+                      : c.resendScheduled(whenText(open.scheduled_for, lang))}
               </p>
               {open.status === 'sent' && (
                 <Link to={`/jornal/${open.number}`} className={`${button} justify-self-start`} style={{ background: VELVET, color: PAPER }} data-on-site>
                   {c.onSite}
                 </Link>
               )}
-              {open.status === 'scheduled' && (
+              {/* a agenda do CineOracle (04/12/2026): mudar a data ou voltar a rascunho */}
+              {ownScheduled && (
+                <>
+                  {askCode && <DirectorMfaCard lang={lang} need={director.mfa ? 3 : 2} style={PANEL} />}
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="grid gap-1 text-xs" style={{ color: MIST }}>
+                      {c.newDate}
+                      <span className="flex gap-2">
+                        <input
+                          type="date"
+                          value={when.date}
+                          onChange={(e) => (setWhen({ ...when, date: e.target.value }), setArmed(null))}
+                          className={`${field} w-auto`}
+                          style={fieldStyle}
+                          data-when-date
+                        />
+                        <input
+                          type="time"
+                          value={when.time}
+                          onChange={(e) => (setWhen({ ...when, time: e.target.value }), setArmed(null))}
+                          className={`${field} w-auto`}
+                          style={fieldStyle}
+                          data-when-time
+                        />
+                      </span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={doMove}
+                      onBlur={() => armed === 'move' && setArmed(null)}
+                      disabled={!!busy || !when.date || !when.time || brasiliaIso(when) === hourIso(open.scheduled_for)}
+                      className={button}
+                      style={armed === 'move' ? { background: '#FF5A5F', color: NIGHT } : { background: VELVET, color: PAPER, border: '1px solid rgba(245,196,81,0.45)' }}
+                      data-move
+                    >
+                      {busy === 'move' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <CalendarClock className="w-3.5 h-3.5" aria-hidden />}
+                      {armed === 'move' ? c.moveArmed(whenText(brasiliaIso(when), lang)) : c.moveDate}
+                    </button>
+                  </div>
+                </>
+              )}
+              {open.status === 'scheduled' && !open.dispatch_started_at && (
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" onClick={doCheck} disabled={!!busy} className={button} style={{ background: VELVET, color: PAPER }}>
-                    {busy === 'check' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <RotateCw className="w-3.5 h-3.5" aria-hidden />}
-                    {c.check}
-                  </button>
+                  {!ownScheduled && (
+                    <button type="button" onClick={doCheck} disabled={!!busy} className={button} style={{ background: VELVET, color: PAPER }}>
+                      {busy === 'check' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <RotateCw className="w-3.5 h-3.5" aria-hidden />}
+                      {c.check}
+                    </button>
+                  )}
                   <button type="button" onClick={doCancel} disabled={!!busy} className={button} style={{ background: VELVET, color: PAPER }} data-cancel>
                     {busy === 'cancel' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <X className="w-3.5 h-3.5" aria-hidden />}
                     {c.cancel}
@@ -1598,7 +1832,9 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
                 </div>
               )}
             </div>
-          ) : (
+          ) : null}
+          {ownScheduled && testCard}
+          {open?.status === 'sent' || open?.status === 'scheduled' ? null : (
             <>
               {open?.status === 'failed' && open.last_error && (
                 <p
@@ -1613,39 +1849,7 @@ export default function TransmissionsPanel({ lang }: { lang: Lang }) {
                   {c.failed(open.last_error.replace(/^resend_\d+: /, ''))}
                 </p>
               )}
-              <div className="rounded-2xl p-4 sm:p-5 grid gap-3" style={PANEL}>
-                <h3 className="text-sm font-semibold" style={{ color: PAPER }}>
-                  {c.testTitle}
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  <input
-                    value={testTo}
-                    onChange={(e) => setTestTo(e.target.value)}
-                    type="email"
-                    autoCapitalize="none"
-                    placeholder={c.testPh}
-                    aria-label={c.testTitle}
-                    className={`${field} flex-1 min-w-[200px]`}
-                    style={fieldStyle}
-                    data-test-to
-                  />
-                  <button
-                    type="button"
-                    onClick={doTest}
-                    disabled={!!busy || !ready}
-                    className={button}
-                    style={{
-                      background: VELVET,
-                      color: PAPER,
-                      border: '1px solid rgba(243,234,211,0.18)',
-                    }}
-                    data-test
-                  >
-                    {busy === 'test' ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Send className="w-3.5 h-3.5" aria-hidden />}
-                    {c.test}
-                  </button>
-                </div>
-              </div>
+              {testCard}
 
               <div className="rounded-2xl p-4 sm:p-5 grid gap-3" style={{ ...PANEL, borderColor: 'rgba(245,196,81,0.3)' }} data-send-card>
                 <h3 className="text-sm font-semibold" style={{ color: PAPER }}>

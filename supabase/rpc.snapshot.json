@@ -22,6 +22,8 @@
   "director_transmission_get",
   "director_transmission_list",
   "director_transmission_save",
+  "director_transmission_schedule",
+  "director_transmission_unschedule",
   "equip_cobra_kit",
   "equip_poster",
   "get_app_bootstrap",

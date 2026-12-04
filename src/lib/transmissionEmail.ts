@@ -99,6 +99,13 @@ export interface TransmissionContent {
   gifCaption?: string | null;
   gifWidth?: number | null;
   gifHeight?: number | null;
+  // 04/12/2026, 17h28 (o Bruno: "faça com que o formato dos gifs introduzidos
+  // nas transmissões sejam editáveis podendo redimensiona-los" e "adicione um
+  // adicionador de leves filtros de cor rosa, roxo e dourado, apenas para poder
+  // dar uma diferenciada quando repetir títulos"): o GIF em 30 a 100% da
+  // largura do texto (centralizado) e o filtro de cor da cena da obra
+  gifScale?: number | null;
+  heroTint?: 'rosa' | 'roxo' | 'dourado' | null;
   // as seções do jornal, depois da resenha
   sections?: JornalSection[] | null;
   // a segunda obra da transmissão cruzada (04/12/2026)
@@ -202,12 +209,22 @@ export function gifSlot(after: number | null | undefined, total: number): number
 
 // Uma imagem numa moldura de tela (o GIF da resenha, a imagem da notícia e do
 // extra), com a legenda embaixo. A altura sai da proporção medida pela tela.
-function framedImage(src: string, alt: string, caption: string, w: number | null | undefined, h: number | null | undefined, margin: string): string {
-  const height = w && h ? Math.round((GIF_W * h) / w) : null;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:${margin};">
+// os filtros de cor da cena da obra (04/12/2026): rosa, roxo e dourado
+export const HERO_TINTS = { rosa: '#FF4FA0', roxo: '#8B5CF6', dourado: '#F5B630' } as const;
+
+// scale (04/12/2026): o GIF em 30 a 100% da largura do texto, centralizado
+export const clampScale = (scale: number | null | undefined) => Math.min(100, Math.max(30, Math.round(scale || 100)));
+
+function framedImage(src: string, alt: string, caption: string, w: number | null | undefined, h: number | null | undefined, margin: string, scale = 100): string {
+  const pct = clampScale(scale);
+  const width = Math.round((GIF_W * pct) / 100);
+  const height = w && h ? Math.round((width * h) / w) : null;
+  // menor que a coluna: centralizado (a margem dos lados vira auto)
+  const m = pct < 100 ? margin.replace(/^(\S+) 0 (\S+)$/, '$1 auto $2') : margin;
+  return `<table role="presentation"${pct < 100 ? ' align="center"' : ''} width="${pct}%" cellpadding="0" cellspacing="0" border="0" style="margin:${m};">
               <tr>
                 <td bgcolor="#2B1A4A" style="${bg('#2B1A4A')}border-radius:14px;padding:6px;font-size:0;line-height:0;">
-                  <img src="${escapeHtml(src)}" width="${GIF_W}"${height ? ` height="${height}"` : ''} alt="${escapeHtml(alt)}" style="display:block;border:0;width:100%;max-width:${GIF_W}px;height:auto;border-radius:9px;color:#BDB4D6;font:14px Arial,sans-serif;">
+                  <img src="${escapeHtml(src)}" width="${width}"${height ? ` height="${height}"` : ''} alt="${escapeHtml(alt)}" style="display:block;border:0;width:100%;max-width:${width}px;height:auto;border-radius:9px;color:#BDB4D6;font:14px Arial,sans-serif;">
                 </td>
               </tr>${
                 caption
@@ -321,16 +338,21 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
     : '';
 
   // a cruzada com as duas cenas: lado a lado, com o × no meio
+  // o filtro de cor (04/12/2026): a cena a 78% sobre a cor, uma lavada leve.
+  // Onde o leitor de e-mail não entende opacidade, a cena sai sem filtro.
+  const tint = c.heroTint ? HERO_TINTS[c.heroTint] : null;
+  const tintCell = (radius: string) => (tint ? ` bgcolor="${tint}"` : '') + ` style="${tint ? bg(tint) : ''}padding:0;font-size:0;line-height:0;border-radius:${radius};"`;
+  const tintImg = tint ? 'opacity:0.78;' : '';
   const heroImg = (src: string, href: string, alt: string, radius: string) =>
-    `<a href="${href}" style="text-decoration:none;"><img src="${TMDB_IMG}/w780${escapeHtml(src)}" width="265" alt="${escapeHtml(alt)}" style="display:block;border:0;width:100%;max-width:265px;height:auto;border-radius:${radius};color:#BDB4D6;font:12px Arial,sans-serif;"></a>`;
+    `<a href="${href}" style="text-decoration:none;"><img src="${TMDB_IMG}/w780${escapeHtml(src)}" width="265" alt="${escapeHtml(alt)}" style="display:block;border:0;width:100%;max-width:265px;height:auto;border-radius:${radius};${tintImg}color:#BDB4D6;font:12px Arial,sans-serif;"></a>`;
   const hero = x && c.backdropPath && x.backdropPath
     ? `<tr><td style="padding:0;font-size:0;line-height:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#1C1433" style="${bg('#1C1433')}border-radius:20px 20px 0 0;"><tr>
-          <td width="47%" valign="middle" style="padding:0;font-size:0;line-height:0;">${heroImg(c.backdropPath, url, c.titleName ?? '', '20px 0 0 0')}</td>
+          <td width="47%" valign="middle"${tintCell('20px 0 0 0')}>${heroImg(c.backdropPath, url, c.titleName ?? '', '20px 0 0 0')}</td>
           <td width="6%" align="center" valign="middle" style="padding:0 2px;">${gmInline(`<span style="font-family:${PIXEL};font-weight:700;font-size:24px;line-height:1;color:#F5C451;">×</span>`)}</td>
-          <td width="47%" valign="middle" style="padding:0;font-size:0;line-height:0;">${heroImg(x.backdropPath, xUrl, x.titleName ?? '', '0 20px 0 0')}</td>
+          <td width="47%" valign="middle"${tintCell('0 20px 0 0')}>${heroImg(x.backdropPath, xUrl, x.titleName ?? '', '0 20px 0 0')}</td>
         </tr></table></td></tr>`
     : c.backdropPath
-    ? `<tr><td style="padding:0;font-size:0;line-height:0;"><a href="${url}" style="text-decoration:none;"><img src="${TMDB_IMG}/w780${escapeHtml(c.backdropPath)}" width="560" alt="${escapeHtml(c.titleName ?? '')}" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;color:#BDB4D6;font:14px Arial,sans-serif;"></a></td></tr>`
+    ? `<tr><td${tintCell('20px 20px 0 0')}><a href="${url}" style="text-decoration:none;"><img src="${TMDB_IMG}/w780${escapeHtml(c.backdropPath)}" width="560" alt="${escapeHtml(c.titleName ?? '')}" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;${tintImg}color:#BDB4D6;font:14px Arial,sans-serif;"></a></td></tr>`
     : `<tr><td style="padding:0;font-size:0;line-height:0;"><img src="${SITE}/email/oraculos-v1.jpg" width="560" alt="Bogart, Fincher e Cypher, os oráculos do CineOracle" style="display:block;border:0;width:100%;max-width:560px;height:auto;border-radius:20px 20px 0 0;"></td></tr>`;
 
   // O GIF: uma tela (moldura escura em degradê, que o Gmail escuro não vira) com
@@ -347,6 +369,7 @@ export function renderTransmission(c: TransmissionContent, options: RenderOption
         c.gifWidth,
         c.gifHeight,
         `${slot === paras.length ? 26 : 22}px 0 ${slot === paras.length ? 0 : 26}px`,
+        c.gifScale ?? 100,
       )
     : '';
 

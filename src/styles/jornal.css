@@ -285,3 +285,43 @@ a.jn-ref:focus-visible {
     width: 0;
   }
 }
+
+/* O filtro de cor da cena (04/12/2026): uma camada de cor por cima da cena,
+   misturada na luz da imagem (soft-light) e mais um véu fino da cor, para
+   diferenciar edições da mesma obra. Não pega o toque. */
+.jn-tint {
+  position: relative;
+}
+.jn-tint::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--jn-tint);
+  mix-blend-mode: soft-light;
+  /* leve (04/12/2026, "leves filtros"): perto do que o e-mail mostra */
+  opacity: 0.4;
+}
+.jn-tint::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: var(--jn-tint);
+  opacity: 0.14;
+}
+.jn-tint-rosa {
+  --jn-tint: #ff4fa0;
+}
+.jn-tint-roxo {
+  --jn-tint: #8b5cf6;
+}
+.jn-tint-dourado {
+  --jn-tint: #f5b630;
+}
+/* na cena cruzada, a costura e o × ficam por cima do filtro */
+.jn-cross.jn-tint .jn-cross-seam,
+.jn-cross.jn-tint .jn-cross-x {
+  z-index: 2;
+}

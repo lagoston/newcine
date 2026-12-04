@@ -6,10 +6,11 @@
 // apenas para ler e responder, futuramente podemos fazer e-mail de campanhas,
 // propagandas, recomendações mensais, etc".
 //
-// Quem pode: só a Conta Diretor. Esta função não usa a chave de serviço do
-// banco: ela fala com o banco com o token de quem chamou, e todas as funções
-// director_mail_* conferem is_director(2) (migração 20261201230000). A única
-// coisa secreta aqui é a chave do Resend.
+// Quem pode: só a Conta Diretor. Pela porta de sempre esta função não usa a
+// chave de serviço do banco: ela fala com o banco com o token de quem chamou, e
+// todas as funções director_mail_* conferem is_director(2) (migração
+// 20261201230000). A exceção é a agenda das Transmissões (abaixo), que chega
+// do próprio banco. A única coisa secreta aqui é a chave do Resend.
 //
 // Segredos (Supabase → Edge Functions → Secrets), postos pelo Bruno:
 //   resend          a chave do Resend (já estava lá desde 27/11/2025; o Bruno,
@@ -41,6 +42,23 @@
 // função falar com o Resend (director_transmission_can_send).
 //   TRANSMISSION_FROM  opcional; padrão "Oráculos do CineOracle <oraculos@cineoracle.com>"
 //                      (responder cai no support@)
+//
+// A agenda das Transmissões (04/12/2026, migração 20261204210000). O Bruno:
+// "faça uma agendamento automatico pelo proprio cineoracle, que na data
+// prevista faz o envio para o resend, isso possibilita alem de um prazo
+// infinito para criar transmissoes, uma mabeabilidade para editar a
+// transmissão até o dia do envio" (o Resend só agenda até 30 dias). Agendar
+// agora só anota a hora no banco (director_transmission_schedule); a cada
+// minuto o banco (director.transmission_tick, pg_cron "transmissoes-agenda")
+// chama esta função como as outras rotinas: a chave pública no Authorization e
+// a chave interna do cofre em x-internal-key (conferida por
+// check_internal_key). Por essa porta só passa { action: 'transmission_dispatch' }:
+//   1. traz para cá as que o Resend tinha agendado (o jeito antigo): cancela
+//      lá, o banco esquece o broadcast, e a hora fica a mesma;
+//   2. manda na hora as vencidas (o banco as marca antes: nada sai duas vezes).
+// Nessa porta o banco é acessado com a chave de serviço (variável de ambiente
+// da função, nunca no repositório), e só pelas funções que a aceitam
+// (director.is_service).
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
 const cors = {
@@ -354,10 +372,90 @@ async function transmissionStatus(db: Db, key: string, body: Raw) {
   return { ok: true, status: t.status, remote };
 }
 
+// ------------------------------------------------------------ a agenda
+
+async function transmissionDispatch(admin: Db, key: string) {
+  const adopted: number[] = [];
+  const sent: number[] = [];
+  const failed: number[] = [];
+
+  // 1. as que o Resend tinha agendado: cancela lá e fica a hora daqui
+  const { data: legacy, error: legacyError } = await admin.rpc('director_transmission_adopt_claim');
+  if (legacyError) throw legacyError;
+  for (const a of (legacy ?? []) as Raw[]) {
+    const broadcast = String(a.broadcast ?? '');
+    try {
+      await resend(key, `/broadcasts/${encodeURIComponent(broadcast)}/cancel`, { method: 'POST' });
+      const { error } = await admin.rpc('director_transmission_adopted', { p_id: a.id, p_broadcast: broadcast });
+      if (error) throw error;
+      // o rascunho que sobrou no Resend não serve mais
+      await resend(key, `/broadcasts/${encodeURIComponent(broadcast)}`, { method: 'DELETE' }).catch(() => undefined);
+      adopted.push(Number(a.number));
+    } catch (err) {
+      // tenta de novo daqui a 30 minutos (o banco anota a tentativa)
+      console.error(`director-mail (trazer a #${a.number}):`, err instanceof Error ? err.message : err);
+    }
+    await sleep(PACE_MS);
+  }
+
+  // 2. as que chegaram na hora
+  const { data: due, error: dueError } = await admin.rpc('director_transmission_dispatch_claim');
+  if (dueError) throw dueError;
+  let audience: Awaited<ReturnType<typeof syncAudience>> | null = null;
+  for (const t of (due ?? []) as Raw[]) {
+    let broadcast: string | null = null;
+    let recipients = 0;
+    try {
+      audience = audience ?? (await syncAudience(admin, key));
+      recipients = audience.people;
+      const made = await resend(key, '/broadcasts', {
+        method: 'POST',
+        body: JSON.stringify({
+          segment_id: audience.segment,
+          from: fromAddress(),
+          reply_to: 'support@cineoracle.com',
+          subject: t.subject,
+          html: t.html_body,
+          text: t.text_body ?? undefined,
+          name: `Transmissão #${String(t.number).padStart(2, '0')}`,
+          send: true,
+        }),
+      });
+      broadcast = String(made.id ?? '');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      await admin.rpc('director_transmission_dispatched', { p_id: t.id, p_result: { ok: false, error: message } });
+      failed.push(Number(t.number));
+      continue;
+    }
+    // saiu: se o banco não anotar, a agenda a marca em 20 minutos para conferir no Resend
+    const { error } = await admin.rpc('director_transmission_dispatched', { p_id: t.id, p_result: { ok: true, broadcast, recipients } });
+    if (error) console.error(`director-mail (anotar a #${t.number}):`, error.message);
+    sent.push(Number(t.number));
+    await sleep(PACE_MS);
+  }
+  return { ok: true, adopted, sent, failed };
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors, status: 204 });
   if (req.method !== 'POST') return json({ ok: false, error: 'method' }, 405);
   try {
+    // a porta da agenda (o banco chama a cada minuto, com a chave interna do cofre)
+    const internalKey = req.headers.get('x-internal-key');
+    if (internalKey) {
+      const admin = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', {
+        auth: { persistSession: false, autoRefreshToken: false },
+      });
+      const { data: valid } = await admin.rpc('check_internal_key', { p_key: internalKey });
+      if (valid !== true) return json({ ok: false, error: 'unauthorized' }, 401);
+      const routineKey = Deno.env.get('RESEND_API_KEY') || Deno.env.get('resend');
+      if (!routineKey) return json({ ok: false, error: 'no_key' });
+      const routine = ((await req.json().catch(() => ({}))) ?? {}) as Raw;
+      if (routine.action !== 'transmission_dispatch') return json({ ok: false, error: 'action' }, 400);
+      return json(await transmissionDispatch(admin, routineKey));
+    }
+
     const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_ANON_KEY') ?? '', {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
       auth: { persistSession: false, autoRefreshToken: false },

@@ -44,6 +44,9 @@ export interface JornalEditionData {
   gif_caption: string | null;
   gif_width: number | null;
   gif_height: number | null;
+  // o tamanho do GIF e o filtro da cena (migração 20261204210000)
+  gif_scale?: number | null;
+  hero_tint?: 'rosa' | 'roxo' | 'dourado' | null;
   sections: JornalSection[];
   spoiler?: boolean;
   // 04/12/2026 (migração 20261204150000): a segunda obra da cruzada e as
