@@ -254,6 +254,12 @@ const MoodPicker: React.FC<MoodPickerProps> = ({ order, active, off, onSelect, m
     setOpen(true);
   };
 
+  // O X do painel (04/12/2026): fecha e devolve o foco ao botão da décima casa.
+  const closeToButton = () => {
+    setOpen(false);
+    buttonRef.current?.focus({ preventScroll: true });
+  };
+
   const choose = (id: string | null) => {
     setOpen(false);
     buttonRef.current?.focus({ preventScroll: true });
@@ -286,7 +292,7 @@ const MoodPicker: React.FC<MoodPickerProps> = ({ order, active, off, onSelect, m
             className="overflow-hidden"
           >
             <div ref={panelRef} className="pt-3">
-              <OccasionPanel id={PANEL_ID} occasions={occasions} active={occasion} onSelect={choose} />
+              <OccasionPanel id={PANEL_ID} occasions={occasions} active={occasion} onSelect={choose} onClose={closeToButton} />
             </div>
           </motion.div>
         )}

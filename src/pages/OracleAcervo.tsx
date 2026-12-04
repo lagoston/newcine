@@ -14,6 +14,7 @@ import { posterOf, titleOf } from '../components/oracleAcervo/titles';
 import { isAcervoMood, shelfKey, useAcervo } from '../components/oracleAcervo/useAcervo';
 import { useMoodOrder } from '../components/oracleAcervo/useMoodOrder';
 import { readAcervoParams } from '../components/oracleAcervo/acervoTarget';
+import { drawEntry, pickEntryMood, rememberEntry, type EntryDraw } from '../components/oracleAcervo/entryDraw';
 import OracleProfileSheet from '../components/oracleHub/OracleProfileSheet';
 // 19/11/2026 (Reborn, onda 2b): o menu do título é uma camada do host
 // (src/overlays); aqui não se guarda mais o filme aberto nem se monta o menu.
@@ -22,7 +23,7 @@ import { useEvent } from '../hooks/useEvent';
 import { getFullTitle } from '../lib/titleCards';
 import type { Movie } from '../lib/tmdb';
 import type { AcervoItem, AcervoMedia, OracleSlot } from '../lib/mesa/types';
-import { MOOD_BY_KEY } from '../lib/moods';
+import { MOODS, MOOD_BY_KEY } from '../lib/moods';
 import { useOracleAffinity } from '../lib/oracleAffinity';
 import { MIST, ORACLE_BY_ID, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
 
@@ -96,27 +97,49 @@ interface Filter {
   media: AcervoMedia;
 }
 
-const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void }> = ({ filter, onFilter }) => {
+const MOOD_KEYS = MOODS.map((m) => m.key as string);
+
+const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void; entry: EntryDraw | null }> = ({ filter, onFilter, entry }) => {
   const { t, i18n } = useTranslation();
   const lang = i18n.language || 'pt';
   const { user } = useAuth();
   const userId = user?.id;
   // A prateleira que cada mentor veste e a ordem das runas dele (25/11/2026).
   const affinity = useOracleAffinity();
-  // O endereço chegou sem humor (e sem ocasião): abre a prateleira que o mentor
-  // veste para esta pessoa. Enquanto a resposta não chega (a primeira visita
-  // num aparelho), o pedido sai sem humor e o servidor escolhe, como antes.
-  const asked: Filter = useMemo(
-    () => (!filter.mood && !filter.occasion && affinity ? { ...filter, mood: affinity[filter.oracle].order[0] } : filter),
-    [filter, affinity]
-  );
-  const { shelf, occasions, loadMore, retry, removeItem, setWatchlist } = useAcervo(asked);
-  const chipList = occasions ?? BASE_OCCASIONS;
   // A ordem das 9 runas: a do mentor escolhido; sem ela (visitante, erro), a da
   // Persona (13/11/2026). Enquanto a do mentor não chega, as casas esperam
   // vazias em vez de aparecer numa ordem e pular para outra.
   const personaOrder = useMoodOrder(userId);
   const moodOrder = affinity ? affinity[filter.oracle].order : affinity === null ? personaOrder : null;
+  // O endereço chegou sem humor (e sem ocasião): abre a prateleira que o mentor
+  // veste para esta pessoa. Enquanto a resposta não chega (a primeira visita
+  // num aparelho), o pedido sai sem humor e o servidor escolhe, como antes.
+  // 04/12/2026: numa entrada sem filtro (a porta, o menu), a runa é sorteada na
+  // ordem do mentor (oracleAcervo/entryDraw.ts), em vez de ser sempre a primeira.
+  // A ordem do sorteio: a do mentor; enquanto ela não chega, a da Persona (que o
+  // aparelho guarda); sem nenhuma das duas, as 9 na ordem de sempre. O sorteio
+  // sai uma vez por mentor, com a primeira ordem que houver: a ordem do mentor
+  // chegando depois não troca a prateleira que já está abrindo.
+  const entryOrder = moodOrder?.length ? moodOrder : personaOrder?.length ? personaOrder : affinity === null ? MOOD_KEYS : null;
+  const entryReady = Boolean(entry && entryOrder);
+  const entryOrderRef = useRef(entryOrder);
+  entryOrderRef.current = entryOrder;
+  const entryPick = useMemo(
+    () => (entry && entryReady && entryOrderRef.current ? pickEntryMood(entryOrderRef.current, filter.oracle, entry) : null),
+    [entry, entryReady, filter.oracle]
+  );
+  const asked: Filter = useMemo(() => {
+    if (filter.mood || filter.occasion) return filter;
+    if (entry) return entryPick ? { ...filter, mood: entryPick } : filter;
+    return affinity ? { ...filter, mood: affinity[filter.oracle].order[0] } : filter;
+  }, [filter, affinity, entry, entryPick]);
+  // A entrada sorteada fica guardada: a próxima não repete a mesma dupla.
+  const entryMood = entry && !filter.mood && !filter.occasion ? asked.mood : null;
+  useEffect(() => {
+    if (entryMood) rememberEntry(filter.oracle, entryMood);
+  }, [entryMood, filter.oracle]);
+  const { shelf, occasions, loadMore, retry, removeItem, setWatchlist } = useAcervo(asked);
+  const chipList = occasions ?? BASE_OCCASIONS;
   // Sobe 1 a cada título avaliado daqui: a mariposa do salão solta um clarão.
   const [ratedPulse, setRatedPulse] = useState(0);
 
@@ -125,10 +148,13 @@ const AcervoScreen: React.FC<{ filter: Filter; onFilter: (next: Filter) => void 
   // entram nela (sem criar entrada nova no histórico). Só quando a grade na
   // tela é a do filtro pedido — nunca a de um toque anterior.
   const filterKey = shelfKey(asked);
+  // (04/12/2026: na entrada sorteada, a prateleira que o servidor escolheu
+  // enquanto a ordem não chegava não vai para a URL; a sorteada vem logo atrás.)
+  const waitingDraw = Boolean(entry) && !entryPick && !filter.mood && !filter.occasion;
   useEffect(() => {
-    if (shelf.key !== filterKey || shelf.status !== 'ready' || shelf.stale) return;
+    if (shelf.key !== filterKey || shelf.status !== 'ready' || shelf.stale || waitingDraw) return;
     onFilter({ oracle: shelf.oracle, media: shelf.media, occasion: shelf.occasion, mood: shelf.occasion ? null : shelf.mood });
-  }, [shelf, filterKey, onFilter]);
+  }, [shelf, filterKey, onFilter, waitingDraw]);
 
   const [profileOracle, setProfileOracle] = useState<OracleSlot | null>(null);
   const [openingKey, setOpeningKey] = useState<string | null>(null);
@@ -406,9 +432,13 @@ export default function OracleAcervo() {
 
   // O filtro pedido pela URL (com o ?ask= antigo traduzido).
   const asked = useMemo(() => readAcervoParams(params), [params]);
+  // 04/12/2026: sem mentor no endereço, o mentor é sorteado (e, sem humor, a
+  // runa também; ver oracleAcervo/entryDraw.ts). Antes era sempre o Bogart.
+  const [entry] = useState<EntryDraw | null>(() => (params.has('oracle') ? null : drawEntry()));
+  const noOracle = !params.has('oracle');
   const filter: Filter = useMemo(
-    () => ({ oracle: asked.oracle, media: asked.media, occasion: asked.occasion, mood: asked.occasion ? null : asked.mood }),
-    [asked]
+    () => ({ oracle: noOracle && entry ? entry.oracle : asked.oracle, media: asked.media, occasion: asked.occasion, mood: asked.occasion ? null : asked.mood }),
+    [asked, entry, noOracle]
   );
 
   const writeFilter = useCallback(
@@ -426,7 +456,7 @@ export default function OracleAcervo() {
 
   return (
     <AcervoLayer label={t('acervo.title')}>
-      <AcervoScreen filter={filter} onFilter={writeFilter} />
+      <AcervoScreen filter={filter} onFilter={writeFilter} entry={entry} />
     </AcervoLayer>
   );
 }
