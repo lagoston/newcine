@@ -20,6 +20,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { emit } from './bus';
+import { markPostersStale } from './equippedPosters';
 import { getMotion, subscribeMotion } from './motion';
 
 // uma olhada rápida em outro app não derruba a conexão
@@ -62,6 +63,10 @@ function open(uid: string) {
     .on('broadcast', { event: 'ping' }, ({ payload }) => {
       const ping = (payload ?? {}) as { kind?: unknown; type?: unknown };
       if (ping.kind === 'whisper') {
+        // 05/12/2026: o amigo respondeu a minha troca de pôsteres. Aceita, a
+        // coleção e os equipados mudaram no banco sem passar por este aparelho:
+        // marca como vencidos antes do aviso, para quem relê já pegar o novo.
+        if (ping.type === 'poster_trade_result') markPostersStale();
         emit('whispers:new', { type: typeof ping.type === 'string' ? ping.type : undefined });
       }
       // 28/11/2026: o amigo secreto do Natal. Alguém me deu uma raspadinha, ou

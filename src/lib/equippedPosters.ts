@@ -86,6 +86,24 @@ export function clearEquippedCache(): void {
   watchers.forEach((_count, ownerId) => settle(ownerId));
 }
 
+// 05/12/2026, achado do Bruno: "enviei o do Elvis e recebi o do training day,
+// porém minha coleção ainda consta o do Elvis, e mesmo trocando entre páginas,
+// modos, ele ainda não atualiza". A coleção fica na memória da página e só era
+// relida quando a mudança acontecia NESTE aparelho (giro, equipar, aceitar uma
+// troca). Quando o AMIGO aceita, a mudança acontece no aparelho dele.
+// A "geração" conta as vezes em que a coleção deixou de valer, venha a mudança
+// daqui ou de fora (o aviso ao vivo da troca aceita, em lib/userChannel.ts).
+// lib/posterJackpot.ts compara a geração da coleção guardada com esta.
+let postersGeneration = 0;
+export const currentPostersGeneration = (): number => postersGeneration;
+
+// A coleção (e os equipados) deixaram de valer: quem está na tela relê.
+export function markPostersStale(): void {
+  postersGeneration += 1;
+  clearEquippedCache();
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(POSTERS_CHANGED_EVENT));
+}
+
 // Os pôsteres equipados de uma pessoa (a dona da biblioteca na tela).
 export function useEquippedPosters(ownerId: string | null | undefined): EquippedMap {
   const [map, setMap] = useState<EquippedMap>(() => new Map());

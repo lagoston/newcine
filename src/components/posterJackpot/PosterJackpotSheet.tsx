@@ -29,6 +29,7 @@ import {
   loadJackpotFont,
   loadMyPosters,
   notifyPostersChanged,
+  refreshMyPosters,
   pullErrorCode,
   pullJackpot,
   specialFields,
@@ -47,6 +48,7 @@ import {
 import { isJackpotMuted, playReveal, primeJackpotAudio, setJackpotMuted } from '../../lib/jackpotSound';
 import { INVITE_REWARD, copyInvite, getMyInvite, shareInvite, type MyInvite } from '../../lib/invite';
 import { getMyTrades, type PosterTrade } from '../../lib/posterTrades';
+import { useBus } from '../../lib/bus';
 import PosterTradesPanel from './PosterTradesPanel';
 import PosterInfoSheet from './PosterInfoSheet';
 import { DailyChipReward } from './DailyChip';
@@ -1095,8 +1097,12 @@ const PosterJackpotSheet: React.FC<{
     if (!open) setReelSession((n) => n + 1);
   }, [open]);
 
-  const loadOwned = useCallback(() => {
-    loadMyPosters()
+  // fresh (05/12/2026): ao abrir a gaveta a coleção vem do banco de novo, não
+  // da memória da página. Achado do Bruno: o amigo aceitou a troca (Elvis pelo
+  // Dia de Treinamento) e a coleção continuou mostrando o Elvis, porque a
+  // memória só era renovada quando a mudança acontecia neste aparelho.
+  const loadOwned = useCallback((fresh?: boolean) => {
+    (fresh ? refreshMyPosters() : loadMyPosters())
       .then(setOwned)
       .catch(() => setOwned([]));
   }, []);
@@ -1124,11 +1130,21 @@ const PosterJackpotSheet: React.FC<{
       loadJackpotFont();
       setTab(initialTab);
       onReload();
-      loadOwned();
+      loadOwned(true);
       loadTrades();
       loadBoard();
     }
   }, [open, initialTab, onReload, loadOwned, loadTrades, loadBoard]);
+
+  // Com a gaveta aberta (05/12/2026): a coleção mudou (aqui ou pelo aviso ao
+  // vivo da troca aceita pelo amigo) → relê a coleção; chegou proposta ou
+  // resposta de troca → relê as trocas.
+  useBus('posters:changed', () => {
+    if (open) loadOwned();
+  });
+  useBus('whispers:new', (event) => {
+    if (open && (event.type === 'poster_trade' || event.type === 'poster_trade_result')) loadTrades();
+  });
 
   const claimable = useMemo(() => (state?.missions || []).filter((m) => !m.claimed && m.progress >= m.target).length, [state?.missions]);
   const incomingTrades = useMemo(() => (trades || []).filter((tr) => tr.status === 'pending' && tr.incoming).length, [trades]);

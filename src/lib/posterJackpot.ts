@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react';
 import { supabase } from './supabase';
 import { tmdbImage } from './tmdbImage';
-import { POSTERS_CHANGED_EVENT, clearEquippedCache, loadEquippedPosters, posterKey, useEquippedPoster, useEquippedPosters, type EquippedMap, type EquippedPoster } from './equippedPosters';
+import {
+  POSTERS_CHANGED_EVENT,
+  currentPostersGeneration,
+  loadEquippedPosters,
+  markPostersStale,
+  posterKey,
+  useEquippedPoster,
+  useEquippedPosters,
+  type EquippedMap,
+  type EquippedPoster,
+} from './equippedPosters';
 import { Q, fetchCached, invalidate, ownerNow, patchCached, peekCached, takeBootPart, useCached, useOwner, type Cached } from './data';
 
 // Poster Jackpot (30/10/2026): a roleta do Oracle Hub que sorteia pôsteres
@@ -425,11 +435,12 @@ export type { EquippedPoster, EquippedMap };
 
 const CHANGED_EVENT = POSTERS_CHANGED_EVENT;
 let myPostersPromise: Promise<OwnedPoster[]> | null = null;
+// a geração da coleção guardada (lib/equippedPosters.ts, markPostersStale)
+let myPostersGeneration = -1;
 
 export function notifyPostersChanged() {
   myPostersPromise = null;
-  clearEquippedCache();
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(CHANGED_EVENT));
+  markPostersStale();
 }
 
 // O motivo de um giro recusado pelo banco (mensagem da exceção).
@@ -469,7 +480,11 @@ export async function claimMission(key: string): Promise<{ tickets: number }> {
 }
 
 export function loadMyPosters(): Promise<OwnedPoster[]> {
+  // 05/12/2026: a coleção guardada só vale se nada mudou desde então, nem aqui
+  // nem de fora (a troca que o amigo aceitou; ver lib/equippedPosters.ts).
+  if (myPostersGeneration !== currentPostersGeneration()) myPostersPromise = null;
   if (!myPostersPromise) {
+    myPostersGeneration = currentPostersGeneration();
     myPostersPromise = (async () => {
       const { data, error } = await supabase.rpc('get_my_posters');
       if (error) throw error;
@@ -480,6 +495,15 @@ export function loadMyPosters(): Promise<OwnedPoster[]> {
     });
   }
   return myPostersPromise;
+}
+
+// Lê a coleção de novo, agora (05/12/2026): a gaveta do Jackpot chama ao abrir.
+// É a rede de segurança para o que o aviso ao vivo não pegou (o app fechado ou
+// o canal em descanso quando o amigo aceitou a troca). Só a coleção: os
+// equipados têm a regra deles.
+export function refreshMyPosters(): Promise<OwnedPoster[]> {
+  myPostersPromise = null;
+  return loadMyPosters();
 }
 
 // A coleção de quem está logado (para o menu de equipar na biblioteca).
