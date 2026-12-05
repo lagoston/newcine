@@ -1,0 +1,119 @@
+/* A porta dos reels (05/12/2026; src/pages/ReelDoor.tsx). Prefixo rd-.
+   Só transform e opacity; a única animação sem fim (os três pontinhos do modo
+   demonstração) para com "reduzir movimento". */
+
+@keyframes rd-card-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px) rotate(2deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rd-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) rotate(-3deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.04) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rd-dot {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translateY(-8px);
+    opacity: 1;
+  }
+}
+
+.rd-card-in {
+  animation: rd-card-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.rd-reveal-in {
+  animation: rd-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.rd-card-pop {
+  animation: rd-pop 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.rd-dot {
+  animation: rd-dot 900ms ease-in-out infinite;
+}
+
+/* a palavra do fim do modo demonstração, nas faixas da lua do logotipo */
+.rd-word {
+  background: linear-gradient(90deg, #b9a6ff, #e2a9f3 38%, #a6cff5 70%, #86e3cc);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: none;
+}
+
+/* o quadro do modo demonstração: a tela inteira no celular; no computador, um
+   9:16 no meio, com a altura da janela (pronto para recortar ao gravar) */
+.rd-demo-frame {
+  width: 100vw;
+  height: 100dvh;
+}
+
+@media (min-aspect-ratio: 10/16) {
+  .rd-demo-frame {
+    height: 100dvh;
+    width: calc(100dvh * 9 / 16);
+  }
+}
+
+.rd-hand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  pointer-events: none;
+  transition: transform 360ms cubic-bezier(0.3, 0.7, 0.2, 1);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+}
+
+.rd-hand svg {
+  transition: transform 120ms ease-out;
+  transform-origin: 18px 4px;
+}
+
+.rd-hand.is-pressing svg {
+  transform: scale(0.86) translateY(3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-card-in,
+  .rd-reveal-in,
+  .rd-card-pop,
+  .rd-dot {
+    animation: none;
+  }
+}

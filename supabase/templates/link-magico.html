@@ -1,0 +1,105 @@
+{{- /*
+  E-mail "Magic Link" do Supabase (Authentication → Emails → Magic Link).
+  05/12/2026 — a porta dos reels (src/pages/ReelDoor.tsx, claude/ponte-reels.md)
+  pede o código com signInWithOtp. Conta NOVA recebe o "Confirm signup"
+  (confirmar-cadastro.html, que já traz o código); conta que JÁ EXISTE recebe
+  este modelo. O modelo padrão do Supabase só tem o link, e no iPhone o link
+  abre no Safari, longe do navegador do Instagram onde a pessoa avaliou: por
+  isso o código ({{ .Token }}) vem primeiro, como no de cadastro. O botão
+  continua o {{ .ConfirmationURL }} (volta para a porta com as notas no
+  endereço, ?n=, e a porta guarda sozinha).
+
+  O resto (idioma pelo "lang", o truque do modo escuro do Gmail no iPhone, as
+  imagens -v1) é o mesmo do confirmar-cadastro.html: ver o comentário de lá.
+*/ -}}
+{{- $en := false -}}
+{{- with .Data }}{{ with .lang }}{{ if eq (printf "%v" .) "en" }}{{ $en = true }}{{ end }}{{ end }}{{ end -}}
+<!doctype html>
+<html lang="{{ if $en }}en{{ else }}pt-BR{{ end }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<meta name="x-apple-disable-message-reformatting">
+<title>CineOracle</title>
+<style>
+  @font-face { font-family: 'Pixelify Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url(https://cineoracle.com/fonts/pixelify-sans-latin-wght-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Courier Prime'; font-style: normal; font-weight: 700; font-display: swap; src: url(https://cineoracle.com/fonts/courier-prime-latin-700-normal.woff2) format('woff2'); }
+  :root { color-scheme: dark; supported-color-schemes: dark; }
+  body { margin: 0; padding: 0; background: #120D22; }
+  a { color: #C4B5FD; }
+  u + .body .gm-s { background: #000000; mix-blend-mode: screen; }
+  u + .body .gm-d { background: #000000; mix-blend-mode: difference; }
+  @media (max-width: 600px) {
+    .co-px { padding-left: 22px !important; padding-right: 22px !important; }
+    .co-h1 { font-size: 28px !important; }
+    .co-code { font-size: 34px !important; letter-spacing: 7px !important; }
+  }
+</style>
+</head>
+<body class="body" style="margin:0;padding:0;background-color:#120D22;background-image:linear-gradient(#120D22,#120D22);">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#120D22;font-size:1px;line-height:1px;">
+  {{ if $en }}Your code: {{ .Token }}. Or tap the button to sign in.{{ else }}Seu código: {{ .Token }}. Ou toque no botão para entrar.{{ end }}
+</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#120D22" style="background-color:#120D22;background-image:linear-gradient(#120D22,#120D22);">
+  <tr>
+    <td align="center" style="padding:28px 12px 40px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+        <tr>
+          <td align="center" style="padding:0 0 18px;">
+            <a href="https://cineoracle.com" style="text-decoration:none;"><img src="https://cineoracle.com/email/cineoracle-v1.png" width="160" height="32" alt="CineOracle" style="display:block;border:0;width:160px;height:32px;color:#F3EAD3;font:700 20px Arial,sans-serif;"></a>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:0;">
+            <img src="https://cineoracle.com/email/oraculos-v1.jpg" width="520" alt="{{ if $en }}Bogart, Fincher and Cypher, the CineOracle oracles{{ else }}Bogart, Fincher e Cypher, os oráculos do CineOracle{{ end }}" style="display:block;border:0;width:100%;max-width:520px;height:auto;border-radius:20px 20px 0 0;color:#BDB4D6;font:14px Arial,sans-serif;">
+          </td>
+        </tr>
+        <tr>
+          <td class="co-px" bgcolor="#1C1433" style="background-color:#1C1433;background-image:linear-gradient(#1C1433,#1C1433);border-radius:0 0 20px 20px;padding:30px 36px 34px;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+            <div class="gm-s"><div class="gm-d"><h1 class="co-h1" style="margin:0 0 10px;font-family:'Pixelify Sans','Trebuchet MS',Arial,sans-serif;font-weight:600;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-size:32px;line-height:1.15;color:#F3EAD3;">{{ if $en }}Your sign-in code{{ else }}Seu código para entrar{{ end }}</h1></div></div>
+            <div class="gm-s"><div class="gm-d"><p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#D6D0E4;">
+              {{ if $en }}Hi{{ else }}Olá{{ end }}{{ with .Data }}{{ with .username }}, <span style="color:#F3EAD3;">@{{ . }}</span>{{ end }}{{ end }}! {{ if $en }}Here is the code to save your character on CineOracle.{{ else }}Aqui está o código para guardar o seu personagem no CineOracle.{{ end }}
+            </p></div></div>
+
+            <!-- o código, impresso num ingresso -->
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#F3EAD3" style="background-color:#F3EAD3;background-image:linear-gradient(#F3EAD3,#F3EAD3);border-radius:14px;">
+              <tr>
+                <td align="center" style="padding:7px;">
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#2B1A4A" style="background-color:#2B1A4A;background-image:linear-gradient(#2B1A4A,#2B1A4A);border:2px dashed #8C82A8;border-radius:9px;">
+                    <tr>
+                      <td align="center" style="padding:16px 12px 18px;">
+                        <div class="gm-s"><div class="gm-d"><p style="margin:0 0 6px;font-size:14px;line-height:1.4;color:#D6D0E4;">{{ if $en }}Your code{{ else }}Seu código{{ end }}</p></div></div>
+                        <div class="gm-s"><div class="gm-d"><p class="co-code" style="margin:0;font-family:'Courier Prime','Courier New',Courier,monospace;font-weight:700;font-size:40px;line-height:1.1;letter-spacing:10px;color:#FFFFFF;">{{ .Token }}</p></div></div>
+                        <div class="gm-s"><div class="gm-d"><p style="margin:10px 0 0;font-size:14px;line-height:1.45;color:#D6D0E4;">{{ if $en }}Type it in CineOracle, where you asked for the code.{{ else }}Digite no CineOracle, onde você pediu o código.{{ end }}</p></div></div>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+
+            <div class="gm-s"><div class="gm-d"><p style="margin:22px 0 14px;font-size:14px;line-height:1.4;color:#D6D0E4;text-align:center;">{{ if $en }}or{{ else }}ou{{ end }}</p></div></div>
+
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
+              <tr>
+                <td align="center" bgcolor="#7C3AED" style="border-radius:12px;background:#7C3AED;background-image:linear-gradient(90deg,#7C3AED,#C026D3);">
+                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;line-height:1.2;color:#FFFFFF;text-decoration:none;border-radius:12px;"><span class="gm-s" style="display:inline-block;"><span class="gm-d" style="display:inline-block;">{{ if $en }}Sign in{{ else }}Entrar{{ end }}</span></span></a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td align="center" style="padding:24px 16px 0;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#A39BBD;">
+            <div class="gm-s"><div class="gm-d">{{ if $en }}Didn’t ask for a code? You can ignore this e-mail: nothing changes in your account.{{ else }}Não pediu um código? Pode ignorar este e-mail: nada muda na sua conta.{{ end }}<br>
+            <a href="https://cineoracle.com" style="color:#A39BBD;text-decoration:underline;">cineoracle.com</a></div></div>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

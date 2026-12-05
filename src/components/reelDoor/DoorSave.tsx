@@ -1,0 +1,378 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Check, Loader2, Mail, KeyRound } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
+import { emit } from '../../lib/bus';
+import { markRevealSeen } from '../../lib/personaReveal';
+import {
+  cardKey,
+  cardTitle,
+  clearDoorProgress,
+  markDoorStep,
+  saveDoorRatings,
+  sendDoorCode,
+  verifyDoorCode,
+  type DoorCard,
+  type DoorRating,
+} from '../../lib/reelDoor';
+import type { UserPersona } from '../../lib/persona';
+import { personaText } from '../../lib/persona';
+import { FOCUS_RING, INK, MIST, PAPER, PIXEL, VELVET, ratingTone } from '../../lib/oracleTheme';
+import type { DoorCopy } from './copy';
+
+// Guardar o personagem: só o e-mail e um código de 6 dígitos (sem senha, sem
+// nome de usuário: o banco cria a conta com um nome que dá para trocar no
+// Perfil). Quem já está logado guarda com um toque. Depois de guardar: o
+// palpite do oráculo para a obra do reel, a senha opcional (para entrar em
+// outros aparelhos) e a entrada no site.
+//
+// Por que código e não link: no iPhone o link do e-mail abre no Safari, que
+// não divide a sessão com o navegador de dentro do Instagram, onde a pessoa
+// avaliou (claude/conta-e-e-mails.md). O botão do e-mail continua funcionando:
+// ele volta para a porta com as notas no endereço (?n=), e a página guarda.
+
+type Step = 'email' | 'code' | 'done';
+
+interface DoorSaveProps {
+  slug: string;
+  ref_: string | null;
+  // o endereço de volta do botão do e-mail (a porta, com as notas em ?n=)
+  returnPath: string;
+  title: DoorCard | null;
+  ratings: DoorRating[];
+  persona: UserPersona;
+  userId: string | null;
+  language: string;
+  copy: DoorCopy;
+  // guardar sozinho ao abrir (quem voltou logado pelo botão do e-mail)
+  autoSave?: boolean;
+  onShare?: () => void;
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+const errorText = (error: unknown, copy: DoorCopy, phase: 'send' | 'verify'): string => {
+  const e = error as { status?: number; code?: string; message?: string } | null;
+  const message = (e?.message || '').toLowerCase();
+  if (e?.status === 429 || message.includes('rate limit') || message.includes('security purposes') || e?.code === 'over_email_send_rate_limit') return copy.tooMany;
+  if (phase === 'verify' && (message.includes('expired') || message.includes('invalid') || e?.code === 'otp_expired')) return copy.wrongCode;
+  return copy.genericError;
+};
+
+const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, ratings, persona, userId, language, copy, autoSave = false, onShare }) => {
+  const navigate = useNavigate();
+  const [step, setStep] = useState<Step>('email');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+  const [guess, setGuess] = useState<number | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [password, setPassword] = useState('');
+  const [passwordState, setPasswordState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const autoRan = useRef(false);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
+
+  const character = persona.persona ? personaText(persona.persona, language).character : '';
+  const ratedTitle = title ? ratings.find((r) => cardKey(r) === cardKey(title)) : undefined;
+
+  // guarda as notas na conta (nova ou antiga) e fecha o ciclo
+  const finish = async (uid: string) => {
+    await saveDoorRatings(uid, ratings);
+    emit('library:bulk', {});
+    if (persona.code) markRevealSeen(uid, persona.code, persona.persona?.tmdbId ?? null);
+    markDoorStep(slug, 'saved', ref_);
+    clearDoorProgress(slug);
+    setStep('done');
+    // o palpite para a obra do reel, se a pessoa não a avaliou no baralho
+    if (title && !ratedTitle) {
+      try {
+        const { data } = await supabase.rpc('get_title_prediction', { p_id: title.tmdbId, p_media_type: title.mediaType });
+        const answer = (data ?? {}) as { status?: string; predictedRating?: unknown };
+        if (answer.status === 'ok' && typeof answer.predictedRating === 'number') setGuess(Math.round(answer.predictedRating));
+      } catch {
+        // sem palpite agora: a linha não aparece
+      }
+    }
+  };
+
+  const saveLoggedIn = async () => {
+    if (!userId || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await finish(userId);
+    } catch (e) {
+      setError(errorText(e, copy, 'verify'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (autoSave && userId && !autoRan.current && step !== 'done') {
+      autoRan.current = true;
+      void saveLoggedIn();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoSave, userId]);
+
+  const send = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    const clean = email.trim().toLowerCase();
+    if (!EMAIL_RE.test(clean)) {
+      setError(copy.badEmail);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await sendDoorCode(clean, slug, ref_, returnPath, language);
+      setEmail(clean);
+      setStep('code');
+      setCooldown(60);
+    } catch (e) {
+      setError(errorText(e, copy, 'send'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const verify = async (event?: React.FormEvent) => {
+    event?.preventDefault();
+    const token = code.replace(/\D/g, '');
+    if (token.length !== 6) {
+      setError(copy.badCode);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const session = await verifyDoorCode(email, token);
+      await finish(session.user.id);
+    } catch (e) {
+      setError(errorText(e, copy, 'verify'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const savePassword = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (password.length < 6) {
+      setPasswordState('error');
+      return;
+    }
+    setPasswordState('saving');
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    setPasswordState(updateError ? 'error' : 'saved');
+  };
+
+  const panel = 'mt-5 w-full rounded-2xl p-5 text-left';
+  const panelStyle: React.CSSProperties = { background: VELVET, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)' };
+  const input = `mt-1.5 w-full h-12 rounded-xl px-4 text-[17px] outline-none ${FOCUS_RING}`;
+  const inputStyle: React.CSSProperties = { background: '#120D22', color: PAPER, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.18)' };
+  const primary = `mt-3 w-full h-12 rounded-xl inline-flex items-center justify-center gap-2 text-[16px] font-semibold text-white bg-gradient-to-r from-violet-600 to-fuchsia-600 disabled:opacity-60 ${FOCUS_RING}`;
+  const link = `text-sm underline underline-offset-4 disabled:opacity-50 ${FOCUS_RING}`;
+
+  if (step === 'done') {
+    const titleName = title ? cardTitle(title, language) : '';
+    return (
+      <div className={panel} style={panelStyle} aria-live="polite">
+        <p className="flex items-start gap-2 text-[19px] leading-snug" style={{ ...PIXEL, color: PAPER }}>
+          <Check className="mt-0.5 w-5 h-5 shrink-0 text-emerald-300" aria-hidden />
+          {copy.savedTitle(character)}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed" style={{ color: MIST }}>
+          {copy.savedLead}
+        </p>
+
+        {title && guess !== null && (
+          <div className="mt-4 rounded-xl p-4" style={{ background: PAPER, color: INK }}>
+            <p className="text-sm font-semibold">{copy.guessTitle(titleName)}</p>
+            <p className="mt-1 flex items-baseline gap-2">
+              <span className="text-4xl leading-none" style={{ ...PIXEL, color: '#6D28D9' }}>
+                {guess}
+              </span>
+              <span className="text-sm">{copy.guessOf}</span>
+            </p>
+            <p className="mt-1.5 text-xs">{copy.guessNote}</p>
+          </div>
+        )}
+        {title && ratedTitle && (
+          <p className="mt-4 text-sm" style={{ color: ratingTone(ratedTitle.rating).color }}>
+            {copy.ratedIt(titleName, ratedTitle.rating)}
+          </p>
+        )}
+
+        <div className="mt-4">
+          {!showPassword ? (
+            <button type="button" className={link} style={{ color: MIST }} onClick={() => setShowPassword(true)}>
+              {copy.passwordToggle}
+            </button>
+          ) : passwordState === 'saved' ? (
+            <p className="text-sm text-emerald-300">{copy.passwordSaved}</p>
+          ) : (
+            <form onSubmit={savePassword}>
+              <label className="block text-sm" style={{ color: MIST }}>
+                {copy.passwordLabel}
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setPasswordState('idle');
+                  }}
+                  className={input}
+                  style={inputStyle}
+                />
+              </label>
+              {passwordState === 'error' && (
+                <p className="mt-2 text-sm text-rose-300">{password.length < 6 ? copy.passwordShort : copy.genericError}</p>
+              )}
+              <button type="submit" disabled={passwordState === 'saving'} className={`mt-3 h-11 rounded-xl px-5 text-sm font-semibold ${FOCUS_RING}`} style={{ color: PAPER, background: 'rgba(255,255,255,0.08)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.18)' }}>
+                {copy.passwordSave}
+              </button>
+            </form>
+          )}
+        </div>
+
+        <button type="button" className={primary} onClick={() => navigate('/', { replace: true })}>
+          {copy.enter}
+        </button>
+        {onShare && (
+          <button type="button" className={`mt-3 w-full h-11 rounded-xl text-sm font-semibold ${FOCUS_RING}`} style={{ color: PAPER, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.18)' }} onClick={onShare}>
+            {copy.share}
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  if (userId) {
+    return (
+      <div className={panel} style={panelStyle}>
+        <p className="text-[19px]" style={{ ...PIXEL, color: PAPER }}>
+          {copy.saveTitle}
+        </p>
+        <button type="button" className={primary} disabled={busy} onClick={saveLoggedIn}>
+          {busy ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> : null}
+          {busy ? copy.confirming : copy.saveLoggedIn}
+        </button>
+        {error && <p className="mt-3 text-sm text-rose-300" role="alert">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className={panel} style={panelStyle}>
+      <p className="text-[19px]" style={{ ...PIXEL, color: PAPER }}>
+        {copy.saveTitle}
+      </p>
+      <p className="mt-2 text-sm leading-relaxed" style={{ color: MIST }}>
+        {copy.saveLead}
+      </p>
+
+      {step === 'email' ? (
+        <form onSubmit={send} className="mt-4" noValidate>
+          <label className="block text-sm" style={{ color: MIST }}>
+            {copy.emailLabel}
+            <span className="relative block">
+              <input
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={copy.emailPlaceholder}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError(null);
+                }}
+                className={`${input} pl-11`}
+                style={inputStyle}
+              />
+              <Mail className="pointer-events-none absolute left-4 top-[calc(50%+3px)] -translate-y-1/2 w-5 h-5" style={{ color: MIST }} aria-hidden />
+            </span>
+          </label>
+          <button type="submit" className={primary} disabled={busy}>
+            {busy ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> : null}
+            {busy ? copy.sending : copy.sendCode}
+          </button>
+        </form>
+      ) : (
+        <form onSubmit={verify} className="mt-4" noValidate>
+          <p className="text-sm leading-relaxed" style={{ color: PAPER }}>
+            {copy.codeSentTo(email)}
+          </p>
+          <label className="mt-3 block text-sm" style={{ color: MIST }}>
+            {copy.codeLabel}
+            <span className="relative block">
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]*"
+                maxLength={6}
+                value={code}
+                onChange={(e) => {
+                  setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                  setError(null);
+                }}
+                className={`${input} pl-11 tracking-[0.3em] tabular-nums`}
+                style={{ ...inputStyle, ...PIXEL }}
+              />
+              <KeyRound className="pointer-events-none absolute left-4 top-[calc(50%+3px)] -translate-y-1/2 w-5 h-5" style={{ color: MIST }} aria-hidden />
+            </span>
+          </label>
+          <button type="submit" className={primary} disabled={busy}>
+            {busy ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> : null}
+            {busy ? copy.confirming : copy.confirm}
+          </button>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              className={link}
+              style={{ color: MIST }}
+              onClick={() => {
+                setStep('email');
+                setCode('');
+                setError(null);
+              }}
+            >
+              {copy.changeEmail}
+            </button>
+            <button type="button" className={link} style={{ color: MIST }} disabled={busy || cooldown > 0} onClick={() => void send()}>
+              {cooldown > 0 ? copy.resendIn(cooldown) : copy.resend}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {error && (
+        <p className="mt-3 text-sm text-rose-300" role="alert">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="button"
+        className={`mt-4 ${link}`}
+        style={{ color: MIST }}
+        onClick={() => navigate('/auth', { state: { from: { pathname: `/${slug}` } } })}
+      >
+        {copy.haveAccount}
+      </button>
+    </div>
+  );
+};
+
+export default DoorSave;

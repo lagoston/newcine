@@ -1,6 +1,6 @@
 {
  "_": "Funções do banco que a tela chama e que já foram conferidas (existem e podem ser chamadas). Ver scripts/check-rpc.mjs.",
- "conferido_em": "2026-12-03",
+ "conferido_em": "2026-12-05",
  "confirmed": [
   "ack_cobra_kit_drops",
   "add_feed_comment",
@@ -79,6 +79,7 @@
   "get_poster_catalog_review",
   "get_profile_by_username",
   "get_profile_stats_v2",
+  "get_reel_door",
   "get_seasonal_event_state",
   "get_secret_friend",
   "get_secret_room",
@@ -120,8 +121,10 @@
   "mark_feed_story_viewed",
   "mesa_acervo2",
   "oracle_dna",
+  "preview_persona",
   "propose_poster_trade_multi",
   "redeem_invite",
+  "reel_door_mark",
   "remove_feed_comment",
   "remove_friendship",
   "respond_poster_trade_v2",

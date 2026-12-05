@@ -7,6 +7,7 @@ painel, em Authentication → Emails. Esta pasta guarda a versão em uso.
 |---|---|---|
 | Confirm signup | ver abaixo | `confirmar-cadastro.html` |
 | Reset password | ver abaixo | `trocar-senha.html` |
+| Magic Link | ver abaixo | `link-magico.html` (05/12/2026: o código para quem já tem conta e usa a porta dos reels) |
 
 Assunto do **Confirm signup** (o código no assunto deixa o iPhone sugerir o
 código no campo do app):
@@ -19,6 +20,12 @@ Assunto do **Reset password**:
 
 ```
 {{ $en := false }}{{ with .Data }}{{ with .lang }}{{ if eq (printf "%v" .) "en" }}{{ $en = true }}{{ end }}{{ end }}{{ end }}{{ if $en }}Change your CineOracle password{{ else }}Troque sua senha do CineOracle{{ end }}
+```
+
+Assunto do **Magic Link** (05/12/2026; o mesmo truque do código no assunto):
+
+```
+{{ $en := false }}{{ with .Data }}{{ with .lang }}{{ if eq (printf "%v" .) "en" }}{{ $en = true }}{{ end }}{{ end }}{{ end }}{{ if $en }}{{ .Token }} is your CineOracle code{{ else }}{{ .Token }} é o seu código do CineOracle{{ end }}
 ```
 
 Regras:
