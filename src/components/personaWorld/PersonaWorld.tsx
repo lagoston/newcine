@@ -6,7 +6,7 @@ import { MOOD_BY_LETTER, showCode, showLetter } from '../../lib/moods';
 import { FURNITURE, levelText, worldState, type PersonaWorld as World, type StudioArrangement, type WorldState, type WorldTitle } from '../../lib/personaWorld';
 import type { ThemeReading } from '../../lib/personaThemes';
 import { FOCUS_RING, INK, MIST, PAPER, PIXEL, ratingTone } from '../../lib/oracleTheme';
-import { MothCloseUp, PersonaScene, type Hotspot, type SceneArrange } from './PersonaScene';
+import { PersonaScene, type Hotspot, type SceneArrange } from './PersonaScene';
 import type { StudioDoors } from './useStudioDoors';
 import { canStore, canTurn, hasPet, placeItem, storeItem, turnItem, type ArrangeState, type ItemId, type SpotKind } from './studio';
 import { COBRA_RIFLE, hasCobraItem } from './cobraItems';
@@ -14,8 +14,11 @@ import StudioInventory, { type InventoryItem } from './StudioInventory';
 import EvolutionBar, { type EvolutionBarProps } from './EvolutionBar';
 import ShelfPots from './ShelfPots';
 import PersonaExplained from './PersonaExplained';
-import { Bar, Heading, Note, Tile, TitleThumb } from './bits';
+import MothShelf from './MothShelf';
+import { skinVars } from './moodSkin';
+import { Bar, Heading, Note, Tile } from './bits';
 import { STAGE_BG, fmtRating, studioArrange, studioPortrait } from './draw';
+import '../../styles/personaSkin.css';
 
 // O corpo do modal "Sua Persona", o mesmo na home e no perfil.
 //
@@ -53,6 +56,25 @@ import { STAGE_BG, fmtRating, studioArrange, studioPortrait } from './draw';
 //
 // 17/11/2026: arrumando, embaixo da cena aparece o inventário (StudioInventory):
 // os objetos que a pessoa tem, na sala ou guardados, com girar e guardar.
+//
+// 05/12/2026, pedido do Bruno:
+//   • "a borboleta está muito desconectada dos títulos que são a legenda dos
+//     'olhos' desenhados nas asas": a mariposa e os títulos dos olhos viraram
+//     um palco só, ligados por fios (MothShelf); as barras vêm depois;
+//   • a frase "Cada olho na asa é um título com nota 9 ou 10. Toque num olho
+//     para abrir." saiu; no lugar, a plaquinha "TÍTULOS QUE TE DEFINEM HOJE";
+//   • "não precisamos explicar nada, somos mágicos iludindo uma plateia": o
+//     bloco "Como o código se forma" saiu do fim (PersonaExplained);
+//   • a prateleira mais forte, a mesma que dá a forma da mariposa, passa a
+//     "ditar o design do modal por completo": a cor, o sinal e o céu
+//     (moodSkin.ts; a casca da gaveta em styles/personaSkin.css).
+
+// A plaquinha da prateleira dos olhos. (Textos novos ficam aqui, e não no
+// pt.json, que entra no pacote de abertura do site.)
+const PLAQUE = {
+  pt: { own: 'Títulos que te definem hoje', ownThen: 'Títulos que te definiam aqui', other: 'Títulos que definem {{name}} hoje' },
+  en: { own: 'Titles that define you today', ownThen: 'Titles that defined you here', other: 'Titles that define {{name}} today' },
+};
 
 // Arrumar o estúdio: o que a gaveta entrega para a página (PersonaWorldSheet).
 export interface ArrangeControls {
@@ -84,7 +106,6 @@ interface PersonaWorldProps {
   themesFailed: boolean;
   // compartilhar a Persona (só no seu, com Persona)
   onShare?: () => void;
-  onOpenGuide?: () => void;
   // sair do modal (ao seguir um link para outra página)
   onLeave?: () => void;
   // arrumar o estúdio (só no seu, e com a barra da Evolução em hoje)
@@ -93,13 +114,19 @@ interface PersonaWorldProps {
 
 const GHOST = `inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-white/15 hover:border-white/35 hover:bg-white/5 text-sm font-medium transition disabled:opacity-50 ${FOCUS_RING}`;
 
-const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName, onOpenTitle, openingKey = null, doors, evolution = null, themes, themesFailed, onShare, onOpenGuide, onLeave, arrange = null }) => {
+const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName, onOpenTitle, openingKey = null, doors, evolution = null, themes, themesFailed, onShare, onLeave, arrange = null }) => {
   const { t, i18n } = useTranslation();
   const reduceMotion = useReducedMotion();
   const st: WorldState = useMemo(() => worldState(world), [world]);
   const personaRef = useRef<HTMLElement>(null);
   const mothRef = useRef<HTMLElement>(null);
   const pt = i18n.language.startsWith('pt');
+  // a pele: a prateleira mais forte do trio (a que dá a forma da asa); sem Persona, a neutra
+  const skin = st.hasTrio ? st.trio[0] : null;
+  // a barra da Evolução está no passado: os títulos são os daquele ponto
+  const travelling = Boolean(evolution && evolution.position < evolution.total);
+  const plaque = PLAQUE[pt ? 'pt' : 'en'];
+  const plaqueText = isOwn ? (travelling ? plaque.ownThen : plaque.own) : plaque.other.replace('{{name}}', (ownerName ?? '').replace(/^@/, ''));
 
   const moodName = (letter: string | null) => (letter && MOOD_BY_LETTER[letter] ? t(MOOD_BY_LETTER[letter].labelKey) : '');
   const titleName = (title: WorldTitle) => (pt ? title.titlePt || title.titleEn : title.titleEn || title.titlePt) || t('personaWorld.untitled');
@@ -245,12 +272,12 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
           : t('personaWorld.level.max', { rated: whole(st.rated) });
 
   return (
-    <div className="space-y-6">
+    <div className={`pwt pwt-${skin ?? 'none'} space-y-6`} style={skinVars(skin)} data-skin={skin ?? 'none'}>
       {/* 1. O estúdio. No celular a cena vai de borda a borda da gaveta (o -mx-5
           desfaz o px-5 do corpo da OracleSheet): numa tela de 320 px ela ainda
           cabe em escala 2; com a margem, cairia para escala 1 e ficaria miúda. */}
       <div className="space-y-2.5">
-        <div className="-mx-5 sm:mx-0 sm:rounded-2xl py-1.5" style={{ background: STAGE_BG }}>
+        <div className="-mx-5 sm:mx-0 sm:rounded-2xl py-1.5" style={{ background: `var(--pw-stage, ${STAGE_BG})` }}>
           <PersonaScene world={world} state={st} label={st.hasTrio ? t('personaWorld.sceneLabel', { code: showCode(st.order ?? st.code) }) : t('personaWorld.sceneLabelEmpty')} extras={extras} hotspots={hotspots} arrange={sceneArrange} />
         </div>
         {/* Arrumar o estúdio: o convite e, arrumando, o passo de agora e os botões */}
@@ -284,7 +311,7 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
           ) : (
             <div className="flex justify-end">
               <button type="button" onClick={arrange.onStart} className={GHOST} style={{ color: PAPER }}>
-                <Armchair className="w-[18px] h-[18px] text-violet-300" aria-hidden />
+                <Armchair className="w-[18px] h-[18px]" style={{ color: 'var(--pw-a)' }} aria-hidden />
                 {t('studio.arrange.start')}
               </button>
             </div>
@@ -299,7 +326,7 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
           </span>
           {(st.nextAt || st.level === 0) && (
             <>
-              <Bar value={st.levelBar} tall label={t('personaWorld.level.aria', { pct: Math.floor(st.levelBar * 100), next: st.level + 1 })} />
+              <Bar value={st.levelBar} tall color="var(--pw-a)" label={t('personaWorld.level.aria', { pct: Math.floor(st.levelBar * 100), next: st.level + 1 })} />
               <span style={{ ...PIXEL, color: MIST }} className="shrink-0 text-[13px] leading-none">
                 {t('personaWorld.level.short', { n: st.level + 1 })}
               </span>
@@ -310,13 +337,12 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
       </section>
 
       {/* 3. Os potinhos: as nove prateleiras e os dados de cada uma */}
-      <ShelfPots world={world} st={st} isOwn={isOwn} ownerName={ownerName} themes={themes} themesFailed={themesFailed} onOpenTitle={onOpenTitle} openingKey={openingKey} onLeave={onLeave} />
+      <ShelfPots skin={skin} world={world} st={st} isOwn={isOwn} ownerName={ownerName} themes={themes} themesFailed={themesFailed} onOpenTitle={onOpenTitle} openingKey={openingKey} onLeave={onLeave} />
 
-      {/* 4. A mariposa de perto, com as barras: sempre, agora e a evolução desde o início */}
+      {/* 4. A mariposa e os títulos dos olhos, num palco só (os fios ligam cada
+          olho ao quadro dele); depois as barras: sempre, agora e a evolução */}
       <section ref={mothRef} className="scroll-mt-3 space-y-3">
-        <div className="rounded-2xl p-2" style={{ background: STAGE_BG }}>
-          <MothCloseUp world={world} state={st} onOpenTitle={onOpenTitle} label={creatureLabel} />
-        </div>
+        <MothShelf world={world} state={st} onOpenTitle={onOpenTitle} openingKey={openingKey} titleName={titleName} label={creatureLabel} heading={plaqueText} skin={skin} />
         {!st.hasTrio && <Note>{world.rated === 0 ? t('personaWorld.now.egg') : t('personaWorld.now.larva')}</Note>}
         {(st.hasTrio || evolution) && (
           <div className="grid gap-1.5 pt-1">
@@ -334,22 +360,10 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
         )}
       </section>
 
-      {/* 5. Os títulos dos olhos e o histórico (os últimos títulos) */}
-      {st.hasTrio && world.eyes.length > 0 && (
-        <section className="space-y-2">
-          <Note>{t('personaWorld.now.eyes')}</Note>
-          <ul className="grid grid-cols-6 gap-2 max-w-[440px]">
-            {world.eyes.map((title) => (
-              <li key={`${title.type}:${title.id}`} className="min-w-0">
-                <TitleThumb title={title} name={titleName(title)} onOpen={onOpenTitle} opening={openingKey === `${title.type}:${title.id}`} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* 5. O histórico (os últimos títulos) */}
       {world.last.length > 0 && (
         <section className="space-y-1">
-          <Heading>{t('personaWorld.now.last')}</Heading>
+          <Heading sigil={skin}>{t('personaWorld.now.last')}</Heading>
           <ol>
             {world.last.map((title) => (
               <li key={`${title.type}:${title.id}`}>
@@ -373,8 +387,8 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
         </section>
       )}
 
-      {/* 6. A Persona, com as explicações */}
-      <PersonaExplained ref={personaRef} world={world} st={st} isOwn={isOwn} onShare={onShare} onOpenGuide={onOpenGuide} />
+      {/* 6. A Persona */}
+      <PersonaExplained ref={personaRef} skin={skin} world={world} st={st} isOwn={isOwn} onShare={onShare} />
     </div>
   );
 };

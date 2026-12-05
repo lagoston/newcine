@@ -821,11 +821,6 @@
       "familyTime": "Você valoriza filmes pra ver junto: animações, fantasia e aventuras que encantam qualquer idade.",
       "laughOutLoud": "Pra você, rir é essencial: comédias, sátiras e personagens absurdos que salvam qualquer noite."
     },
-    "howItWorks": {
-      "pointsText": "Cada filme ou série das prateleiras que você avalia soma a sua nota na prateleira dele: um 10 soma 10, um 3 soma 3. Quanto mais você vê — e gosta — de um tipo de história, mais forte a prateleira fica.",
-      "personaText": "As três prateleiras mais fortes formam o código de três letras, na sua ordem: a primeira letra é a sua prateleira mais forte. São 84 Personas, cada uma com um personagem de cinema, e a ordem das letras não muda a Persona (MAC, ACM e CAM são a mesma). Ela muda sozinha, mas não a cada nota: uma prateleira de fora só entra no código quando abre 10 pontos de vantagem sobre a mais fraca das três.",
-      "thresholdText": "Ela aparece a partir de {{count}} títulos das prateleiras avaliados (filmes ou séries), em pelo menos 3 prateleiras diferentes."
-    },
     "reveal": {
       "title": "A revelação",
       "line1": "O Oráculo leu as suas prateleiras...",
@@ -4495,15 +4490,12 @@
       "themesError": "Não deu para buscar os temas agora."
     },
     "persona": {
-      "title": "A Persona",
-      "howTitle": "Como o código se forma",
-      "guide": "Ver as 84 personalidades no guia do estúdio"
+      "title": "A Persona"
     },
     "now": {
       "stripAlways": "Sempre",
       "stripNow": "Agora",
       "stripWings": "Asas",
-      "eyes": "Cada olho na asa é um título com nota 9 ou 10. Toque num olho para abrir.",
       "last": "Os últimos títulos",
       "egg": "O ovo choca com o primeiro título avaliado.",
       "larva": "Cada título das prateleiras vira um gomo, na cor do humor dele. Com 10 títulos em 3 humores, ela tece o casulo e sai mariposa."

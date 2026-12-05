@@ -38,7 +38,8 @@ const strict = process.argv.includes('--strict');
 const FAMILIES = [
   ['poker.css', 'posterPoker.css', 'pokerEntry.css', 'posterJackpot.css', 'flyingChip.css', 'posterCuration.css'],
   ['cosmetics.css', 'cosmeticKits.css', 'cosmeticKits.art.css', 'profileCard.css'],
-  ['pixelUi.css', 'pixelSheet.css', 'profileCard.css', 'ratingSheet.css'],
+  // personaSkin.css (05/12/2026) pinta a casca de pixel da gaveta "Sua Persona" na cor da prateleira
+  ['pixelUi.css', 'pixelSheet.css', 'profileCard.css', 'ratingSheet.css', 'personaSkin.css'],
   ['index.css', 'motion.css'],
 ];
 const STATE = /^(is|has)-/;

@@ -1,12 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, Share2 } from 'lucide-react';
+import { Share2 } from 'lucide-react';
 import { MOOD_BY_LETTER, withMoodAlpha } from '../../lib/moods';
 import { personaText } from '../../lib/persona';
 import type { PersonaWorld, WorldState } from '../../lib/personaWorld';
 import { FOCUS_RING, MIST, PAPER, PIXEL, VELVET } from '../../lib/oracleTheme';
 import { MoodChip, PersonaCard, PersonaCode } from '../PersonaBits';
-import { Bar, Heading, Note } from './bits';
+import { Bar, Heading } from './bits';
 
 // A Persona, no fim do modal, com as explicações (15/11/2026).
 //
@@ -28,6 +28,15 @@ import { Bar, Heading, Note } from './bits';
 //     do estúdio, que tem as 84.
 // Quem ainda não tem Persona vê o "???" com o que falta e a mesma explicação.
 //
+// 05/12/2026, pedido do Bruno: "Não precisamos daquele blocão de texto lá em
+// baixo explicando em 'como o código se forma', não precisamos explicar nada,
+// somos mágicos iludindo uma plateia, somos um espelho do usuário e um
+// retrato de suas escolhas". O bloco saiu (a soma das notas, as três mais
+// fortes, a regra dos 10 pontos, o mínimo) e, com ele, o atalho para as 84
+// personalidades: o guia continua na estante do estúdio. Ficam a carta, o
+// código, o texto e as três prateleiras com o que cada uma revela (o espelho).
+// Quem ainda não tem Persona vê o "???", o que falta e a barra.
+//
 // Quando a barra da Evolução está no passado, `world` é o estúdio daquele
 // ponto: a seção mostra a Persona que a pessoa era ali.
 
@@ -37,10 +46,11 @@ interface PersonaExplainedProps {
   isOwn: boolean;
   // compartilhar a Persona (só no seu, com Persona)
   onShare?: () => void;
-  onOpenGuide?: () => void;
+  // a letra da pele da gaveta (o sinal ao lado do título; undefined = sem pele)
+  skin?: string | null;
 }
 
-const PersonaExplained = React.forwardRef<HTMLElement, PersonaExplainedProps>(({ world, st, isOwn, onShare, onOpenGuide }, ref) => {
+const PersonaExplained = React.forwardRef<HTMLElement, PersonaExplainedProps>(({ world, st, isOwn, onShare, skin }, ref) => {
   const { t, i18n } = useTranslation();
   const entry = st.hasTrio ? (world.persona?.persona ?? null) : null;
   const text = entry ? personaText(entry, i18n.language) : null;
@@ -48,7 +58,7 @@ const PersonaExplained = React.forwardRef<HTMLElement, PersonaExplainedProps>(({
 
   return (
     <section ref={ref} className="scroll-mt-3 space-y-4">
-      <Heading>{t('personaWorld.persona.title')}</Heading>
+      <Heading sigil={skin}>{t('personaWorld.persona.title')}</Heading>
 
       {/* quem é */}
       <div className="flex items-start gap-4 min-w-0">
@@ -99,7 +109,7 @@ const PersonaExplained = React.forwardRef<HTMLElement, PersonaExplainedProps>(({
           {text.blurb}
         </p>
       )}
-      {!st.hasTrio && <Bar value={Math.min(1, st.counted / threshold)} tall label={t('oracle.intro.progressLabel')} />}
+      {!st.hasTrio && <Bar value={Math.min(1, st.counted / threshold)} tall color="var(--pw-a)" label={t('oracle.intro.progressLabel')} />}
 
       {/* por que essas três letras */}
       {st.hasTrio && (
@@ -124,23 +134,6 @@ const PersonaExplained = React.forwardRef<HTMLElement, PersonaExplainedProps>(({
         </div>
       )}
 
-      {/* como o código se forma */}
-      <div className="rounded-xl p-3.5 ring-1 ring-white/10" style={{ background: VELVET }}>
-        <p className="text-[15px] font-semibold" style={{ color: PAPER }}>
-          {t('personaWorld.persona.howTitle')}
-        </p>
-        <div className="mt-1.5 space-y-2">
-          <Note>{t('oracle.howItWorks.pointsText')}</Note>
-          <Note>{t('oracle.howItWorks.personaText')}</Note>
-          <Note>{t('oracle.howItWorks.thresholdText', { count: threshold })}</Note>
-        </div>
-        {onOpenGuide && (
-          <button type="button" onClick={onOpenGuide} className={`mt-2.5 inline-flex items-center justify-start gap-1.5 text-[13px] font-medium rounded ${FOCUS_RING}`} style={{ color: '#7DD3FC' }}>
-            <BookOpen className="w-4 h-4" aria-hidden />
-            {t('personaWorld.persona.guide')}
-          </button>
-        )}
-      </div>
     </section>
   );
 });

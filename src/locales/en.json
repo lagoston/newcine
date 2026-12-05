@@ -818,11 +818,6 @@
       "familyTime": "You value films to watch together: animation, fantasy and adventures that charm any age.",
       "laughOutLoud": "For you, laughing is essential: comedies, satires and absurd characters that save any night."
     },
-    "howItWorks": {
-      "pointsText": "Every shelf film or series you rate adds your rating to its shelf: a 10 adds 10, a 3 adds 3. The more you watch — and like — a kind of story, the stronger that shelf gets.",
-      "personaText": "The three strongest shelves form the three-letter code, in your own order: the first letter is your strongest shelf. There are 84 Personas, each with a movie character, and the order of the letters does not change the Persona (MAC, ACM and CAM are the same one). It changes on its own, but not with every rating: an outside shelf only enters the code once it opens a 10-point lead over the weakest of the three.",
-      "thresholdText": "It appears once {{count}} shelf titles are rated (films or series), across at least 3 different shelves."
-    },
     "reveal": {
       "title": "The reveal",
       "line1": "The Oracle has read your shelves...",
@@ -4496,15 +4491,12 @@
       "themesError": "Couldn't load the themes right now."
     },
     "persona": {
-      "title": "The Persona",
-      "howTitle": "How the code is formed",
-      "guide": "See the 84 personalities in the studio guide"
+      "title": "The Persona"
     },
     "now": {
       "stripAlways": "Always",
       "stripNow": "Now",
       "stripWings": "Wings",
-      "eyes": "Each eye on the wing is a title rated 9 or 10. Tap an eye to open it.",
       "last": "The latest titles",
       "egg": "The egg hatches with the first rated title.",
       "larva": "Every shelf title becomes a segment, in the color of its mood. With 10 titles across 3 moods, it spins the cocoon and comes out a moth."

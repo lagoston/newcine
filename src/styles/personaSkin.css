@@ -1,0 +1,304 @@
+/* ======================================================================
+   A pele da gaveta "Sua Persona" · 05/12/2026
+
+   Pedido do Bruno: a prateleira mais forte (a que dá a forma da mariposa)
+   "também ditar o design do modal por completo […] que de fato seja serena
+   também, nada insano". A cor, o sinal e o céu da mariposa vêm dela
+   (components/personaWorld/moodSkin.ts). Aqui ficam:
+     1. o palco da mariposa com a prateleira dos olhos (MothShelf.tsx);
+     2. a casca da gaveta (o fio, a barra do título, a luz do alto) na cor da
+        prateleira. A casca fica FORA do conteúdo, então a cor chega a ela por
+        :has(). Num navegador sem :has() a casca fica na cor de sempre e só o
+        conteúdo veste a pele.
+   Quem importa é PersonaWorld.tsx (só baixa com a gaveta).
+   ====================================================================== */
+
+/* ---------- 1. o palco e a prateleira dos olhos ---------- */
+.pw-stage {
+  padding: 6px 6px 14px;
+  background: var(--pw-stage, #0d0919);
+  box-shadow: inset 0 0 0 2px var(--pw-a-soft, rgba(167, 139, 250, 0.16));
+}
+
+/* a fileira dos quadros: o chão do céu (montanhas, colinas) continua por trás */
+.pw-stage [data-eye-shelf] {
+  background: var(--pw-ground, transparent);
+}
+
+/* o quadro de um título: a moldura na cor da prateleira dele */
+.pw-frame {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 2 / 3;
+  padding: 2px;
+  background: color-mix(in srgb, var(--pw-f, #bdb4d6) 62%, #120d22);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.18s ease-out,
+    background-color 0.18s ease-out;
+}
+@supports not (background: color-mix(in srgb, red 50%, blue)) {
+  .pw-frame {
+    background: var(--pw-f, #bdb4d6);
+  }
+}
+.pw-frame-art {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #1c1433;
+}
+/* aceso: a centelha chegou, ou o mouse, o dedo ou o foco estão nele */
+.pw-frame[data-lit],
+.pw-frame:focus-visible {
+  transform: translateY(-3px);
+  background: var(--pw-f, #bdb4d6);
+}
+@media (hover: hover) {
+  .pw-frame:hover {
+    transform: translateY(-3px);
+    background: var(--pw-f, #bdb4d6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw-frame {
+    transition: none;
+  }
+  .pw-frame[data-lit],
+  .pw-frame:focus-visible,
+  .pw-frame:hover {
+    transform: none;
+  }
+}
+
+/* a prateleira: a tábua (a face de cima clara, a da frente escura, as pontas
+   em degrau) e as duas mãos-francesas embaixo */
+.pw-plank {
+  position: relative;
+  height: 19px;
+  margin: 0 2px;
+}
+.pw-plank::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 11px;
+  background: linear-gradient(to bottom, var(--pw-wood, #3a2f5c) 0 4px, var(--pw-wood-dark, #1c1433) 4px 100%);
+  box-shadow: inset 0 1px 0 rgba(243, 234, 211, 0.2);
+  clip-path: polygon(0 0, 100% 0, 100% 4px, calc(100% - 3px) 4px, calc(100% - 3px) 100%, 3px 100%, 3px 4px, 0 4px);
+}
+.pw-plank > i {
+  position: absolute;
+  top: 11px;
+  left: 13%;
+  width: 12px;
+  height: 8px;
+  background: var(--pw-wood, #3a2f5c);
+  filter: brightness(0.72);
+  clip-path: polygon(0 0, 100% 0, 100% 4px, calc(100% - 4px) 4px, calc(100% - 4px) 100%, 4px 100%, 4px 4px, 0 4px);
+}
+.pw-plank > i + i {
+  left: auto;
+  right: 13%;
+}
+
+/* a plaquinha, como a de um quadro de museu */
+.pw-plaque {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: calc(100% - 12px);
+  margin: 5px auto 0;
+  padding: 6px 10px 5px;
+  background: var(--pw-wood-dark, #1c1433);
+  box-shadow: inset 0 0 0 2px var(--pw-a-line, rgba(167, 139, 250, 0.42));
+  color: #f3ead3;
+  font-size: 13px;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+  text-wrap: balance;
+  clip-path: polygon(
+    3px 0,
+    calc(100% - 3px) 0,
+    calc(100% - 3px) 3px,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 3px) 100%,
+    3px 100%,
+    3px calc(100% - 3px),
+    0 calc(100% - 3px),
+    0 3px,
+    3px 3px
+  );
+}
+@media (min-width: 640px) {
+  .pw-plaque {
+    font-size: 14px;
+  }
+}
+
+/* ---------- 2. a casca da gaveta na cor da prateleira ---------- */
+/* (geradas de lib/moods.ts: o fio, a luz do alto, a barra do título e o fechar) */
+/* M · Mind-Blowing */
+.os-pixel:has(.pwt-M) {
+  --px-line: rgba(244, 114, 182, 0.5);
+}
+.os-pixel:has(.pwt-M) .os-pixel-in {
+  background: linear-gradient(to bottom, #2d1934 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-M) .os-head {
+  border-bottom-color: rgba(244, 114, 182, 0.34);
+  background: #3c2247;
+}
+.os-pixel:has(.pwt-M) .os-close::before {
+  background: rgba(244, 114, 182, 0.5);
+}
+.os-pixel:has(.pwt-M) .os-close::after {
+  background: #5a3468;
+}
+/* X · Sombrio */
+.os-pixel:has(.pwt-X) {
+  --px-line: rgba(168, 163, 192, 0.5);
+}
+.os-pixel:has(.pwt-X) .os-pixel-in {
+  background: linear-gradient(to bottom, #241f35 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-X) .os-head {
+  border-bottom-color: rgba(168, 163, 192, 0.34);
+  background: #312948;
+}
+.os-pixel:has(.pwt-X) .os-close::before {
+  background: rgba(168, 163, 192, 0.5);
+}
+.os-pixel:has(.pwt-X) .os-close::after {
+  background: #483f6b;
+}
+/* P · Sensorial */
+.os-pixel:has(.pwt-P) {
+  --px-line: rgba(45, 212, 191, 0.5);
+}
+.os-pixel:has(.pwt-P) .os-pixel-in {
+  background: linear-gradient(to bottom, #152535 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-P) .os-head {
+  border-bottom-color: rgba(45, 212, 191, 0.34);
+  background: #1f3148;
+}
+.os-pixel:has(.pwt-P) .os-close::before {
+  background: rgba(45, 212, 191, 0.5);
+}
+.os-pixel:has(.pwt-P) .os-close::after {
+  background: #2b4b6b;
+}
+/* A · Aventuras */
+.os-pixel:has(.pwt-A) {
+  --px-line: rgba(56, 189, 248, 0.5);
+}
+.os-pixel:has(.pwt-A) .os-pixel-in {
+  background: linear-gradient(to bottom, #17223c 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-A) .os-head {
+  border-bottom-color: rgba(56, 189, 248, 0.34);
+  background: #202d51;
+}
+.os-pixel:has(.pwt-A) .os-close::before {
+  background: rgba(56, 189, 248, 0.5);
+}
+.os-pixel:has(.pwt-A) .os-close::after {
+  background: #2d4678;
+}
+/* C · Catarse */
+.os-pixel:has(.pwt-C) {
+  --px-line: rgba(129, 140, 248, 0.5);
+}
+.os-pixel:has(.pwt-C) .os-pixel-in {
+  background: linear-gradient(to bottom, #1f1c3c 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-C) .os-head {
+  border-bottom-color: rgba(129, 140, 248, 0.34);
+  background: #2b2651;
+}
+.os-pixel:has(.pwt-C) .os-close::before {
+  background: rgba(129, 140, 248, 0.5);
+}
+.os-pixel:has(.pwt-C) .os-close::after {
+  background: #3f3a78;
+}
+/* Z · Adrenalina */
+.os-pixel:has(.pwt-Z) {
+  --px-line: rgba(248, 113, 113, 0.5);
+}
+.os-pixel:has(.pwt-Z) .os-pixel-in {
+  background: linear-gradient(to bottom, #2e192b 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-Z) .os-head {
+  border-bottom-color: rgba(248, 113, 113, 0.34);
+  background: #3d223c;
+}
+.os-pixel:has(.pwt-Z) .os-close::before {
+  background: rgba(248, 113, 113, 0.5);
+}
+.os-pixel:has(.pwt-Z) .os-close::after {
+  background: #5b3358;
+}
+/* R · Romântico */
+.os-pixel:has(.pwt-R) {
+  --px-line: rgba(251, 146, 60, 0.5);
+}
+.os-pixel:has(.pwt-R) .os-pixel-in {
+  background: linear-gradient(to bottom, #2e1d25 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-R) .os-head {
+  border-bottom-color: rgba(251, 146, 60, 0.34);
+  background: #3d2734;
+}
+.os-pixel:has(.pwt-R) .os-close::before {
+  background: rgba(251, 146, 60, 0.5);
+}
+.os-pixel:has(.pwt-R) .os-close::after {
+  background: #5c3b4b;
+}
+/* F · Família */
+.os-pixel:has(.pwt-F) {
+  --px-line: rgba(250, 204, 21, 0.5);
+}
+.os-pixel:has(.pwt-F) .os-pixel-in {
+  background: linear-gradient(to bottom, #2e2420 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-F) .os-head {
+  border-bottom-color: rgba(250, 204, 21, 0.34);
+  background: #3d302e;
+}
+.os-pixel:has(.pwt-F) .os-close::before {
+  background: rgba(250, 204, 21, 0.5);
+}
+.os-pixel:has(.pwt-F) .os-close::after {
+  background: #5c4942;
+}
+/* L · Risadas */
+.os-pixel:has(.pwt-L) {
+  --px-line: rgba(74, 222, 128, 0.5);
+}
+.os-pixel:has(.pwt-L) .os-pixel-in {
+  background: linear-gradient(to bottom, #19262d 0, #120d22 440px) #120d22;
+}
+.os-pixel:has(.pwt-L) .os-head {
+  border-bottom-color: rgba(74, 222, 128, 0.34);
+  background: #23323f;
+}
+.os-pixel:has(.pwt-L) .os-close::before {
+  background: rgba(74, 222, 128, 0.5);
+}
+.os-pixel:has(.pwt-L) .os-close::after {
+  background: #324e5c;
+}

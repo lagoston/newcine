@@ -9,7 +9,7 @@ import PersonaWorks from '../PersonaWorks';
 // (src/overlays); aqui não se guarda mais o filme aberto nem se monta o menu.
 import { openTitle as openTitleLayer } from '../../overlays';
 import { PERSONA_THRESHOLD, type PersonaEntry, type UserPersona } from '../../lib/persona';
-import { arrangementOf, fetchPersonaWorld, savePersonaLayout, type PersonaWorld, type StudioArrangement, type WorldTitle } from '../../lib/personaWorld';
+import { arrangementOf, fetchPersonaWorld, savePersonaLayout, worldState, type PersonaWorld, type StudioArrangement, type WorldTitle } from '../../lib/personaWorld';
 import { oracleTintsLater } from '../../lib/oracleTints';
 import { getFullTitle } from '../../lib/titleCards';
 import { FOCUS_RING, MIST, PAPER } from '../../lib/oracleTheme';
@@ -18,6 +18,10 @@ import { fetchPersonaThemes, readThemes, type PersonaThemes } from '../../lib/pe
 import { rememberPatronus } from '../patronus/patronus';
 import PersonaWorldView from './PersonaWorld';
 import { useStudioDoors, type StudioJackpot } from './useStudioDoors';
+import { Sigil } from './bits';
+import { skinAccent } from './moodSkin';
+// a casca de pixel (05/12/2026); a cor dela, por prateleira, vem de styles/personaSkin.css
+import '../../styles/pixelSheet.css';
 
 // O guia do estúdio e a gaveta de compartilhar só são baixados quando alguém abre.
 const StudioGuide = lazy(() => import('./StudioGuide'));
@@ -62,6 +66,12 @@ const PersonaShareModal = lazy(() => import('../PersonaShareModal'));
 //
 // 17/11/2026: o arranjo em andamento leva também o inventário (o que está
 // guardado) e o giro de cada objeto; o cartão de quem abriu recebe os três.
+//
+// 05/12/2026, pedido do Bruno: a prateleira mais forte passa a "ditar o design
+// do modal por completo". A gaveta veste a casca de pixel (skin="pixel", a
+// mesma das gavetas do perfil e do Jackpot) e a cor, o sinal ao lado do título
+// e o céu da mariposa vêm da prateleira (moodSkin.ts, styles/personaSkin.css).
+// Com a barra da Evolução no passado, a pele é a da Persona daquele ponto.
 
 const GHOST_BUTTON = `inline-flex items-center gap-2 h-11 px-4 rounded-xl border border-white/15 hover:border-white/35 hover:bg-white/5 text-sm font-medium transition ${FOCUS_RING}`;
 const PRIMARY_BUTTON = `inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-2.5 rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 hover:from-violet-500 hover:to-fuchsia-500 text-white font-semibold text-center leading-snug shadow-lg shadow-fuchsia-900/30 transition ${FOCUS_RING}`;
@@ -260,15 +270,27 @@ const PersonaWorldSheet: React.FC<PersonaWorldSheetProps> = ({ open, onClose, ow
 
   const threshold = persona?.threshold || PERSONA_THRESHOLD;
   const counted = world?.counted ?? persona?.counted ?? 0;
+  // a letra da pele: a prateleira mais forte do que está na tela (null = sem Persona, a neutra)
+  const skin = useMemo(() => {
+    if (!shownWorld) return null;
+    const st = worldState(shownWorld);
+    return st.hasTrio ? st.trio[0] : null;
+  }, [shownWorld]);
 
   return (
     <>
       <OracleSheet
         open={open}
         onClose={onClose}
-        title={isOwn ? t('home.persona.title') : t('personaWorld.titleOf', { name: ownerName ?? '' })}
+        title={
+          <span className="inline-flex items-center gap-2.5 max-w-full">
+            <Sigil letter={skin} size={18} color={skinAccent(skin)} />
+            <span className="min-w-0 truncate">{isOwn ? t('home.persona.title') : t('personaWorld.titleOf', { name: ownerName ?? '' })}</span>
+          </span>
+        }
         subtitle={t('personaWorld.subtitle')}
         size="lg"
+        skin="pixel"
         escapeEnabled={!shareOpen && !guideOpen && !doors.covering}
       >
         <div className="space-y-6">
@@ -282,7 +304,6 @@ const PersonaWorldSheet: React.FC<PersonaWorldSheetProps> = ({ open, onClose, ow
               doors={doors}
               themes={themeReading}
               themesFailed={themesFailed && !themes}
-              onOpenGuide={openGuide}
               onLeave={onClose}
               onShare={
                 canShare

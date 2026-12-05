@@ -64,9 +64,11 @@ interface ShelfPotsProps {
   openingKey: string | null;
   // sair do modal (ao seguir para a Mesa dos Oráculos)
   onLeave?: () => void;
+  // a letra da pele da gaveta (o sinal ao lado do título; undefined = sem pele)
+  skin?: string | null;
 }
 
-const ShelfPots: React.FC<ShelfPotsProps> = ({ world, st, isOwn, ownerName, themes, themesFailed, onOpenTitle, openingKey, onLeave }) => {
+const ShelfPots: React.FC<ShelfPotsProps> = ({ world, st, isOwn, ownerName, themes, themesFailed, onOpenTitle, openingKey, onLeave, skin }) => {
   const { t, i18n } = useTranslation();
   const compact = useCompact();
   const [selected, setSelected] = useState<string | null>(null);
@@ -101,7 +103,7 @@ const ShelfPots: React.FC<ShelfPotsProps> = ({ world, st, isOwn, ownerName, them
   return (
     <section className="space-y-3">
       <div>
-        <Heading>{t('personaWorld.pots.title')}</Heading>
+        <Heading sigil={skin}>{t('personaWorld.pots.title')}</Heading>
         <Note>{t('personaWorld.pots.hint')}</Note>
       </div>
 

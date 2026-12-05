@@ -1,16 +1,16 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import type { PersonaWorld, WorldState, WorldTitle } from '../../lib/personaWorld';
+import type { PersonaWorld, WorldState } from '../../lib/personaWorld';
 import { FOCUS_RING, NIGHT, PAPER } from '../../lib/oracleTheme';
-import { drawLarva, drawMoth, drawRoom, mothSpec, paintFrame, studioArrange, studioPick, studioSpots, NO_IMAGES, RH, RW, type EyeHit, type SceneImages } from './draw';
+import { drawRoom, mothSpec, paintFrame, studioArrange, studioPick, studioSpots, NO_IMAGES, RH, RW, type SceneImages } from './draw';
 import { useFestArtReady } from './festArtSlot';
 import { loadSceneImages, sceneImagesKey } from './sceneImages';
 import { NO_EXTRAS, type ItemId, type SpotKind, type StudioExtras } from './studio';
 import { ambientInterval } from '../../lib/motion';
 
 // As duas telas da Persona viva (13/11/2026): a cabine inteira (PersonaScene) e
-// a mariposa de perto (MothCloseUp). As duas são um canvas pequeno ampliado em
+// a mariposa de perto (desde 05/12/2026 em MothShelf.tsx). As duas são um canvas pequeno ampliado em
 // escala INTEIRA (cada pixel do desenho ocupa k × k pixels da tela), para o
 // pixel art não borrar. O que se mexe roda a 8 quadros por segundo e para
 // quando a aba do navegador está escondida; com "reduzir movimento" ligado,
@@ -298,81 +298,7 @@ export const PersonaScene: React.FC<{
   );
 };
 
-// ---------------------------------------------------------------------------
-// A mariposa de perto (ou a lagarta, ou o ovo)
-// ---------------------------------------------------------------------------
-
-const CW = 96;
-const CH = 80;
-
-export const MothCloseUp: React.FC<{
-  world: PersonaWorld;
-  state: WorldState;
-  // toque num olho da asa: o título de nota 9 ou 10 que ele é
-  onOpenTitle?: (title: WorldTitle) => void;
-  label: string;
-  maxScale?: number;
-  className?: string;
-}> = ({ world, state, onOpenTitle, label, maxScale = 3, className = '' }) => {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const hitsRef = useRef<EyeHit[]>([]);
-  const tickRef = useRef(0);
-  const reduceMotion = useReducedMotion();
-  const k = useIntegerScale(wrapRef, CW, 'fit', maxScale);
-  const spec = useMemo(() => mothSpec(state, world), [state, world]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext('2d');
-    if (!canvas || !ctx) return;
-    const still = Boolean(reduceMotion);
-    const paint = () => {
-      ctx.clearRect(0, 0, CW, CH);
-      if (spec) {
-        hitsRef.current = drawMoth(ctx, 48, 42, 46, spec, still ? 1 : [1, 0.9, 0.78, 0.9][(tickRef.current >> 1) % 4]);
-      } else {
-        hitsRef.current = [];
-        drawLarva(ctx, 48, 42, world.rated === 0 ? 4 : 2, world);
-      }
-    };
-    paint();
-    if (still || !spec) return;
-    return runFrames(canvas, tickRef, paint);
-  }, [spec, world, reduceMotion]);
-
-  const pick = (event: React.MouseEvent<HTMLCanvasElement>) => {
-    if (!onOpenTitle) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * CW;
-    const y = ((event.clientY - rect.top) / rect.height) * CH;
-    // o olho mais perto do toque, com uma folga (o olho é pequeno para o dedo)
-    let best: EyeHit | null = null;
-    let bestDistance = Infinity;
-    hitsRef.current.forEach((hit) => {
-      const distance = Math.hypot(x - hit.x, y - hit.y);
-      if (distance <= hit.r + 4 && distance < bestDistance) {
-        best = hit;
-        bestDistance = distance;
-      }
-    });
-    if (best) onOpenTitle((best as EyeHit).eye.title);
-  };
-
-  return (
-    <div ref={wrapRef} className={`grid place-items-center ${className}`}>
-      <canvas
-        ref={canvasRef}
-        width={CW}
-        height={CH}
-        role="img"
-        aria-label={label}
-        onClick={onOpenTitle && spec && spec.eyes.length > 0 ? pick : undefined}
-        className="block max-w-full"
-        style={{ width: CW * k, height: CH * k, imageRendering: 'pixelated', cursor: onOpenTitle && spec && spec.eyes.length > 0 ? 'pointer' : undefined }}
-      />
-    </div>
-  );
-};
+// (05/12/2026: a mariposa de perto saiu daqui e virou o palco com a prateleira
+// dos olhos, em MothShelf.tsx, que só é baixado com a gaveta "Sua Persona".)
 
 export default PersonaScene;
