@@ -6,9 +6,10 @@ import DoorArrow from '../home/DoorArrow';
 import { MOOD_BY_KEY, MOOD_BY_LETTER, showCode, type Mood } from '../../lib/moods';
 import { personaOrder, personaText, topMoodKeys, PERSONA_THRESHOLD } from '../../lib/persona';
 import { levelText, worldState, type PersonaWorld } from '../../lib/personaWorld';
-import { FOCUS_RING, MIST, PAPER, PIXEL, withAlpha } from '../../lib/oracleTheme';
+import { FOCUS_RING, MIST, NIGHT, PAPER, PIXEL, withAlpha } from '../../lib/oracleTheme';
+import { useCalm } from '../../lib/motion';
 import { PersonaScene } from './PersonaScene';
-import { RH, RW } from './draw';
+import { GOLD, RH, RW } from './draw';
 import type { StudioDoors } from './useStudioDoors';
 
 // O cartão do estúdio: a versão reduzida do "Sua Persona", a mesma na home e
@@ -35,6 +36,13 @@ import type { StudioDoors } from './useStudioDoors';
 //     cena fica em 3× quando a janela tem altura para isso (780 px), senão 2×.
 // Só se toca no que brilha na cena (useStudioDoors); o nome e o botão abrem o
 // modal completo.
+//
+// 05/12/2026 — pedido do Bruno: "Além do botão de setinha no topo e o clique na
+// borboleta, vamos adicionar um botão no canto inferior esquerdo criativo e
+// instigador que leva para o modal expandido. Troque a frase 'tudo que brilha
+// pode ser tocado' por 'Dica: toque nos itens do estúdio'". O botão é o olho da
+// asa (`peek`, mais abaixo): no celular fica no canto de baixo, à esquerda, com
+// a dica ao lado; no computador entrou no lugar do "Abrir o estúdio".
 
 const DEFAULT_TINTS = ['#A78BFA', '#F0ABFC', '#38BDF8'];
 
@@ -92,6 +100,7 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
   const { t, i18n } = useTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
   const { side, k } = useCardLayout(cardRef, roomy);
+  const calm = useCalm();
 
   const persona = world?.persona ?? null;
   const st = useMemo(() => (world ? worldState(world) : null), [world]);
@@ -157,6 +166,31 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
         <span key={index} className="flex-1" style={{ background: color, boxShadow: `0 0 10px 1px ${withAlpha(color, 0.6)}` }} />
       ))}
     </span>
+  );
+
+  // O olho da asa: um dos olhos que a mariposa leva nas asas (o aro dourado, a
+  // cor da prateleira mais forte, a pupila com o brilho), que pisca de vez em
+  // quando e convida a decifrar o que as asas dizem. É o que o modal completo
+  // mostra desde hoje, com cada olho ligado ao título dele. O piscar é o
+  // .animate-eye-blink que já morava no index.css (só transform, nada novo na
+  // abertura) e fica parado com "menos movimento". Só aparece com o estúdio em
+  // mãos, para o convite não trocar de texto no meio do carregamento.
+  const peek = world && (
+    <button
+      type="button"
+      onClick={onOpen}
+      data-studio-peek
+      className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 text-[14px] leading-none transition-transform active:scale-95 ${FOCUS_RING}`}
+      style={{ ...PIXEL, color: PAPER, background: 'rgba(10, 8, 22, 0.55)', boxShadow: `inset 0 0 0 1px ${withAlpha(tints[0], 0.5)}, 0 0 16px -6px ${tints[1]}` }}
+    >
+      <svg viewBox="0 0 7 7" width="21" height="21" shapeRendering="crispEdges" aria-hidden className={calm ? undefined : 'animate-eye-blink'}>
+        <path fill={GOLD} d="M2 0h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1z" />
+        <path fill={tints[0]} d="M2 1h3v1h1v3h-1v1h-3v-1h-1v-3h1z" />
+        <path fill={NIGHT} d="M2 2h3v3h-3z" />
+        <path fill={PAPER} d="M4 2h1v1h-1z" />
+      </svg>
+      {t(hasPersona ? 'studio.peek' : 'studio.peekEmpty')}
+    </button>
   );
 
   const scene =
@@ -246,10 +280,7 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
             <p className="mt-auto pt-5 text-[13px] leading-snug" style={{ color: MIST }}>
               {t('studio.hint')}
             </p>
-            <button type="button" onClick={onOpen} className={`group mt-3 inline-flex items-center gap-2 self-start rounded-xl text-sm font-semibold ${FOCUS_RING}`} style={{ color: PAPER }} aria-label={openAria}>
-              {t('studio.open')}
-              <DoorArrow colors={tints} />
-            </button>
+            <div className="mt-3 min-h-11 self-start">{peek}</div>
           </div>
         </>
       ) : (
@@ -262,9 +293,12 @@ const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, 
             <DoorArrow colors={tints} />
           </button>
           {scene}
-          <p className="px-4 pb-3.5 pt-0.5 text-center text-[13px] leading-snug sm:px-5" style={{ color: MIST }}>
-            {t('studio.hint')}
-          </p>
+          <div className="flex min-h-11 items-center gap-3 px-4 pb-3 pt-1 sm:px-5">
+            {peek}
+            <p className="min-w-0 flex-1 text-right text-[12px] leading-snug sm:text-[13px]" style={{ color: MIST, textWrap: 'balance' } as React.CSSProperties}>
+              {t('studio.hint')}
+            </p>
+          </div>
         </>
       )}
     </div>

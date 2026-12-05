@@ -4297,8 +4297,9 @@
     }
   },
   "studio": {
-    "hint": "Tudo o que brilha pode ser tocado.",
-    "open": "Abrir o estúdio",
+    "hint": "Dica: toque nos itens do estúdio",
+    "peek": "Decifrar as asas",
+    "peekEmpty": "Ver o que vai nascer",
     "spots": {
       "jackpot": "Poster Jackpot",
       "jackpotWaiting_one": "Poster Jackpot: {{count}} coisa esperando",

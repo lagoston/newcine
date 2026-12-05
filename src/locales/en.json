@@ -4298,8 +4298,9 @@
     }
   },
   "studio": {
-    "hint": "Everything that glows can be tapped.",
-    "open": "Open the studio",
+    "hint": "Tip: tap the items in the studio",
+    "peek": "Decode the wings",
+    "peekEmpty": "See what will hatch",
     "spots": {
       "jackpot": "Poster Jackpot",
       "jackpotWaiting_one": "Poster Jackpot: {{count}} thing waiting",
