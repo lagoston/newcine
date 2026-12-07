@@ -69,6 +69,13 @@ import '../../styles/oracleGuide.css';
 //   • 'ok': para ler. Botão: "Valeu".
 // "Chega de dicas" em todas. E no Acervo: a reação ao humor tocado ("Z,
 // Adrenalina: boa escolha!") e "nós três", que ensina a trocar de oráculo.
+//
+// 06/12/2026 — quem cria a conta pela porta dos reels (cineoracle.com/esquecer)
+// chega com 10 notas e a Persona, e o guia o tratava como veterano: caía na
+// home sem ninguém mostrar o caminho. A porta marca a chave 'porta' (DoorSave,
+// antes de as notas avisarem o guia), e então: o pergaminho na primeira home,
+// o quarto, o olho na volta seguinte, o palpite na ficha de um título, e a
+// formatura só depois do quarto e do olho (ou das letras do Acervo).
 
 type Kind = 'arrive' | 'react' | 'grad' | 'welcome';
 interface Shown {
@@ -425,8 +432,11 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       return null;
     }
 
-    // 2) a formatura: a Persona nasceu de quem ouviu o guia
-    if (s.persona && s.firstAt && !s.done && !has('formatura') && path === '/' && !blocked(false)) {
+    // 2) a formatura: a Persona nasceu de quem ouviu o guia (quem veio pela
+    //    porta já chega com ela: forma depois de conhecer o quarto e o olho)
+    const door = seen.current.has('porta');
+    const doorReady = !door || (has('quarto') && (has('olho') || has('letras')));
+    if (s.persona && s.firstAt && !s.done && !has('formatura') && doorReady && path === '/' && !blocked(false)) {
       return { id: 'formatura', who: 'bogart', text: lines.formatura[0], kind: 'grad', act: 'ok', target: firstVisible('[data-guide="estudio"]'), step: 0 };
     }
 
@@ -439,13 +449,15 @@ const Guide: React.FC<{ userId: string; createdAt?: string | null }> = ({ userId
       const add = el.querySelector('[data-guide="adicionar"]');
       if (!has('titulo') && s.rated === 0 && s.watch === 0 && visible(add)) return tip('titulo', 'arrive', add);
       const guess = el.querySelector('[data-guide="palpite"]');
-      if (!has('palpite') && has('titulo') && visible(guess)) return tip('palpite', 'arrive', guess);
+      if (!has('palpite') && (has('titulo') || door) && visible(guess)) return tip('palpite', 'arrive', guess);
       return null;
     }
     if (!PLACES.test(path) || blocked(false)) return null;
 
     if (path === '/') {
       const studio = firstVisible('[data-guide="estudio"]');
+      // quem veio pela porta: o pergaminho antes de tudo (depois, o quarto)
+      if (door && !has('boasvindas')) return { id: 'boasvindas', who: 'bogart', text: '', kind: 'welcome', act: 'ok', target: null };
       if (!s.persona && s.shelf >= 10 && s.moods < 3 && !has('humores')) return tip('humores', 'arrive', firstVisible(EYE));
       if (s.rated >= 3 && s.shelf === 0 && !has('fora')) return tip('fora', 'arrive', firstVisible(EYE));
       if (!s.persona && s.shelf >= 1 && !has('ovo') && studio) return tip('ovo', 'arrive', studio);

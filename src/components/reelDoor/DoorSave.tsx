@@ -4,6 +4,7 @@ import { Check, Loader2, Mail, KeyRound } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { emit } from '../../lib/bus';
 import { markRevealSeen } from '../../lib/personaReveal';
+import { markGuide } from '../../lib/guide/state';
 import {
   cardKey,
   cardTitle,
@@ -59,6 +60,14 @@ const errorText = (error: unknown, copy: DoorCopy, phase: 'send' | 'verify'): st
   return copy.genericError;
 };
 
+// Conta criada agora há pouco (pela própria porta)? 30 minutos dão folga para
+// quem volta pelo botão do e-mail.
+const isNewAccount = async (): Promise<boolean> => {
+  const { data } = await supabase.auth.getSession();
+  const born = Date.parse(data.session?.user?.created_at ?? '');
+  return Number.isFinite(born) && Date.now() - born < 30 * 60_000;
+};
+
 const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, ratings, persona, userId, language, copy, autoSave = false, onShare }) => {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>('email');
@@ -85,6 +94,10 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
   // guarda as notas na conta (nova ou antiga) e fecha o ciclo
   const finish = async (uid: string) => {
     await saveDoorRatings(uid, ratings);
+    // conta nova (06/12/2026): os oráculos recebem a pessoa na home. A chave
+    // vai antes do aviso das notas; sem ela, o guia veria 10 notas e a Persona
+    // e fecharia como veterano. Conta antiga continua como estava.
+    if (await isNewAccount()) await markGuide(['porta']).catch(() => null);
     emit('library:bulk', {});
     if (persona.code) markRevealSeen(uid, persona.code, persona.persona?.tmdbId ?? null);
     markDoorStep(slug, 'saved', ref_);

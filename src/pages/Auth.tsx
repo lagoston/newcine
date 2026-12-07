@@ -8,6 +8,7 @@ import { VELVET, PAPER, MIST } from '../lib/oracleTheme';
 import { useTranslation } from 'react-i18next';
 import { getInvitePreview, getPendingInvite, INVITE_REWARD } from '../lib/invite';
 import { supabase } from '../lib/supabase';
+import AuthCodeSignIn, { codeSignInCopy } from '../components/AuthCodeSignIn';
 
 // 02/12/2026: confirmar a conta sem sair do app. Pedido do Bruno (11h55): "Que
 // o e-mail optasse por abrir a versão PWA do app 'baixado' pelo usuário ao
@@ -106,6 +107,9 @@ export default function Auth() {
 
   // Authentication flow states
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot-password'>('signin');
+  // Entrar com um código no e-mail, sem senha (06/12/2026; components/AuthCodeSignIn).
+  // /auth?codigo=1 já abre assim.
+  const [codeLogin, setCodeLogin] = useState(() => searchParams.get('codigo') === '1');
   // Convite: quem chegou pelo link de alguém vê quem convidou no cadastro.
   const [inviter, setInviter] = useState<{ username: string; avatar_url: string | null } | null>(null);
   useEffect(() => {
@@ -206,6 +210,7 @@ export default function Auth() {
     if (searchParams.get('signup') !== 'true' && !(location.state as { recoveryFailed?: boolean } | null)?.recoveryFailed) {
       setMode('signin');
     }
+    setCodeLogin(searchParams.get('codigo') === '1');
     setError('');
   }, [location.key, searchParams]);
 
@@ -459,6 +464,7 @@ export default function Auth() {
   };
   
   const busy = isSubmitting || loading;
+  const codeSignIn = codeSignInCopy(i18n.language);
 
   // Tela "Verifique seu e-mail" — o ponto pulsante não é enfeite: indica
   // que a sessão está sendo verificada a cada 4s (confirmação em outra aba
@@ -547,6 +553,24 @@ export default function Auth() {
           </AuthTextButton>
         </div>
         {error && <div className="mt-5"><AuthError message={error} /></div>}
+      </AuthShell>
+    );
+  }
+
+  if (mode === 'signin' && codeLogin) {
+    return (
+      <AuthShell>
+        <AuthCodeSignIn
+          language={i18n.language}
+          initialEmail={email}
+          onBack={() => {
+            setCodeLogin(false);
+            setError('');
+          }}
+          onSignedIn={async () => {
+            await refreshSession();
+          }}
+        />
       </AuthShell>
     );
   }
@@ -663,6 +687,22 @@ export default function Auth() {
 
         <AuthSubmit label={submitLabel} loadingLabel={submitLoadingLabel} loading={busy} />
       </form>
+
+      {/* sem senha: quem criou a conta pela porta dos reels entra assim (06/12/2026) */}
+      {mode === 'signin' && (
+        <div className="mt-6 text-center">
+          <AuthTextButton
+            onClick={() => {
+              setError('');
+              setCodeLogin(true);
+            }}
+            disabled={busy}
+            style={{ color: PAPER }}
+          >
+            {codeSignIn.open}
+          </AuthTextButton>
+        </div>
+      )}
     </AuthShell>
   );
 }
