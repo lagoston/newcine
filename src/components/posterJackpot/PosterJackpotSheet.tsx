@@ -12,7 +12,7 @@ import LuckyMeter from './LuckyMeter';
 import JackpotReel, { reelKey, type JackpotReelHandle, type ReelCard } from './JackpotReel';
 import JackpotReveal, { Twinkle } from './JackpotReveal';
 import ContractPanel from './ContractPanel';
-import { CobraKitShelf, KitReveal, useCobraKits } from './CobraKits';
+import { KitReveal, useCobraKits } from './CobraKits';
 import { ackCobraKitDrops, equipCobraKit, kitName, type CobraKit, type CobraKitDrop } from '../../lib/cobraKits';
 import { MOOD_BY_KEY } from '../../lib/moods';
 import { ORACLE_BY_ID, PAPER, MIST, FOCUS_RING, VELVET, type OracleId } from '../../lib/oracleTheme';
@@ -649,29 +649,19 @@ const Machine: React.FC<{
   );
 };
 
+// a ordem das raridades na contagem da Coleção (a mais rara primeiro)
+const RARITY_ORDER: PosterRarity[] = ['legendary', 'epic', 'rare', 'common'];
+
 // ---------------------------------------------------------------------------
-// A coleção: só os pôsteres
+// A coleção: só os pôsteres (desde 06/12/2026 com quantos são, no alto)
 // ---------------------------------------------------------------------------
 
 const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; onLayer?: (open: boolean) => void }> = ({ list, onChanged, onLayer }) => {
   const { t, i18n } = useTranslation();
   const isPt = i18n.language.startsWith('pt');
-  // Os kits da Cobra (11/11/2026), depois dos pôsteres.
-  const cobra = useCobraKits();
-  const [kitBusy, setKitBusy] = useState<string | null>(null);
-  const applyKit = async (kit: CobraKit) => {
-    setKitBusy(kit.id);
-    try {
-      const used = await equipCobraKit(kit.id);
-      cobra.setLook((look) => (look ? { ...look, frame: used.frameId, banner: used.bannerId } : look));
-      toast.success(t('jackpot.kits.usedToast', { name: kitName(kit, isPt) }));
-    } catch (error) {
-      console.error('Kits da Cobra (usar):', error);
-      toast.error(t('jackpot.kits.useError'));
-    } finally {
-      setKitBusy(null);
-    }
-  };
+  // 06/12/2026: os kits da Cobra saíram daqui (pedido do Bruno: "Remova os kits
+  // da cobra de coleção, e os adicione na página do contrato da cobra"); moram
+  // no cofre da Cobra, na aba Contrato (CobraVault).
   const [open, setOpen] = useState<OwnedPoster | null>(null);
   const [busy, setBusy] = useState(false);
   // O detalhe do pôster (o menu expandido, com o menu do título dentro) é a
@@ -703,8 +693,36 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
     );
   }
 
+  // Quantos pôsteres a pessoa tem (06/12/2026, pedido do Bruno: "mostre o
+  // número de quantos pôsteres o usuário possui"), e quantos de cada raridade.
+  const byRarity = RARITY_ORDER.map((rarity) => ({ rarity, count: list.filter((p) => p.rarity === rarity).length })).filter((r) => r.count > 0);
+
   return (
     <div>
+      {list.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-x-3 gap-y-2" data-collection-count={list.length}>
+          <div className="min-w-0">
+            <h3 className="pj-display pj-gold-text text-[19px] sm:text-[21px] font-black leading-none">{t('jackpot.collection.title')}</h3>
+            <p className="mt-1.5 text-[14px] font-semibold tabular-nums" style={{ color: PAPER }}>
+              {t('jackpot.collection.count', { count: list.length })}
+            </p>
+          </div>
+          <ul className="flex flex-wrap items-center gap-1.5" aria-label={t('jackpot.collection.byRarityAria')}>
+            {byRarity.map(({ rarity, count }) => (
+              <li
+                key={rarity}
+                className="inline-flex items-center gap-1 h-7 pl-1.5 pr-2 text-[12.5px] font-semibold tabular-nums"
+                style={{ color: PAPER, background: 'rgba(255,255,255,0.05)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.12)' }}
+                aria-label={`${count} ${t(`jackpot.rarity.${rarity}`)}`}
+                title={t(`jackpot.rarity.${rarity}`)}
+              >
+                <RarityGem rarity={rarity} className="w-3.5 h-3.5" />
+                {count}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {list.length === 0 ? (
         <div className="py-12 text-center">
           <Trophy className="w-8 h-8 mx-auto" style={{ color: MIST }} aria-hidden />
@@ -745,17 +763,6 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
             </li>
           ))}
         </ul>
-      )}
-
-      {cobra.state && cobra.state.kits.length > 0 && (
-        <CobraKitShelf
-          kits={cobra.state.kits}
-          chance={cobra.state.chance}
-          avatarUrl={cobra.look?.avatarUrl ?? null}
-          inUse={(kit) => cobra.look?.frame === kit.frame_id && cobra.look?.banner === kit.banner_id}
-          busyId={kitBusy}
-          onUse={applyKit}
-        />
       )}
 
       <PosterInfoSheet poster={open} onClose={() => setOpen(null)} onLayer={onLayer}>

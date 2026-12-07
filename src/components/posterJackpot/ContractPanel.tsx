@@ -10,6 +10,7 @@ import { RarityGem } from './CollectorMark';
 import JackpotReveal from './JackpotReveal';
 import WaxSeal from './WaxSeal';
 import { LegendOffer, LegendPaper, LegendReveal } from './LegendContract';
+import { CobraVault, useCobraKits } from './CobraKits';
 import { JACKPOT_TOAST_STYLE } from './jackpotToast';
 import { PAPER, MIST, FOCUS_RING } from '../../lib/oracleTheme';
 import { cardArt } from '../../lib/poker/client/cosmetics';
@@ -32,7 +33,7 @@ import {
   type LegendContractResult,
   type PosterEffect,
 } from '../../lib/posterJackpot';
-import { equipCobraKit, kitName } from '../../lib/cobraKits';
+import { equipCobraKit, kitName, type CobraKit } from '../../lib/cobraKits';
 import { playReveal, primeJackpotAudio } from '../../lib/jackpotSound';
 import '../../styles/posterJackpot.css';
 
@@ -530,6 +531,10 @@ const ContractPanel: React.FC<{
   const [legendSaid, setLegendSaid] = useState<'kit' | 'chip' | null>(null);
   const [kitEquipping, setKitEquipping] = useState(false);
   const [kitEquipped, setKitEquipped] = useState(false);
+  // O cofre da Cobra (06/12/2026; antes, a prateleira dos kits na Coleção): os
+  // kits com "é seu", a cara da pessoa e o kit que está sendo posto no perfil.
+  const cobra = useCobraKits();
+  const [vaultBusy, setVaultBusy] = useState<string | null>(null);
   // O degrau que a pessoa escolheu (null = ainda não escolheu: vale o
   // degrau inicial, calculado logo abaixo).
   const [chosenTier, setChosenTier] = useState<ContractRarity | null>(null);
@@ -816,6 +821,8 @@ const ContractPanel: React.FC<{
     setLegendResult(res);
     setKitEquipped(false);
     setLegendPicked([]);
+    // um kit saiu do cofre: a vitrine e as fichas da oferta já mostram "é seu"
+    if (res.kit) void cobra.reload();
     if (res.prize === 'legend_chip') onLegendTickets?.(res.legendTickets);
     onCollectionChanged();
     setPhase('revealed');
@@ -834,7 +841,8 @@ const ContractPanel: React.FC<{
     if (!kit) return;
     setKitEquipping(true);
     try {
-      await equipCobraKit(kit.id);
+      const used = await equipCobraKit(kit.id);
+      cobra.setLook((look) => (look ? { ...look, frame: used.frameId, banner: used.bannerId } : look));
       setKitEquipped(true);
       toast.success(t('jackpot.kits.usedToast', { name: kitName(kit, isPt) }), { style: JACKPOT_TOAST_STYLE });
     } catch (error) {
@@ -842,6 +850,21 @@ const ContractPanel: React.FC<{
       toast.error(t('jackpot.kits.useError'), { style: JACKPOT_TOAST_STYLE });
     } finally {
       setKitEquipping(false);
+    }
+  };
+
+  // Usar um kit do cofre (o que era o Usar o kit da Coleção).
+  const applyVaultKit = async (kit: CobraKit) => {
+    setVaultBusy(kit.id);
+    try {
+      const used = await equipCobraKit(kit.id);
+      cobra.setLook((look) => (look ? { ...look, frame: used.frameId, banner: used.bannerId } : look));
+      toast.success(t('jackpot.kits.usedToast', { name: kitName(kit, isPt) }), { style: JACKPOT_TOAST_STYLE });
+    } catch (error) {
+      console.error('Kits da Cobra (usar):', error);
+      toast.error(t('jackpot.kits.useError'), { style: JACKPOT_TOAST_STYLE });
+    } finally {
+      setVaultBusy(null);
     }
   };
 
@@ -1012,7 +1035,18 @@ const ContractPanel: React.FC<{
             value={legendMode ? null : (tierFrom ?? 'common')}
             onChange={chooseTier}
             disabled={phase !== 'idle'}
-            extra={legendOpen ? <LegendOffer on={legendMode} disabled={phase !== 'idle'} size={legendSize} onPick={chooseLegend} /> : null}
+            extra={
+              legendOpen ? (
+                <LegendOffer
+                  on={legendMode}
+                  disabled={phase !== 'idle'}
+                  size={legendSize}
+                  onPick={chooseLegend}
+                  kits={cobra.state?.kits ?? []}
+                  avatarUrl={cobra.look?.avatarUrl ?? me?.avatar_url ?? null}
+                />
+              ) : null
+            }
           />
 
           {legendMode && legendInfo ? (
@@ -1030,6 +1064,16 @@ const ContractPanel: React.FC<{
           ) : null}
         </div>
       </section>
+
+      {legendMode && cobra.state && cobra.state.kits.length > 0 && (
+        <CobraVault
+          kits={cobra.state.kits}
+          avatarUrl={cobra.look?.avatarUrl ?? me?.avatar_url ?? null}
+          inUse={(kit) => cobra.look?.frame === kit.frame_id && cobra.look?.banner === kit.banner_id}
+          busyId={vaultBusy}
+          onUse={applyVaultKit}
+        />
+      )}
 
       {legendMode && (
         <section className="mt-5" aria-labelledby="pj-legend-pick-title">

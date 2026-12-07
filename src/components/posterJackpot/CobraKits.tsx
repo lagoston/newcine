@@ -10,11 +10,13 @@ import { fetchCobraKits, fetchMyLook, kitName, type CobraKit, type CobraKitsStat
 import { useAuth } from '../../lib/auth';
 import { PAPER, MIST, NIGHT, FOCUS_RING } from '../../lib/oracleTheme';
 import '../../styles/posterJackpot.css';
+import '../../styles/posterJackpotVault.css';
 
 // Os kits da Cobra na gaveta do Poster Jackpot (11/11/2026): a prévia do kit
 // com a cara da pessoa (o banner com a foto dela dentro da moldura do kit), a
-// revelação quando um giro com ficha especial traz um kit e a prateleira dos
-// cinco kits na Coleção (os que faltam ficam em silhueta, como no pôquer).
+// revelação quando um giro com ficha especial traz um kit e, desde 06/12/2026,
+// o cofre da Cobra na aba Contrato (antes uma prateleira na Coleção): os que
+// faltam ficam em silhueta, como no pôquer.
 
 // a Cobra é o Cypher: o retrato dele em pixel (03/12/2026; a foto padrão é das contas novas)
 const COBRA_AVATAR = '/oracles/cypher-v1.png';
@@ -55,7 +57,10 @@ export const KitPreview: React.FC<{
   username?: string;
   size?: 'lg' | 'sm';
   locked?: boolean;
-}> = ({ kit, avatarUrl, username = '', size = 'sm', locked = false }) => {
+  // Trancado, mas espiando (o cofre da Cobra, 06/12/2026): a cena aparece com
+  // a cor apagada, em vez da silhueta preta, para dar vontade.
+  peek?: boolean;
+}> = ({ kit, avatarUrl, username = '', size = 'sm', locked = false, peek = false }) => {
   const banner = banners[kit.banner_id as BannerId];
   const frame = frames[kit.frame_id as FrameId];
   const avatarSize = size === 'lg' ? 84 : 56;
@@ -77,7 +82,7 @@ export const KitPreview: React.FC<{
   return (
     <span
       className={`relative block w-full overflow-hidden rounded-2xl ${banner?.className ?? ''} ${size === 'lg' ? 'h-36' : 'h-24'}`}
-      style={locked ? { filter: 'grayscale(1) brightness(0.42) contrast(1.1)' } : undefined}
+      style={locked ? { filter: peek ? 'saturate(0.5) brightness(0.8)' : 'grayscale(1) brightness(0.42) contrast(1.1)' } : undefined}
       aria-hidden
     >
       {/* 03/12/2026: o aquário e o pântano (de enfeite; trancado, um quadro só) */}
@@ -177,40 +182,73 @@ export const KitReveal: React.FC<{
   );
 };
 
-// A prateleira dos kits na Coleção.
-export const CobraKitShelf: React.FC<{
+// Uma ficha redonda do kit, na oferta do contrato lendário (06/12/2026): a
+// moldura do kit com a foto da pessoa (é seu) ou um "?" no escuro (no cofre).
+export const KitToken: React.FC<{ kit: CobraKit; avatarUrl: string | null }> = ({ kit, avatarUrl }) => {
+  const frame = frames[kit.frame_id as FrameId];
+  return (
+    <span className={`pj-legend-token ${kit.owned ? 'is-owned' : ''}`}>
+      <span className={`block w-full h-full rounded-full overflow-hidden ${frame?.className ?? ''}`} style={{ background: NIGHT, animation: 'none' }}>
+        {kit.owned && avatarUrl ? (
+          <img src={avatarUrl} alt="" className="w-full h-full object-cover rounded-full" draggable={false} />
+        ) : kit.owned ? (
+          <User className="w-1/2 h-1/2 m-auto mt-[25%]" style={{ color: MIST }} aria-hidden />
+        ) : (
+          <span className="pj-legend-token-q">?</span>
+        )}
+      </span>
+      {kit.owned && (
+        <span className="pj-legend-token-check">
+          <Check className="w-2.5 h-2.5" aria-hidden />
+        </span>
+      )}
+    </span>
+  );
+};
+
+// O cofre da Cobra (06/12/2026), na aba Contrato, com o contrato lendário
+// escolhido. Pedido do Bruno: "Remova os kits da cobra de coleção, e os
+// adicione na página do contrato da cobra [...] Mostre de maneira provocativa
+// os kits nessa parte para instigar o usuário a fazer o contrato". Uma vitrine
+// que corre para o lado: os seus com a sua foto e Usar o kit; os que faltam no
+// escuro, com o nome à mostra e um brilho passando ("No cofre").
+export const CobraVault: React.FC<{
   kits: CobraKit[];
-  chance: number;
   avatarUrl: string | null;
   inUse: (kit: CobraKit) => boolean;
   busyId: string | null;
   onUse: (kit: CobraKit) => void;
-}> = ({ kits, chance, avatarUrl, inUse, busyId, onUse }) => {
+}> = ({ kits, avatarUrl, inUse, busyId, onUse }) => {
   const { t, i18n } = useTranslation();
   const isPt = i18n.language.startsWith('pt');
   const owned = kits.filter((k) => k.owned).length;
+  const left = kits.length - owned;
+  // os que faltam primeiro: é o que a Cobra quer mostrar
+  const ordered = [...kits.filter((k) => !k.owned), ...kits.filter((k) => k.owned)];
+  const lead = left === 0 ? t('jackpot.kits.vaultLeadAll') : owned === 0 ? t('jackpot.kits.vaultLeadNone', { count: kits.length }) : t('jackpot.kits.vaultLeadSome', { count: left });
   return (
-    <section className="mt-8" aria-labelledby="cobra-kits-title">
+    <section className="pj-vault mt-5" aria-labelledby="pj-vault-title">
       <div className="flex items-end justify-between gap-3">
-        <h3 id="cobra-kits-title" className="pj-display pj-gold-text text-[19px] sm:text-[21px] font-black leading-none inline-flex items-center gap-2">
+        <h3 id="pj-vault-title" className="pj-display pj-gold-text text-[19px] sm:text-[21px] font-black leading-none inline-flex items-center gap-2">
           <img src={COBRA_AVATAR} alt="" className="w-6 h-6 rounded-full" />
-          {t('jackpot.kits.shelfTitle')}
+          {t('jackpot.kits.vaultTitle')}
         </h3>
-        <span className="text-[12.5px] tabular-nums" style={{ color: MIST }}>
-          {t('jackpot.kits.count', { owned, total: kits.length })}
+        <span className="shrink-0 text-[12.5px] tabular-nums" style={{ color: MIST }}>
+          {t('jackpot.kits.vaultCount', { owned, total: kits.length })}
         </span>
       </div>
-      <p className="mt-1.5 text-[12.5px] leading-snug" style={{ color: MIST }}>
-        {t('jackpot.kits.shelfHint', { pct: Math.round(chance * 100) })}
-      </p>
-      <ul className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {kits.map((kit) => {
+      <p className="pj-vault-lead">{lead}</p>
+      <ul className="pj-vault-row">
+        {ordered.map((kit) => {
           const using = kit.owned && inUse(kit);
           return (
-            <li key={kit.id} className="rounded-2xl p-2 pb-2.5" style={{ background: 'rgba(255,255,255,0.03)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.08)' }}>
-              <KitPreview kit={kit} avatarUrl={avatarUrl} locked={!kit.owned} />
-              <div className="mt-2 px-1.5 flex items-center justify-between gap-2">
-                <span className="min-w-0 truncate text-[13.5px] font-semibold" style={{ color: kit.owned ? PAPER : MIST }}>
+            <li key={kit.id} className={`pj-vault-card ${kit.owned ? 'is-owned' : 'is-locked'}`}>
+              <span className="pj-vault-art relative block">
+                <KitPreview kit={kit} avatarUrl={avatarUrl} locked={!kit.owned} peek />
+                {!kit.owned && <span className="pj-vault-sheen" aria-hidden />}
+              </span>
+              <div className="mt-2 px-1 flex items-center justify-between gap-2">
+                <span className="min-w-0 truncate text-[13.5px] font-semibold" style={{ color: kit.owned ? PAPER : '#E9D08A' }}>
                   {kitName(kit, isPt)}
                 </span>
                 {kit.owned ? (
@@ -234,7 +272,7 @@ export const CobraKitShelf: React.FC<{
                 ) : (
                   <span className="shrink-0 inline-flex items-center gap-1 text-[12px]" style={{ color: MIST }}>
                     <Lock className="w-3 h-3" aria-hidden />
-                    {t('jackpot.kits.lockedChip')}
+                    {t('jackpot.kits.vaultLocked')}
                   </span>
                 )}
               </div>

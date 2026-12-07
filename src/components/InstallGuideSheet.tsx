@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, MoreHorizontal, PlusSquare, Share } from 'lucide-react';
+import { Check, ChevronDown, Copy, Menu, MoreHorizontal, PlusSquare, Share } from 'lucide-react';
 import { MIST, NIGHT, PAPER, PIXEL, VELVET, FOCUS_RING } from '../lib/oracleTheme';
 
 // A gaveta "Instalar no iPhone" (02/12/2026; ver InstallPrompt.tsx para o
@@ -11,6 +11,14 @@ import { MIST, NIGHT, PAPER, PIXEL, VELVET, FOCUS_RING } from '../lib/oracleThem
 // dentro do ⋯ ao lado do endereço; antes, estava direto na barra. (O Safari 26
 // congela o "iPhone OS 18_6" no user agent: a versão certa vem do "Version/".)
 //
+// 07/12/2026, o Bruno (iPhone): "no site mostra um símbolo de 3 pontinhos, mas
+// na realidade, o símbolo para se clicar no lado da URL são 3 linhas". É o
+// Safari 27 (iOS 27, setembro de 2026): o ⋯ saiu da barra compacta e o
+// Compartilhar foi para o menu da página, as três linhas à esquerda do
+// endereço; na folha de compartilhar, o "Adicionar à Tela de Início" pode estar
+// atrás do "Ver mais" (a bolinha com a seta para baixo). Sem "Version/" no user
+// agent, vale o Safari mais novo.
+//
 // Dentro de outro app (Instagram, Facebook, app do Google…) não há Safari nem
 // "Adicionar à Tela de Início": a gaveta pede para abrir no Safari e copia o
 // link.
@@ -18,12 +26,15 @@ import { MIST, NIGHT, PAPER, PIXEL, VELVET, FOCUS_RING } from '../lib/oracleThem
 const COPY = {
   pt: {
     title: (d: string) => `Instalar no ${d}`,
-    lead: 'O iPhone não deixa um site se instalar sozinho, mas são só três toques no Safari:',
-    leadIpad: 'O iPad não deixa um site se instalar sozinho, mas são só três toques no Safari:',
+    lead: 'O iPhone não deixa um site se instalar sozinho, mas é rápido no Safari:',
+    leadIpad: 'O iPad não deixa um site se instalar sozinho, mas é rápido no Safari:',
     stepMore: ['Toque em', 'e depois em', 'Compartilhar'],
+    stepMenu: ['Toque nas três linhas', 'à esquerda do endereço e depois em', 'Compartilhar'],
     stepShare: ['Toque em', 'Compartilhar'],
     stepAdd: ['Role e toque em', 'Adicionar à Tela de Início'],
+    stepAddMore: ['Toque em', 'Ver mais (se aparecer) e depois em', 'Adicionar à Tela de Início'],
     stepDone: ['Toque em', 'Adicionar'],
+    shareShown: 'O botão Compartilhar está à mostra na sua barra? Toque nele direto.',
     foot: 'Não aparece essa opção? Abra cineoracle.com direto no Safari.',
     ok: 'Entendi',
     appTitle: 'Abra no Safari',
@@ -34,12 +45,15 @@ const COPY = {
   },
   en: {
     title: (d: string) => `Install on ${d}`,
-    lead: "The iPhone doesn't let a site install itself, but it's just three taps in Safari:",
-    leadIpad: "The iPad doesn't let a site install itself, but it's just three taps in Safari:",
+    lead: "The iPhone doesn't let a site install itself, but it's quick in Safari:",
+    leadIpad: "The iPad doesn't let a site install itself, but it's quick in Safari:",
     stepMore: ['Tap', 'then', 'Share'],
+    stepMenu: ['Tap the three lines', 'left of the address, then', 'Share'],
     stepShare: ['Tap', 'Share'],
     stepAdd: ['Scroll and tap', 'Add to Home Screen'],
+    stepAddMore: ['Tap', 'View More (if it shows up), then', 'Add to Home Screen'],
     stepDone: ['Tap', 'Add'],
+    shareShown: 'Is the Share button showing in your bar? Tap it directly.',
     foot: "Don't see that option? Open cineoracle.com directly in Safari.",
     ok: 'Got it',
     appTitle: 'Open in Safari',
@@ -56,7 +70,9 @@ function readDevice() {
   // apps que abrem links por dentro: sem "Safari/" no user agent, ou com a marca do app
   const inApp = !/Safari\//.test(ua) || /FBAN|FBAV|Instagram|GSA\/|Line\/|TikTok|musical_ly|Twitter|LinkedInApp|Snapchat/.test(ua);
   const version = Number((ua.match(/Version\/(\d+)/) || [])[1] || 99);
-  return { ipad, inApp, oldSafari: version < 26 };
+  // até o 18: Compartilhar na barra; 26: dentro do ⋯; 27 em diante: no menu das três linhas
+  const safari: 'old' | 'dots' | 'lines' = version < 26 ? 'old' : version < 27 ? 'dots' : 'lines';
+  return { ipad, inApp, safari };
 }
 
 // os botões do Safari, do jeito que aparecem na barra
@@ -75,7 +91,7 @@ export default function InstallGuideSheet({ onClose }: { onClose: () => void }) 
   const { i18n } = useTranslation();
   const c = COPY[i18n.language?.startsWith('pt') ? 'pt' : 'en'];
   const reduceMotion = useReducedMotion();
-  const [{ ipad, inApp, oldSafari }] = useState(readDevice);
+  const [{ ipad, inApp, safari }] = useState(readDevice);
   const [copied, setCopied] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -100,19 +116,31 @@ export default function InstallGuideSheet({ onClose }: { onClose: () => void }) 
   };
 
   const steps: React.ReactNode[] = [
-    oldSafari ? (
+    safari === 'old' ? (
       <>
         {c.stepShare[0]} <Glyph label={c.stepShare[1]}><Share className="w-4 h-4" aria-hidden /></Glyph> <b style={{ color: PAPER }}>{c.stepShare[1]}</b>
       </>
-    ) : (
+    ) : safari === 'dots' ? (
       <>
         {c.stepMore[0]} <Glyph label="⋯"><MoreHorizontal className="w-4 h-4" aria-hidden /></Glyph> {c.stepMore[1]}{' '}
         <Glyph label={c.stepMore[2]}><Share className="w-4 h-4" aria-hidden /></Glyph> <b style={{ color: PAPER }}>{c.stepMore[2]}</b>
       </>
+    ) : (
+      <>
+        {c.stepMenu[0]} <Glyph label="≡"><Menu className="w-4 h-4" aria-hidden /></Glyph> {c.stepMenu[1]}{' '}
+        <Glyph label={c.stepMenu[2]}><Share className="w-4 h-4" aria-hidden /></Glyph> <b style={{ color: PAPER }}>{c.stepMenu[2]}</b>
+      </>
     ),
-    <>
-      {c.stepAdd[0]} <Glyph label={c.stepAdd[1]}><PlusSquare className="w-4 h-4" aria-hidden /></Glyph> <b style={{ color: PAPER }}>{c.stepAdd[1]}</b>
-    </>,
+    safari === 'lines' ? (
+      <>
+        {c.stepAddMore[0]} <Glyph label="⌄"><ChevronDown className="w-4 h-4" aria-hidden /></Glyph> {c.stepAddMore[1]}{' '}
+        <Glyph label={c.stepAddMore[2]}><PlusSquare className="w-4 h-4" aria-hidden /></Glyph> <b style={{ color: PAPER }}>{c.stepAddMore[2]}</b>
+      </>
+    ) : (
+      <>
+        {c.stepAdd[0]} <Glyph label={c.stepAdd[1]}><PlusSquare className="w-4 h-4" aria-hidden /></Glyph> <b style={{ color: PAPER }}>{c.stepAdd[1]}</b>
+      </>
+    ),
     <>
       {c.stepDone[0]} <b style={{ color: PAPER }}>{c.stepDone[1]}</b>
     </>,
@@ -172,7 +200,7 @@ export default function InstallGuideSheet({ onClose }: { onClose: () => void }) 
               ))}
             </ol>
             <p className="mt-5 text-[13px] leading-relaxed" style={{ color: MIST, opacity: 0.8 }}>
-              {c.foot}
+              {safari === 'old' ? c.foot : `${c.shareShown} ${c.foot}`}
             </p>
             <button ref={closeRef} type="button" onClick={onClose} className={`${button} mt-5 text-white bg-gradient-to-r from-violet-600 to-fuchsia-600`}>
               {c.ok}

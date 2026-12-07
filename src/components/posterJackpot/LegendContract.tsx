@@ -5,12 +5,13 @@ import { Check, ChevronRight, Loader2, Sparkles } from 'lucide-react';
 import PosterArt from './PosterArt';
 import { RarityGem } from './CollectorMark';
 import { ChipFace } from './Chips';
-import { KitPreview } from './CobraKits';
+import { KitPreview, KitToken } from './CobraKits';
 import WaxSeal from './WaxSeal';
 import { FOCUS_RING, MIST, PAPER } from '../../lib/oracleTheme';
 import { titleOf, type ContractPoster, type LegendContractInfo, type LegendContractResult } from '../../lib/posterJackpot';
 import { kitName, type CobraKit } from '../../lib/cobraKits';
 import '../../styles/posterJackpot.css';
+import '../../styles/posterJackpotVault.css';
 
 // ===========================================================================
 // O contrato lendário da Cobra (01/12/2026), as peças de tela.
@@ -24,8 +25,9 @@ import '../../styles/posterJackpot.css';
 // A lógica (o que está escolhido, assinar, a revelação) mora em ContractPanel,
 // junto com o contrato de sempre: é a mesma aba, o mesmo balcão e a mesma
 // barra de assinar. Aqui ficam só as três peças próprias dele:
-//   • LegendOffer: a oferta, numa faixa só dela embaixo dos três degraus (é
-//     outro tipo de negócio, não um quarto degrau: não sobe raridade);
+//   • LegendOffer: a oferta, num cartão só dela embaixo dos três degraus (é
+//     outro tipo de negócio, não um quarto degrau: não sobe raridade); desde
+//     06/12/2026 com o botão "Abrir o cofre" e as fichas dos kits;
 //   • LegendPaper: o contrato, com as duas vagas, o cofre e a lista do que a
 //     Cobra pode entregar. A lista é feita para crescer (cada prêmio é uma
 //     linha), porque outros itens vão entrar no cofre;
@@ -36,8 +38,23 @@ import '../../styles/posterJackpot.css';
 const COBRA_AVATAR = '/oracles/cypher-v1.png';
 const keyOf = (p: { id: number; effect: string }) => `${p.id}:${p.effect}`;
 
-export const LegendOffer: React.FC<{ on: boolean; disabled: boolean; size: number; onPick: () => void }> = ({ on, disabled, size, onPick }) => {
+// 06/12/2026, pedido do Bruno: "deixe o botão do contrato de 2 lendárias mais
+// intuitivo ao clique, ele isolado pela forma dos outros nem parece um botão de
+// contrato. Mostre de maneira provocativa os kits nessa parte". A faixa virou
+// um cartão com cara de botão: a troca (2 lendários › Cobra) e o nome; as
+// fichas dos kits (os seus com a sua foto, os que faltam com "?") e a
+// provocação da Cobra; e, de ponta a ponta, o botão dourado "Abrir o cofre ›"
+// (a seta chama de leve até a pessoa escolher). A vitrine inteira é o CobraVault, com ele escolhido.
+export const LegendOffer: React.FC<{
+  on: boolean;
+  disabled: boolean;
+  size: number;
+  onPick: () => void;
+  kits?: CobraKit[];
+  avatarUrl?: string | null;
+}> = ({ on, disabled, size, onPick, kits = [], avatarUrl = null }) => {
   const { t } = useTranslation();
+  const left = kits.filter((k) => !k.owned).length;
   return (
     <button
       type="button"
@@ -48,16 +65,34 @@ export const LegendOffer: React.FC<{ on: boolean; disabled: boolean; size: numbe
       aria-label={t('jackpot.contract.legend.offerAria', { count: size })}
       className={`pj-legend-offer ${on ? 'is-on' : ''} ${FOCUS_RING}`}
     >
-      <span className="pj-legend-offer-gems" aria-hidden>
-        {Array.from({ length: Math.min(size, 3) }, (_, i) => (
-          <RarityGem key={i} rarity="legendary" glint={on && i === 0} />
-        ))}
-        <ChevronRight className="w-3 h-3" />
-        <img src={COBRA_AVATAR} alt="" className="pj-legend-offer-cobra" draggable={false} />
+      <span className="pj-legend-offer-top">
+        <span className="pj-legend-offer-gems" aria-hidden>
+          {Array.from({ length: Math.min(size, 3) }, (_, i) => (
+            <RarityGem key={i} rarity="legendary" glint={on && i === 0} />
+          ))}
+          <ChevronRight className="w-3 h-3" />
+          <img src={COBRA_AVATAR} alt="" className="pj-legend-offer-cobra" draggable={false} />
+        </span>
+        <span className="min-w-0 flex-1 text-left">
+          <span className="pj-legend-offer-name">{t('jackpot.contract.legend.name')}</span>
+          <span className="pj-legend-offer-sub">{t('jackpot.contract.legend.offer', { count: size })}</span>
+        </span>
       </span>
-      <span className="min-w-0 text-left">
-        <span className="pj-legend-offer-name">{t('jackpot.contract.legend.name')}</span>
-        <span className="pj-legend-offer-sub">{t('jackpot.contract.legend.offer', { count: size })}</span>
+      {kits.length > 0 && (
+        <span className="pj-legend-offer-kits">
+          <span className="pj-legend-offer-tokens" aria-hidden>
+            {kits.map((kit) => (
+              <KitToken key={kit.id} kit={kit} avatarUrl={avatarUrl} />
+            ))}
+          </span>
+          <span className="pj-legend-offer-tease">{left > 0 ? t('jackpot.contract.legend.tease', { count: left }) : t('jackpot.contract.legend.teaseAll')}</span>
+        </span>
+      )}
+      {/* o botão de verdade, de ponta a ponta: o que o cartão faz ao toque */}
+      <span className="pj-legend-offer-cta" aria-hidden>
+        {on ? <Check className="w-4 h-4" /> : null}
+        {on ? t('jackpot.contract.legend.chosen') : t('jackpot.contract.legend.open')}
+        {on ? null : <ChevronRight className="pj-legend-offer-arrow w-4 h-4" />}
       </span>
     </button>
   );

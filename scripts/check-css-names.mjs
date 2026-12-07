@@ -36,7 +36,8 @@ const strict = process.argv.includes('--strict');
 
 // Arquivos que dividem classes de propósito.
 const FAMILIES = [
-  ['poker.css', 'posterPoker.css', 'pokerEntry.css', 'posterJackpot.css', 'flyingChip.css', 'posterCuration.css'],
+  // posterJackpotVault.css (06/12/2026): o cofre da Cobra, fora da abertura da Home; usa o .pj-legend-offer da gaveta
+  ['poker.css', 'posterPoker.css', 'pokerEntry.css', 'posterJackpot.css', 'posterJackpotVault.css', 'flyingChip.css', 'posterCuration.css'],
   ['cosmetics.css', 'cosmeticKits.css', 'cosmeticKits.art.css', 'profileCard.css'],
   // personaSkin.css (05/12/2026) pinta a casca de pixel da gaveta "Sua Persona" na cor da prateleira
   ['pixelUi.css', 'pixelSheet.css', 'profileCard.css', 'ratingSheet.css', 'personaSkin.css'],
