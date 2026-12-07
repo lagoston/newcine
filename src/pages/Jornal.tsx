@@ -2,8 +2,20 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import JornalEdition from '../components/jornal/JornalEdition';
-import { fetchJornalEdition, fetchJornalIndex, fetchJornalMe, markEditionRead, type JornalEditionData, type JornalIndexItem } from '../lib/jornal';
+import {
+  claimJornalChip,
+  fetchJornalChip,
+  fetchJornalEdition,
+  fetchJornalIndex,
+  fetchJornalMe,
+  markEditionRead,
+  type JornalChip,
+  type JornalEditionData,
+  type JornalIndexItem,
+} from '../lib/jornal';
+import { overlays } from '../overlays';
 import { JORNAL_NAME, crossTicketView, ticketView, type JornalMe } from '../lib/jornalShared';
 import { pad2 } from '../lib/transmissionEmail';
 import { MIST, NIGHT, PAPER, PIXEL, VELVET } from '../lib/oracleTheme';
@@ -37,6 +49,12 @@ const COPY = {
     archive: 'Edições anteriores',
     current: 'você está aqui',
     spoiler: 'spoiler',
+    // a ficha escondida (07/12/2026)
+    chipNormal: 'Achou! A ficha escondida desta edição é sua: +1 ficha para o Poster Jackpot.',
+    chipSpecial: 'Achou uma ficha especial! No Poster Jackpot ela sempre traz um pôster com efeito.',
+    chipAlready: 'A ficha escondida desta edição já é sua.',
+    chipError: 'A ficha escorregou. Tente de novo.',
+    chipSpin: 'Girar agora',
   },
   en: {
     loading: 'Opening the paper…',
@@ -50,6 +68,11 @@ const COPY = {
     archive: 'Past issues',
     current: 'you are here',
     spoiler: 'spoiler',
+    chipNormal: "Found it! This issue's hidden chip is yours: +1 chip for the Poster Jackpot.",
+    chipSpecial: 'You found a special chip! In the Poster Jackpot it always brings a poster with an effect.',
+    chipAlready: "This issue's hidden chip is already yours.",
+    chipError: 'The chip slipped away. Try again.',
+    chipSpin: 'Spin now',
   },
 };
 
@@ -117,6 +140,65 @@ export default function Jornal() {
   useEffect(() => setMe(undefined), [shownNumber]);
   const refreshTicket = useCallback(() => setMeRound((n) => n + 1), []);
 
+  // A ficha escondida (07/12/2026): lida junto com a edição; nula quando a
+  // edição não tem (a #01) ou não deu para ler (a edição abre igual).
+  const [chip, setChip] = useState<JornalChip | null>(null);
+  const [chipBusy, setChipBusy] = useState(false);
+  useEffect(() => {
+    setChip(null);
+    if (shownNumber === null) return;
+    let alive = true;
+    fetchJornalChip(shownNumber)
+      .then((data) => {
+        if (alive) setChip(data);
+      })
+      .catch((error) => console.error('Jornal (ficha):', error));
+    return () => {
+      alive = false;
+    };
+  }, [shownNumber]);
+  const claimChip = async () => {
+    if (!chip || chipBusy || shownNumber === null) return;
+    if (chip.claimed) {
+      toast(c.chipAlready, { icon: '🪙', id: 'jornal-chip' });
+      return;
+    }
+    setChipBusy(true);
+    const res = await claimJornalChip(shownNumber);
+    setChipBusy(false);
+    if (res.ok) {
+      setChip({ ...chip, kind: res.kind, claimed: true });
+      try {
+        navigator.vibrate?.(30);
+      } catch {
+        // sem vibração, tudo bem
+      }
+      toast.success(
+        (t) => (
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>{res.kind === 'special' ? c.chipSpecial : c.chipNormal}</span>
+            <button
+              type="button"
+              className="font-semibold underline underline-offset-2"
+              onClick={() => {
+                toast.dismiss(t.id);
+                overlays.open('jackpot', { tab: 'machine' });
+              }}
+            >
+              {c.chipSpin}
+            </button>
+          </span>
+        ),
+        { id: 'jornal-chip', duration: 6000 },
+      );
+    } else if (res.reason === 'already') {
+      setChip({ ...chip, kind: res.kind ?? chip.kind, claimed: true });
+      toast(c.chipAlready, { icon: '🪙', id: 'jornal-chip' });
+    } else {
+      toast.error(c.chipError, { id: 'jornal-chip' });
+    }
+  };
+
   useEffect(() => {
     const before = document.title;
     document.title = edition ? `${JORNAL_NAME} #${pad2(edition.number)} · CineOracle` : `${JORNAL_NAME} · CineOracle`;
@@ -158,7 +240,15 @@ export default function Jornal() {
         </div>
       ) : (
         <>
-          <JornalEdition edition={edition} lang={lang} ticket={ticketView(me)} crossTicket={crossTicketView(me)} onTicketChange={refreshTicket} />
+          <JornalEdition
+            edition={edition}
+            lang={lang}
+            ticket={ticketView(me)}
+            crossTicket={crossTicketView(me)}
+            onTicketChange={refreshTicket}
+            chip={chip && chip.seed >= 0 ? { ...chip, busy: chipBusy } : null}
+            onChipClaim={() => void claimChip()}
+          />
 
           {(edition.prev || edition.next) && (
             <nav className="mt-6 flex items-center justify-between gap-3" aria-label={c.archive}>

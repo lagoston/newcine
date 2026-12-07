@@ -19,6 +19,7 @@ import {
 } from '../../lib/jornalShared';
 import { PERSONA_THRESHOLD } from '../../lib/persona';
 import type { JornalEditionData } from '../../lib/jornal';
+import HiddenChip, { type HiddenChipView } from './HiddenChip';
 import '../../styles/jornal.css';
 
 // Uma edição do jornal dos oráculos, como folha de jornal (03/12/2026).
@@ -85,6 +86,12 @@ const COPY = {
     stamp: 'Spoiler',
     spoilers: 'contém spoilers',
     spoilersOf: (name: string | null) => (name ? `Esta edição contém spoilers de ${name}.` : 'Esta edição contém spoilers.'),
+    // a ficha escondida (07/12/2026): a dica embaixo do cabeçalho
+    chipHint: {
+      normal: 'Tem uma ficha do Poster Jackpot escondida nesta edição.',
+      special: 'Tem uma ficha especial do Poster Jackpot escondida nesta edição.',
+      claimed: 'Você achou a ficha escondida desta edição.',
+    },
     ticket: {
       loading: (tv: boolean) => (tv ? 'Qual nota o Oráculo prevê para você nessa série?' : 'Qual nota o Oráculo prevê para você nesse filme?'),
       predict: 'O Oráculo prevê para você',
@@ -126,6 +133,11 @@ const COPY = {
     stamp: 'Spoiler',
     spoilers: 'contains spoilers',
     spoilersOf: (name: string | null) => (name ? `This issue contains spoilers for ${name}.` : 'This issue contains spoilers.'),
+    chipHint: {
+      normal: "There's a Poster Jackpot chip hidden in this issue.",
+      special: "There's a special Poster Jackpot chip hidden in this issue.",
+      claimed: "You found this issue's hidden chip.",
+    },
     ticket: {
       loading: (tv: boolean) => (tv ? 'What rating does the Oracle predict for you on this series?' : 'What rating does the Oracle predict for you on this film?'),
       predict: 'The Oracle predicts for you',
@@ -235,7 +247,7 @@ function Chip({ kind, lang }: { kind: JornalSection['kind']; lang: 'pt' | 'en' }
   );
 }
 
-function Section({ s, lang, wide, rule, refs, preview }: { s: JornalSection; lang: 'pt' | 'en'; wide: boolean; rule: string; refs?: RefMap; preview: boolean }) {
+function Section({ s, lang, wide, rule, refs, preview, chip }: { s: JornalSection; lang: 'pt' | 'en'; wide: boolean; rule: string; refs?: RefMap; preview: boolean; chip?: ReactNode }) {
   const c = COPY[lang];
   const paras = paragraphs(s.body || '');
   const body = paras.length ? (
@@ -246,8 +258,9 @@ function Section({ s, lang, wide, rule, refs, preview }: { s: JornalSection; lan
     </div>
   ) : null;
   return (
-    <article className={`py-7 ${wide ? 'jn-sec-wide' : ''} ${rule}`} data-jornal-section={s.kind}>
+    <article className={`relative py-7 ${wide ? 'jn-sec-wide' : ''} ${rule}`} data-jornal-section={s.kind}>
       <Chip kind={s.kind} lang={lang} />
+      {chip}
       {s.kind === 'tribute' ? (
         <>
           <div className="mt-4 flex items-start gap-4">
@@ -400,6 +413,8 @@ export default function JornalEdition({
   ticket = { kind: 'loading' },
   crossTicket = { kind: 'loading' },
   onTicketChange,
+  chip = null,
+  onChipClaim,
 }: {
   edition: JornalEditionView;
   lang: 'pt' | 'en';
@@ -411,6 +426,9 @@ export default function JornalEdition({
   // chamado quando o menu da obra, aberto pelo ingresso, fecha: a pessoa pode
   // ter dado nota ou escrito a resenha, e o ingresso é lido de novo
   onTicketChange?: () => void;
+  // a ficha escondida (07/12/2026): só na página do jornal, nunca na prévia
+  chip?: HiddenChipView | null;
+  onChipClaim?: () => void;
 }) {
   const c = COPY[lang];
   const sections = (e.sections ?? []).filter(sectionFilled);
@@ -450,11 +468,28 @@ export default function JornalEdition({
   // o filtro de cor da cena (04/12/2026): rosa, roxo ou dourado
   const tintClass = e.hero_tint ? ` jn-tint jn-tint-${e.hero_tint}` : '';
 
+  // A ficha escondida (07/12/2026): os lugares que esta edição tem e, pela
+  // semente que vem do banco, o esconderijo dela. Mesma edição, mesmo lugar,
+  // em toda leitura; outra edição, outro lugar (o fim de um parágrafo, a cena,
+  // o cabeçalho, a assinatura, o ingresso, uma seção, o rodapé…).
+  const heroShown = crossHero || !!e.backdrop_path;
+  const spots: string[] = ['masthead', 'edition', 'headline', 'rule', 'signature', 'ticket', 'footer'];
+  if (heroShown) spots.push('hero');
+  if (sections.length > 0) spots.push('index');
+  paras.forEach((_, i) => spots.push(`p${i}`));
+  sections.forEach((_, i) => spots.push(`s${i}`));
+  const chipSpot = !preview && chip ? spots[chip.seed % spots.length] : null;
+  const chipAt = (key: string): ReactNode =>
+    chipSpot === key && chip ? <HiddenChip chip={chip} spot={key} lang={lang} onClaim={onChipClaim} /> : null;
+  // no tracejado, a ficha fica num ponto da largura que também vem da semente
+  const ruleLeft = chip ? 8 + (Math.floor(chip.seed / 7) % 84) : 50;
+
   return (
     <div className="jn-sheet-wrap">
       <article className="jn-sheet" aria-label={`${JORNAL_NAME}, ${editionLabel}`} data-jornal-edition={e.number} data-jornal-cross={x ? `${x.media_type}:${x.tmdb_id}` : undefined}>
         {/* ---------- o cabeçalho de jornal ---------- */}
-        <header className="text-center">
+        <header className="relative text-center">
+          {chipAt('masthead')}
           <div className="flex items-center justify-center gap-1.5" aria-hidden>
             {(['bogart', 'fincher', 'cypher'] as const).map((id) => (
               <img key={id} src={ORACLE_BY_ID[id].avatar} alt="" width={30} height={30} className="w-[30px] h-[30px] rounded-full" style={{ boxShadow: `0 0 0 2px ${INK}` }} />
@@ -476,8 +511,14 @@ export default function JornalEdition({
               </span>
               {date ? date.charAt(0).toUpperCase() + date.slice(1) : c.draft}
             </span>
+            {chipAt('edition')}
           </p>
           <div className="jn-rule" aria-hidden />
+          {chipSpot && chip && (
+            <p className={`jn-chip-hint ${chip.claimed ? 'is-claimed' : ''}`} data-jornal-chip-hint>
+              {chip.claimed ? c.chipHint.claimed : chip.kind === 'special' ? c.chipHint.special : c.chipHint.normal}
+            </p>
+          )}
         </header>
 
         {/* ---------- a matéria principal: a resenha ---------- */}
@@ -502,6 +543,7 @@ export default function JornalEdition({
                 </div>
               </div>
               {spoiler && <SpoilerStamp text={c.stamp} floating />}
+              {chipAt('hero')}
             </div>
           ) : (
             e.backdrop_path && (
@@ -514,6 +556,7 @@ export default function JornalEdition({
                   </span>
                 </button>
                 {spoiler && <SpoilerStamp text={c.stamp} floating />}
+                {chipAt('hero')}
               </div>
             )
           )}
@@ -549,6 +592,7 @@ export default function JornalEdition({
           {spoiler && !media && <p className="sr-only">{c.spoilersOf(spoilerNames)}</p>}
           <h1 className="jn-headline mt-2 leading-[1.05]" style={{ ...PIXEL, color: INK }}>
             {e.headline}
+            {chipAt('headline')}
           </h1>
           {e.preview && (
             <p className="mt-3 text-[19px] sm:text-xl italic leading-snug" style={{ fontFamily: 'Georgia, serif', color: MUTED }}>
@@ -557,7 +601,8 @@ export default function JornalEdition({
           )}
 
           {sections.length > 0 && (
-            <nav className="mt-6 px-4 py-3.5" style={{ background: 'rgba(27,20,51,0.06)', boxShadow: `inset 3px 0 0 ${INK}` }} aria-label={c.inThis} data-jornal-index>
+            <nav className="relative mt-6 px-4 py-3.5" style={{ background: 'rgba(27,20,51,0.06)', boxShadow: `inset 3px 0 0 ${INK}` }} aria-label={c.inThis} data-jornal-index>
+              {chipAt('index')}
               <p className="text-[15px]" style={{ ...PIXEL, color: INK }}>
                 {c.inThis}
               </p>
@@ -575,12 +620,22 @@ export default function JornalEdition({
             </nav>
           )}
 
-          <div className="jn-rule-dash mt-7 mb-7" aria-hidden />
+          <div className="relative">
+            <div className="jn-rule-dash mt-7 mb-7" aria-hidden />
+            {chipSpot === 'rule' && (
+              <span className="jn-chip-rule" style={{ left: `${ruleLeft}%` }}>
+                {chipAt('rule')}
+              </span>
+            )}
+          </div>
 
           <div className="jn-body" style={{ color: INK, ['--jn-cap' as string]: ORACLE_INK[e.oracle] ?? INK }}>
             {paras.map((p, i) => (
               <Fragment key={i}>
-                <p className={i === 0 ? 'jn-dropcap' : undefined}>{inline(p, refs, preview)}</p>
+                <p className={i === 0 ? 'jn-dropcap' : undefined}>
+                  {inline(p, refs, preview)}
+                  {chipAt(`p${i}`)}
+                </p>
                 {slot === i + 1 && e.gif_url && (
                   <Figure src={e.gif_url} alt={e.gif_caption || (e.title_name ? `Uma cena de ${e.title_name}` : '')} caption={e.gif_caption} w={e.gif_width} h={e.gif_height} scale={e.gif_scale} />
                 )}
@@ -599,10 +654,12 @@ export default function JornalEdition({
                 {role}
               </p>
             </div>
+            {chipSpot === 'signature' && <span className="ml-auto">{chipAt('signature')}</span>}
           </div>
 
           {/* a previsão, num ingresso escuro sobre o papel (na cruzada, um por obra) */}
-          <div className="mt-8 p-[6px]" style={{ background: INK }}>
+          <div className="relative mt-8 p-[6px]" style={{ background: INK }}>
+            {chipAt('ticket')}
             <div className="p-4 sm:p-5" style={{ background: '#2B1A4A', outline: '2px dashed #8C82A8', outlineOffset: '-8px' }}>
               {x ? (
                 <div className="jn-tickets">
@@ -634,6 +691,7 @@ export default function JornalEdition({
                   rule={i === 0 ? '' : i === 1 ? 'jn-sec-rule-2' : 'jn-sec-rule'}
                   refs={refs}
                   preview={preview}
+                  chip={chipAt(`s${i}`)}
                 />
               ))}
             </div>
@@ -644,6 +702,7 @@ export default function JornalEdition({
         <p className="pt-3 text-center text-xs" style={{ color: MUTED }}>
           {JORNAL_NAME} · CineOracle
           {e.backdrop_path || e.poster_path || x ? ' · TMDB' : ''}
+          {chipAt('footer')}
         </p>
       </article>
     </div>

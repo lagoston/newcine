@@ -1,12 +1,13 @@
 {
  "_": "Funções do banco que a tela chama e que já foram conferidas (existem e podem ser chamadas). Ver scripts/check-rpc.mjs.",
- "conferido_em": "2026-12-05",
+ "conferido_em": "2026-12-07",
  "confirmed": [
   "ack_cobra_kit_drops",
   "add_feed_comment",
   "cache_movie_genres",
   "can_send_indication",
   "cancel_poster_trade",
+  "claim_jornal_chip",
   "count_unread_indications",
   "count_visible_profiles",
   "delete_user_account",
@@ -45,6 +46,7 @@
   "get_jackpot_catalog",
   "get_jackpot_contract_board",
   "get_jackpot_state",
+  "get_jornal_chip",
   "get_jornal_edition",
   "get_jornal_index",
   "get_jornal_latest",
