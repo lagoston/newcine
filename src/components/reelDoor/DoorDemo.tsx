@@ -22,6 +22,8 @@ import type { DoorCopy } from './copy';
 //                              Gump, Mulan, Marty McFly e Neo); o código como
 //                              aparece na tela (S para Sensorial)
 //   &ritmo=1.2                 mais rápido (>1) ou mais devagar (<1), 0,5 a 2
+//   &palavra=AMANHÃ            a palavra do fim com acento (só vale se levar
+//                              a esta mesma porta; outra palavra é ignorada)
 //   &topo=1                    tudo na metade de cima da tela (para a
 //                              apresentadora ficar na de baixo sem cobrir nada)
 // Nada é gravado e nada é medido. No computador, a cena fica num quadro 9:16

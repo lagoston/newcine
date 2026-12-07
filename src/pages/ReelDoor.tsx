@@ -236,7 +236,11 @@ export default function ReelDoor() {
   // ---- o modo demonstração ----
   if (demo) {
     if (loadState !== 'ready' || !door) return <div className="fixed inset-0 z-[60] bg-black" aria-hidden />;
-    const word = door.slug.toUpperCase();
+    // a palavra do fim é a da porta; &palavra= só pode pôr acento ou caixa nela
+    // (07/12/2026: /amanha?demo=1&palavra=AMANHÃ fecha com "comenta AMANHÃ"),
+    // nunca trocar por outra: uma palavra que não leva a esta porta é ignorada
+    const asked = (params.get('palavra') || '').trim();
+    const word = asked && normalizeSlug(asked) === door.slug ? asked.toUpperCase() : door.slug.toUpperCase();
     const speed = Math.min(2, Math.max(0.5, Number(params.get('ritmo')) || 1));
     return <DoorDemo door={door} personas={demoPersonas} word={word} speed={speed} top={params.get('topo') === '1'} language={language} copy={copy} />;
   }
