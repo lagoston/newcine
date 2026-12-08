@@ -163,7 +163,7 @@ const CobraCounter: React.FC<{ cardStyle: string; line: string; lineKey: string;
 };
 
 // ---------------------------------------------------------------------------
-// Os três degraus: comuns → raro, raros → épico, épicos → lendário
+// Os contratos: comuns → raro, raros → épico, épicos → lendário (e o lendário)
 // ---------------------------------------------------------------------------
 
 // 04/11/2026, pedido do Bruno: o botão do degrau fica só com as joias e o nome
@@ -175,20 +175,32 @@ const CobraCounter: React.FC<{ cardStyle: string; line: string; lineKey: string;
 // continua no rótulo, porque a tela ainda sinaliza (apagado).
 // 01/12/2026: `value` nulo = o contrato lendário está escolhido (nenhum degrau
 // aceso); `extra` é a oferta dele, dentro do mesmo grupo de escolha.
+// 08/12/2026, pedido do Bruno: "vamos redesenhar os 4 botões dos quatro
+// contratos possiveis. O atual problema é que estão pouco intuitivos sobre o
+// que significam, e o lendário está muito 'complexo' e nem parece fazer parte
+// da mesma situação. o 'Raro' deve se chamar 'Contrato Comum', o 'Épico'
+// 'Contrato Raro', o 'Lendário' 'Contrato Épico' [...] Repense esses 4 botões
+// para ficarem proporcionais." Os quatro são a MESMA peça, numa grade de 2 × 2
+// (4 lado a lado no computador): o nome pelo que a pessoa ENTREGA e, embaixo,
+// a troca desenhada: a joia que entra com a contagem ("6 comuns"), a seta e o
+// que sai ("1 raro"). O lendário (LegendOffer) usa as mesmas classes.
 const TierPicker: React.FC<{
   tiers: ContractTier[];
+  size: number;
   value: ContractRarity | null;
   onChange: (rarity: ContractRarity) => void;
   disabled: boolean;
   extra?: React.ReactNode;
-}> = ({ tiers, value, onChange, disabled, extra = null }) => {
+}> = ({ tiers, size, value, onChange, disabled, extra = null }) => {
   const { t } = useTranslation();
   return (
     <div className="pj-contract-tiers" role="radiogroup" aria-label={t('jackpot.contract.tiersAria')}>
       {tiers.map((tier) => {
         const on = tier.from === value;
         const complete = tier.left <= 0;
-        const terms = t('jackpot.contract.terms', { give: t(`jackpot.contract.plural.${tier.from}`), get: t(`jackpot.contract.get.${tier.to}`) });
+        const give = t(`jackpot.contract.give.${tier.from}`, { count: size });
+        const get = t(`jackpot.contract.get.${tier.to}`);
+        const label = `${t(`jackpot.contract.names.${tier.from}`)}: ${t('jackpot.contract.terms', { give, get })}`;
         return (
           <button
             key={tier.from}
@@ -197,15 +209,22 @@ const TierPicker: React.FC<{
             aria-checked={on}
             disabled={disabled}
             onClick={() => onChange(tier.from)}
-            aria-label={complete ? `${terms}. ${t('jackpot.contract.complete', { plural: t(`jackpot.contract.plural.${tier.to}`) })}` : terms}
+            data-contract={tier.from}
+            aria-label={complete ? `${label}. ${t('jackpot.contract.complete', { plural: t(`jackpot.contract.plural.${tier.to}`) })}` : label}
             className={`pj-contract-tier ${on ? 'is-on' : ''} ${complete ? 'is-complete' : ''} ${FOCUS_RING}`}
           >
-            <span className="pj-contract-tier-gems" aria-hidden>
-              <RarityGem rarity={tier.from} />
-              <ChevronRight className="w-3 h-3" />
-              <RarityGem rarity={tier.to} glint={tier.to === 'legendary' && on} />
+            <span className="pj-contract-tier-name">{t(`jackpot.contract.names.${tier.from}`)}</span>
+            <span className="pj-tier-deal" aria-hidden>
+              <span className="pj-tier-deal-side">
+                <RarityGem rarity={tier.from} />
+                <span>{give}</span>
+              </span>
+              <ChevronRight className="pj-tier-deal-arrow" />
+              <span className="pj-tier-deal-side">
+                <RarityGem rarity={tier.to} glint={tier.to === 'legendary' && on} />
+                <span>{get}</span>
+              </span>
             </span>
-            <span className="pj-contract-tier-name">{t(`jackpot.rarity.${tier.to}`)}</span>
           </button>
         );
       })}
@@ -314,7 +333,7 @@ const ContractPaper = React.forwardRef<
   return (
     <div ref={ref} className={`pj-contract-paper ${sealing ? 'is-sealing' : ''}`}>
       <div className="pj-contract-paper-head">
-        <h4 className="pj-display pj-contract-paper-title">{t('jackpot.contract.paperTitle')}</h4>
+        <h4 className="pj-display pj-contract-paper-title">{t(`jackpot.contract.names.${tier.from}`)}</h4>
         <p className="pj-contract-terms">
           <RarityGem rarity={tier.from} className="w-3.5 h-3.5" />
           {t('jackpot.contract.terms', {
@@ -1032,19 +1051,13 @@ const ContractPanel: React.FC<{
           <CobraCounter cardStyle={cardStyle} line={cobraLine} lineKey={cobraKey} reduceMotion={reduceMotion} />
           <TierPicker
             tiers={tiers}
+            size={size}
             value={legendMode ? null : (tierFrom ?? 'common')}
             onChange={chooseTier}
             disabled={phase !== 'idle'}
             extra={
               legendOpen ? (
-                <LegendOffer
-                  on={legendMode}
-                  disabled={phase !== 'idle'}
-                  size={legendSize}
-                  onPick={chooseLegend}
-                  kits={cobra.state?.kits ?? []}
-                  avatarUrl={cobra.look?.avatarUrl ?? me?.avatar_url ?? null}
-                />
+                <LegendOffer on={legendMode} disabled={phase !== 'idle'} size={legendSize} onPick={chooseLegend} />
               ) : null
             }
           />

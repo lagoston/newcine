@@ -26,7 +26,7 @@ import { fetchTitleMe } from './useTitleMe';
 //   • a resenha da própria pessoa para o título (tabela reviews);
 //   • o @, a foto e a moldura (a linha do próprio perfil, já guardada);
 //   • o pôster que ela equipou no Poster Jackpot para este título, com o
-//     efeito e a marca de colecionador.
+//     efeito (sem a marca de colecionador com o número, desde 08/12/2026).
 
 export interface ShareStoryTitle {
   id: number;
@@ -140,7 +140,7 @@ export async function shareTitleStory(opts: {
     rating,
     // w780: o pôster chega a ~600 px de largura na imagem
     posterUrl: equipped ? posterUrl(equipped.file_path, 'w780') : title.posterPath ? tmdbImage(title.posterPath, 'w780') : null,
-    equipped: equipped ? { effect: equipped.effect, rarity: equipped.rarity, serial: equipped.serial } : null,
+    equipped: equipped ? { effect: equipped.effect } : null,
     // Resenha com spoiler: o texto nem sai daqui (a imagem é pública). O
     // desenho mostra o título dela, um mosaico e o aviso.
     review: hasReview ? { title: reviewTitle || null, text: spoiler ? '' : text, spoiler } : null,

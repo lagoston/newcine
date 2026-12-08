@@ -285,6 +285,100 @@ export async function fetchPremiumPeople(query?: string): Promise<{ holders: Pre
 export const premiumSet = (userId: string, on: boolean, reason?: string) =>
   call('director_premium_set', { p_user: userId, p_on: on, p_reason: reason || null });
 
+// ---------------------------------------------------------------------------
+// A lista de pesca (/diretor/pesca, 08/12/2026)
+// ---------------------------------------------------------------------------
+// Pedido do Bruno: "um que 'captava' filmes do 'popular agora' e deixava eles
+// marinando até pegarem uma nota confiável, e ficavam em uma pool para serem
+// adicionados ou não as prateleiras dos oráculos." A lista existe desde
+// 14/10/2026 (claude/lista-de-pesca.md) e só se via pelo painel do banco.
+
+export type PescaStatus = 'pronto' | 'esquentando' | 'abaixo' | 'expirado' | 'adicionado' | 'descartado';
+export const PESCA_STATUSES: PescaStatus[] = ['pronto', 'esquentando', 'abaixo', 'expirado', 'adicionado', 'descartado'];
+
+export interface PescaRow {
+  id: number;
+  media: TitleType;
+  title: string;
+  original: string | null;
+  released: string | null;
+  rating: number | null;
+  votes: number | null;
+  status: PescaStatus;
+  // por que está neste status (o banco escreve em português)
+  why: string | null;
+  oracle: OracleId | null;
+  mood: MoodKey | null;
+  // os três humores mais prováveis, com a porcentagem do modelo
+  moods: { key: MoodKey; pct: number }[];
+  note: string | null;
+  // as últimas medições (uma por semana): a nota assentando
+  history: { at: string; rating: number | null; votes: number | null }[];
+  poster: string | null;
+  inDb: boolean;
+}
+
+export interface PescaList {
+  status: PescaStatus;
+  counts: Partial<Record<PescaStatus, number>>;
+  checkedAt: string | null;
+  total: number;
+  rows: PescaRow[];
+}
+
+const numOrNull = (v: unknown): number | null => (v === null || v === undefined || v === '' || !Number.isFinite(Number(v)) ? null : Number(v));
+const strOrNull = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+// "catharsis 62% · drug-trip 20% · adrenaline 4%" → [{ key, pct }]
+function parseMoods(text: unknown): PescaRow['moods'] {
+  if (typeof text !== 'string') return [];
+  return text
+    .split('·')
+    .map((part) => /^\s*([a-z-]+)\s+(\d+)%\s*$/.exec(part))
+    .filter((m): m is RegExpExecArray => Boolean(m))
+    .map((m) => ({ key: m[1] as MoodKey, pct: Number(m[2]) }));
+}
+
+export async function fetchPesca(status: PescaStatus, query: string, limit: number): Promise<PescaList> {
+  const { data, error } = await supabase.rpc('director_pesca_list', { p_status: status, p_query: query.trim() || null, p_limit: limit });
+  if (error) throw error;
+  const raw = (data || {}) as Record<string, unknown>;
+  const rows = (Array.isArray(raw.rows) ? raw.rows : []) as Record<string, unknown>[];
+  return {
+    status,
+    counts: (raw.counts && typeof raw.counts === 'object' ? raw.counts : {}) as PescaList['counts'],
+    checkedAt: strOrNull(raw.checked_at),
+    total: Number(raw.total) || 0,
+    rows: rows.map((r) => ({
+      id: Number(r.id),
+      media: r.media === 'tv' ? 'tv' : 'movie',
+      title: String(r.title || r.original || `#${r.id}`),
+      original: strOrNull(r.original),
+      released: strOrNull(r.released),
+      rating: numOrNull(r.rating),
+      votes: numOrNull(r.votes),
+      status: (PESCA_STATUSES.includes(r.status as PescaStatus) ? r.status : status) as PescaStatus,
+      why: strOrNull(r.why),
+      oracle: ORACLE_IDS.includes(r.oracle as OracleId) ? (r.oracle as OracleId) : null,
+      mood: strOrNull(r.mood) as MoodKey | null,
+      moods: parseMoods(r.moods),
+      note: strOrNull(r.note),
+      history: (Array.isArray(r.history) ? (r.history as Record<string, unknown>[]) : []).map((h) => ({ at: String(h.em || ''), rating: numOrNull(h.nota), votes: numOrNull(h.votos) })),
+      poster: strOrNull(r.poster),
+      inDb: r.in_db === true,
+    })),
+  };
+}
+
+// Põe na prateleira pelo mesmo caminho das Prateleiras (director_pool_add: o
+// código do autenticador, o diário e o desfazer) e marca "adicionado" na lista.
+export const pescaAdd = (media: TitleType, id: number, card: OracleId, mood: MoodKey, reason?: string) =>
+  call('director_pesca_add', { p_media: media, p_tmdb_id: id, p_card: card, p_mood: mood, p_reason: reason || null });
+
+// Descarta (sai da lista, sem apagar) ou devolve um descartado à lista.
+export const pescaSet = (media: TitleType, id: number, action: 'discard' | 'restore', reason?: string) =>
+  call('director_pesca_set', { p_media: media, p_tmdb_id: id, p_action: action, p_reason: reason || null });
+
 export interface AuditEntry {
   id: number;
   at: string;
@@ -336,6 +430,7 @@ const ERRORS: Record<string, Record<Lang, string>> = {
   user_not_found: { pt: 'Esta conta não existe mais.', en: 'This account no longer exists.' },
   is_bot: { pt: 'Esta conta é um bot: bots não recebem Premium.', en: 'This account is a bot: bots do not get Premium.' },
   not_undoable: { pt: 'Isto não se desfaz.', en: 'This cannot be undone.' },
+  not_in_pesca: { pt: 'Este título não está mais na lista de pesca.', en: 'This title is no longer on the fishing list.' },
 };
 
 export function directorErrorText(error: unknown, lang: Lang): string {

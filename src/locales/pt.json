@@ -2570,7 +2570,7 @@
       "cypher_mood": "Fora das suas prateleiras: {{mood}}",
       "cypher_country": "País novo pra você: {{country}}",
       "cypher_decade": "Nenhuma nota sua nos anos {{decade2}}",
-      "hidden": "Pouca gente viu: {{votes}} votos"
+      "hidden": "Pouca gente viu"
     },
     "occasionsButtonActive": "Ocasião: {{name}}. Toque para ver as outras.",
     "occasionGroups": {
@@ -2816,7 +2816,12 @@
     "contract": {
       "title": "Mercado Negro",
       "cobraName": "Cypher, a Cobra",
-      "paperTitle": "Contrato da Cobra",
+      "names": {
+        "common": "Contrato Comum",
+        "rare": "Contrato Raro",
+        "epic": "Contrato Épico",
+        "legendary": "Contrato Lendário"
+      },
       "terms": "{{give}} por {{get}}",
       "give": {
         "common_one": "{{count}} comum",
@@ -2839,7 +2844,7 @@
       },
       "tiersAria": "Qual contrato fechar",
       "complete": "Você já tem todos os {{plural}}.",
-      "completeHint": "Nenhum pôster novo pode sair deste contrato. Escolha outro degrau.",
+      "completeHint": "Nenhum pôster novo pode sair deste contrato. Escolha outro contrato.",
       "out": {
         "rare": "Um raro que você ainda não tem",
         "epic": "Um épico que você ainda não tem",
@@ -2905,7 +2910,7 @@
       "errors": {
         "not_authenticated": "Sua sessão expirou. Entre de novo para assinar o contrato.",
         "closed": "O Mercado Negro fechou por enquanto. Nenhum pôster saiu da sua coleção.",
-        "bad_rarity": "Este contrato não existe mais. A mesa foi recarregada: escolha o degrau de novo.",
+        "bad_rarity": "Este contrato não existe mais. A mesa foi recarregada: escolha o contrato de novo.",
         "bad_size": "O contrato precisa de exatamente {{count}} pôsteres. A mesa foi recarregada: confira e assine de novo.",
         "bad_item": "Um dos pôsteres chegou com dados errados. A mesa foi recarregada: escolha de novo.",
         "duplicate": "Há um pôster repetido no contrato. Escolha {{count}} versões diferentes.",
@@ -2931,18 +2936,11 @@
         "closed": "Balcão fechado, criatura. Até a Cobra tira intervalo."
       },
       "legend": {
-        "name": "Contrato lendário",
-        "offer": "{{count}} lendários por um item da Cobra",
-        "offerAria": "Contrato lendário: {{count}} pôsteres lendários por um item da Cobra",
-        "open": "Abrir o cofre",
-        "chosen": "Escolhido",
-        "tease_one": "1 kit trancado no cofre. Pode ser seu.",
-        "tease_other": "{{count}} kits trancados no cofre. Um pode ser seu.",
-        "teaseAll": "Todos os kits já são seus: o cofre paga em ficha lendária.",
-        "paperTitle": "Contrato lendário",
+        "paperTitle": "Contrato Lendário",
         "give_one": "{{count}} lendário",
         "give_other": "{{count}} lendários",
         "get": "1 item da Cobra",
+        "getShort": "1 item",
         "prizesTitle": "O que a Cobra entrega",
         "prizeKit": "Kit da Cobra",
         "prizeKitHint": "Moldura e banner que você ainda não tem",
@@ -2954,12 +2952,12 @@
         "pickTitle": "Seus lendários",
         "pickHint": "Toque em {{count}} lendários para pôr no contrato.",
         "short": "Este contrato pede {{need}} livres e você tem {{have}}.",
-        "pickEmpty": "Você ainda não tem pôster lendário. Eles saem na roleta e nos contratos de épicos.",
+        "pickEmpty": "Você ainda não tem pôster lendário. Eles saem na roleta e no Contrato Épico.",
         "fullToast": "O contrato lendário leva {{count}} pôsteres. Tire um para trocar.",
         "progressAria": "{{count}} de {{size}} lendários no contrato",
         "barHint": "por um item da Cobra",
         "confirmBody": "Você entrega {{give}} e recebe um item da Cobra: um kit que ainda não tem ou uma ficha lendária.",
-        "ribbon": "Contrato lendário",
+        "ribbon": "Contrato Lendário",
         "chipTitle": "Ficha lendária",
         "chipLead": "Dois lendários na mesa. A Cobra pagou com uma ficha das dela.",
         "chipBody": "Vale um giro na roleta que sempre traz um pôster lendário que você ainda não tem.",
@@ -2994,9 +2992,9 @@
       "chanceHint": "E {{pct}}% de chance de a Cobra deixar um kit (moldura e banner) junto.",
       "vaultTitle": "O cofre da Cobra",
       "vaultCount": "{{owned}} de {{total}} são seus",
-      "vaultLeadNone": "{{count}} kits dormem no meu cofre. Nenhum é seu… ainda.",
-      "vaultLeadSome_one": "Só 1 kit continua trancado no meu cofre. Dois lendários na mesa e ele pode ser seu.",
-      "vaultLeadSome_other": "{{count}} kits continuam trancados no meu cofre. Dois lendários na mesa e um deles pode ir para o seu perfil.",
+      "vaultLeadNone": "{{count}} kits dormem no meu cofre. Veja como ficam em você. Nenhum é seu… ainda.",
+      "vaultLeadSome_one": "Só 1 kit continua no meu cofre. Veja como fica em você: dois lendários na mesa e ele pode ser seu.",
+      "vaultLeadSome_other": "{{count}} kits continuam no meu cofre. Veja como ficam em você: dois lendários na mesa e um deles pode ir para o seu perfil.",
       "vaultLeadAll": "Você limpou o cofre dos kits, criatura. Agora eu pago em ficha lendária.",
       "vaultLocked": "No cofre",
       "revealLeadContract": "Dois lendários na mesa. A Cobra abriu o cofre e tirou um kit."

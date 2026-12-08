@@ -63,6 +63,8 @@ const PosterCuration = lazy(() => import('./pages/PosterCuration'));
 const DirectorPanel = lazy(() => import('./pages/DirectorPanel'));
 // As ferramentas da Sala (16/11/2026): prateleiras, pôsteres da roleta e o diário.
 const DirectorShelves = lazy(() => import('./pages/DirectorShelves'));
+// a lista de pesca: os lançamentos marinando até a nota assentar (08/12/2026)
+const DirectorPesca = lazy(() => import('./pages/DirectorPesca'));
 const DirectorPosters = lazy(() => import('./pages/DirectorPosters'));
 const DirectorDiary = lazy(() => import('./pages/DirectorDiary'));
 const DirectorPremium = lazy(() => import('./pages/DirectorPremium'));
@@ -200,6 +202,7 @@ function App() {
                   <Route path="/curadoria/posteres" element={<ProtectedRoute><PosterCuration /></ProtectedRoute>} />
                   <Route path="/diretor" element={<ProtectedRoute><DirectorPanel /></ProtectedRoute>} />
                   <Route path="/diretor/prateleiras" element={<ProtectedRoute><DirectorShelves /></ProtectedRoute>} />
+                  <Route path="/diretor/pesca" element={<ProtectedRoute><DirectorPesca /></ProtectedRoute>} />
                   <Route path="/diretor/posteres" element={<ProtectedRoute><DirectorPosters /></ProtectedRoute>} />
                   <Route path="/diretor/premium" element={<ProtectedRoute><DirectorPremium /></ProtectedRoute>} />
                   <Route path="/diretor/diario" element={<ProtectedRoute><DirectorDiary /></ProtectedRoute>} />

@@ -65,6 +65,8 @@ const COPY = {
     toolsLead: 'Mudam o site para todo mundo, na hora (inclusive no app). Pedem o código do app autenticador, e cada mudança fica no diário, com desfazer.',
     tools: [
       { to: '/diretor/prateleiras', label: 'Prateleiras dos oráculos', hint: 'Pôr, mudar de prateleira e tirar títulos' },
+      // 08/12/2026: a lista de pesca (os lançamentos marinando até a nota assentar)
+      { to: '/diretor/pesca', label: 'Lista de pesca', hint: 'Lançamentos marinando até a nota assentar: pôr ou não nas prateleiras' },
       { to: '/diretor/posteres', label: 'Pôsteres da roleta', hint: 'Escolher a arte, a raridade e pôr no sorteio' },
       { to: '/diretor/premium', label: 'Premium Vitalício', hint: 'Dar e tirar o Premium Vitalício de uma conta' },
       { to: '/diretor/diario', label: 'Diário', hint: 'Tudo o que esta conta mudou, com desfazer' },
@@ -113,6 +115,7 @@ const COPY = {
     toolsLead: 'They change the site for everyone, right away (the app too). They ask for the authenticator code, and every change goes to the diary, with undo.',
     tools: [
       { to: '/diretor/prateleiras', label: 'Oracle shelves', hint: 'Add, move and remove titles' },
+      { to: '/diretor/pesca', label: 'Fishing list', hint: 'Releases waiting for their rating to settle: put them on the shelves or not' },
       { to: '/diretor/posteres', label: 'Wheel posters', hint: 'Pick the artwork, the rarity and put it in the draw' },
       { to: '/diretor/premium', label: 'Lifetime Premium', hint: 'Give and remove Lifetime Premium on an account' },
       { to: '/diretor/diario', label: 'Diary', hint: 'Everything this account changed, with undo' },

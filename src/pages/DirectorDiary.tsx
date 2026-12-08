@@ -38,6 +38,9 @@ const COPY = {
       // 25/11/2026: dar e tirar o Premium Vitalício (/diretor/premium)
       'premium.grant': 'Deu o Premium Vitalício a',
       'premium.revoke': 'Tirou o Premium Vitalício de',
+      // 08/12/2026: a lista de pesca (/diretor/pesca)
+      'pesca.discard': 'Descartou da lista de pesca',
+      'pesca.restore': 'Devolveu à lista de pesca',
       'role.self_revoke': 'Largou o papel',
       undo: 'Desfez',
     } as Record<string, string>,
@@ -62,6 +65,8 @@ const COPY = {
       'poster.delete': 'Deleted draft',
       'premium.grant': 'Gave Lifetime Premium to',
       'premium.revoke': 'Removed Lifetime Premium from',
+      'pesca.discard': 'Discarded from the fishing list',
+      'pesca.restore': 'Put back on the fishing list',
       'role.self_revoke': 'Gave up the role',
       undo: 'Undid',
     } as Record<string, string>,
@@ -138,6 +143,9 @@ export default function DirectorDiary() {
     } else if (entry.kind === 'poster_items' && entry.meta) {
       media = String(entry.meta.media_type);
       id = Number(entry.meta.tmdb_id);
+    } else if (entry.kind === 'pesca') {
+      // 08/12/2026: a linha da lista de pesca traz o nome que o banco guardou
+      return typeof entry.meta?.title === 'string' && entry.meta.title ? entry.meta.title : (entry.target ?? '');
     } else if (entry.kind === 'premium') {
       // 25/11/2026: a linha do Premium Vitalício mostra a conta, não um título
       return typeof entry.meta?.username === 'string' && entry.meta.username ? `@${entry.meta.username}` : '';

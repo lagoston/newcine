@@ -9,7 +9,10 @@ import type { Reason } from '../../lib/mesa/types';
 //   "Você deu 9 a Interestelar · mesmo diretor", "Divide com Amnésia: neo-noir",
 //   "Gustavo deu 9", "Na sua lista há 12 dias", "Em Catarse, sua média é 8,4",
 //   "Fora das suas prateleiras: Romântico", "País novo pra você: Irã",
-//   "Nenhuma nota sua nos anos 60", "Pouca gente viu: 870 votos".
+//   "Nenhuma nota sua nos anos 60", "Pouca gente viu".
+// (08/12/2026, pedido do Bruno: "quando o filme apresenta a justificativa
+// 'pouca gente viu', remova o numero que vem depois, deixe apenas a
+// justificativa". Era "Pouca gente viu: 870 votos".)
 // Fica de fora o que seria igual em toda a grade: "Escolha da casa" (sempre a
 // mesma frase) e, numa prateleira de humor, as razões que só falam do humor
 // (todas as 30 diriam "Em Mind-Blowing, sua média é 6,7").
@@ -115,10 +118,8 @@ export function reasonText(t: TFunction, r: Reason, lang: string): string {
       const d = num(f.decade) ?? (Number.parseInt(str(f.decade), 10) || 0);
       return d ? t('acervo.reason.cypher_decade', { decade: d, decade2: String(d).slice(2) }) : '';
     }
-    case 'hidden': {
-      const votes = num(f.votes);
-      return votes ? t('acervo.reason.hidden', { votes: fmt(votes) }) : '';
-    }
+    case 'hidden':
+      return t('acervo.reason.hidden');
     default:
       return '';
   }

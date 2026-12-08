@@ -2565,7 +2565,7 @@
       "cypher_mood": "Outside your shelves: {{mood}}",
       "cypher_country": "New country for you: {{country}}",
       "cypher_decade": "Nothing rated from the {{decade}}s",
-      "hidden": "Barely seen: {{votes}} votes"
+      "hidden": "Barely seen"
     },
     "occasionsButtonActive": "Occasion: {{name}}. Tap to see the others.",
     "occasionGroups": {
@@ -2811,7 +2811,12 @@
     "contract": {
       "title": "Black Market",
       "cobraName": "Cypher, the Snake",
-      "paperTitle": "The Snake's Contract",
+      "names": {
+        "common": "Common Contract",
+        "rare": "Rare Contract",
+        "epic": "Epic Contract",
+        "legendary": "Legendary Contract"
+      },
       "terms": "{{give}} for {{get}}",
       "give": {
         "common_one": "{{count}} common",
@@ -2834,7 +2839,7 @@
       },
       "tiersAria": "Which contract to sign",
       "complete": "You already have all the {{plural}}.",
-      "completeHint": "No new poster can come out of this contract. Pick another tier.",
+      "completeHint": "No new poster can come out of this contract. Pick another contract.",
       "out": {
         "rare": "A rare you don't have yet",
         "epic": "An epic you don't have yet",
@@ -2900,7 +2905,7 @@
       "errors": {
         "not_authenticated": "Your session expired. Sign in again to sign the contract.",
         "closed": "The Black Market is closed for now. No poster left your collection.",
-        "bad_rarity": "This contract no longer exists. The table was reloaded: pick the tier again.",
+        "bad_rarity": "This contract no longer exists. The table was reloaded: pick the contract again.",
         "bad_size": "The contract needs exactly {{count}} posters. The table was reloaded: check and sign again.",
         "bad_item": "One of the posters arrived with bad data. The table was reloaded: pick again.",
         "duplicate": "There's a repeated poster in the contract. Pick {{count}} different versions.",
@@ -2926,18 +2931,11 @@
         "closed": "Counter's closed, creature. Even snakes take an intermission."
       },
       "legend": {
-        "name": "Legendary contract",
-        "offer": "{{count}} legendaries for a Snake item",
-        "offerAria": "Legendary contract: {{count}} legendary posters for a Snake item",
-        "open": "Open the vault",
-        "chosen": "Chosen",
-        "tease_one": "1 kit locked in the vault. It could be yours.",
-        "tease_other": "{{count}} kits locked in the vault. One could be yours.",
-        "teaseAll": "Every kit is already yours: the vault pays in legendary chips.",
-        "paperTitle": "Legendary contract",
+        "paperTitle": "Legendary Contract",
         "give_one": "{{count}} legendary",
         "give_other": "{{count}} legendaries",
         "get": "1 Snake item",
+        "getShort": "1 item",
         "prizesTitle": "What the Snake hands over",
         "prizeKit": "Snake kit",
         "prizeKitHint": "A frame and banner you don't have yet",
@@ -2949,12 +2947,12 @@
         "pickTitle": "Your legendaries",
         "pickHint": "Tap {{count}} legendaries to put them in the contract.",
         "short": "This contract asks for {{need}} free ones and you have {{have}}.",
-        "pickEmpty": "You don't have a legendary poster yet. They come from the roulette and from epic contracts.",
+        "pickEmpty": "You don't have a legendary poster yet. They come from the roulette and from the Epic Contract.",
         "fullToast": "The legendary contract takes {{count}} posters. Remove one to swap.",
         "progressAria": "{{count}} of {{size}} legendaries in the contract",
         "barHint": "for a Snake item",
         "confirmBody": "You hand over {{give}} and get a Snake item: a kit you don't have yet or a legendary chip.",
-        "ribbon": "Legendary contract",
+        "ribbon": "Legendary Contract",
         "chipTitle": "Legendary chip",
         "chipLead": "Two legendaries on the table. The Snake paid with one of her own chips.",
         "chipBody": "Good for one roulette spin that always brings a legendary poster you don't have yet.",
@@ -2989,9 +2987,9 @@
       "chanceHint": "Plus a {{pct}}% chance the Snake leaves a kit (frame and banner) with it.",
       "vaultTitle": "The Snake's vault",
       "vaultCount": "{{owned}} of {{total}} are yours",
-      "vaultLeadNone": "{{count}} kits sleep in my vault. None of them is yours… yet.",
-      "vaultLeadSome_one": "Only 1 kit is still locked in my vault. Two legendaries on the table and it could be yours.",
-      "vaultLeadSome_other": "{{count}} kits are still locked in my vault. Two legendaries on the table and one could go to your profile.",
+      "vaultLeadNone": "{{count}} kits sleep in my vault. See how they look on you. None of them is yours… yet.",
+      "vaultLeadSome_one": "Only 1 kit is still in my vault. See how it looks on you: two legendaries on the table and it could be yours.",
+      "vaultLeadSome_other": "{{count}} kits are still in my vault. See how they look on you: two legendaries on the table and one could go to your profile.",
       "vaultLeadAll": "You emptied my vault of kits, creature. Now I pay in legendary chips.",
       "vaultLocked": "In the vault",
       "revealLeadContract": "Two legendaries on the table. The Snake opened the vault and pulled out a kit."

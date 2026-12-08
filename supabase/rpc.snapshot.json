@@ -16,6 +16,7 @@
   "director_mail_get",
   "director_mail_list",
   "director_mail_set",
+  "director_pesca_list",
   "director_premium_people",
   "director_self_revoke",
   "director_title_info",

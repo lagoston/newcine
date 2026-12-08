@@ -15,8 +15,8 @@ import '../../styles/posterJackpotVault.css';
 // Os kits da Cobra na gaveta do Poster Jackpot (11/11/2026): a prévia do kit
 // com a cara da pessoa (o banner com a foto dela dentro da moldura do kit), a
 // revelação quando um giro com ficha especial traz um kit e, desde 06/12/2026,
-// o cofre da Cobra na aba Contrato (antes uma prateleira na Coleção): os que
-// faltam ficam em silhueta, como no pôquer.
+// o cofre da Cobra na aba Contrato (antes uma prateleira na Coleção). Desde
+// 08/12/2026 os que faltam também aparecem vivos, com a foto da pessoa.
 
 // a Cobra é o Cypher: o retrato dele em pixel (03/12/2026; a foto padrão é das contas novas)
 const COBRA_AVATAR = '/oracles/cypher-v1.png';
@@ -56,37 +56,26 @@ export const KitPreview: React.FC<{
   avatarUrl: string | null;
   username?: string;
   size?: 'lg' | 'sm';
-  locked?: boolean;
-  // Trancado, mas espiando (o cofre da Cobra, 06/12/2026): a cena aparece com
-  // a cor apagada, em vez da silhueta preta, para dar vontade.
-  peek?: boolean;
-}> = ({ kit, avatarUrl, username = '', size = 'sm', locked = false, peek = false }) => {
+}> = ({ kit, avatarUrl, username = '', size = 'sm' }) => {
   const banner = banners[kit.banner_id as BannerId];
   const frame = frames[kit.frame_id as FrameId];
   const avatarSize = size === 'lg' ? 84 : 56;
-  // Trancado: a moldura não gira (só a frente, sem foto) e o banner fica em
-  // silhueta preto e branco.
-  const avatar =
-    !locked && avatarUrl ? (
-      <FlipFrame frameId={kit.frame_id} src={avatarUrl} alt="" size={avatarSize} />
-    ) : (
-      <span
-        className={`block shrink-0 rounded-full overflow-hidden ${frame?.className ?? ''}`}
-        style={{ width: avatarSize, height: avatarSize, background: NIGHT, animation: 'none' }}
-      >
-        <span className="w-full h-full grid place-items-center" style={{ color: MIST }}>
-          {locked ? <Lock style={{ width: avatarSize * 0.32, height: avatarSize * 0.32 }} aria-hidden /> : <User style={{ width: avatarSize * 0.42, height: avatarSize * 0.42 }} aria-hidden />}
-        </span>
+  // 08/12/2026: não existe mais a prévia trancada (a silhueta, o cadeado e a
+  // cor apagada). No cofre, os kits que a pessoa não tem também aparecem
+  // funcionando e com a foto dela. Sem foto, fica o bonequinho na moldura.
+  const avatar = avatarUrl ? (
+    <FlipFrame frameId={kit.frame_id} src={avatarUrl} alt="" size={avatarSize} />
+  ) : (
+    <span className={`block shrink-0 rounded-full overflow-hidden ${frame?.className ?? ''}`} style={{ width: avatarSize, height: avatarSize, background: NIGHT, animation: 'none' }}>
+      <span className="w-full h-full grid place-items-center" style={{ color: MIST }}>
+        <User style={{ width: avatarSize * 0.42, height: avatarSize * 0.42 }} aria-hidden />
       </span>
-    );
+    </span>
+  );
   return (
-    <span
-      className={`relative block w-full overflow-hidden rounded-2xl ${banner?.className ?? ''} ${size === 'lg' ? 'h-36' : 'h-24'}`}
-      style={locked ? { filter: peek ? 'saturate(0.5) brightness(0.8)' : 'grayscale(1) brightness(0.42) contrast(1.1)' } : undefined}
-      aria-hidden
-    >
-      {/* 03/12/2026: o aquário e o pântano (de enfeite; trancado, um quadro só) */}
-      <LiveBanner banner={kit.banner_id} still={locked} />
+    <span className={`relative block w-full overflow-hidden rounded-2xl ${banner?.className ?? ''} ${size === 'lg' ? 'h-36' : 'h-24'}`} aria-hidden>
+      {/* 03/12/2026: o aquário e o pântano (de enfeite) */}
+      <LiveBanner banner={kit.banner_id} />
       <span className={`relative z-10 flex items-center h-full ${size === 'lg' ? 'gap-3.5 px-5' : 'gap-3 px-4'}`}>
         {avatar}
         {size === 'lg' && username && (
@@ -182,36 +171,18 @@ export const KitReveal: React.FC<{
   );
 };
 
-// Uma ficha redonda do kit, na oferta do contrato lendário (06/12/2026): a
-// moldura do kit com a foto da pessoa (é seu) ou um "?" no escuro (no cofre).
-export const KitToken: React.FC<{ kit: CobraKit; avatarUrl: string | null }> = ({ kit, avatarUrl }) => {
-  const frame = frames[kit.frame_id as FrameId];
-  return (
-    <span className={`pj-legend-token ${kit.owned ? 'is-owned' : ''}`}>
-      <span className={`block w-full h-full rounded-full overflow-hidden ${frame?.className ?? ''}`} style={{ background: NIGHT, animation: 'none' }}>
-        {kit.owned && avatarUrl ? (
-          <img src={avatarUrl} alt="" className="w-full h-full object-cover rounded-full" draggable={false} />
-        ) : kit.owned ? (
-          <User className="w-1/2 h-1/2 m-auto mt-[25%]" style={{ color: MIST }} aria-hidden />
-        ) : (
-          <span className="pj-legend-token-q">?</span>
-        )}
-      </span>
-      {kit.owned && (
-        <span className="pj-legend-token-check">
-          <Check className="w-2.5 h-2.5" aria-hidden />
-        </span>
-      )}
-    </span>
-  );
-};
-
 // O cofre da Cobra (06/12/2026), na aba Contrato, com o contrato lendário
 // escolhido. Pedido do Bruno: "Remova os kits da cobra de coleção, e os
 // adicione na página do contrato da cobra [...] Mostre de maneira provocativa
 // os kits nessa parte para instigar o usuário a fazer o contrato". Uma vitrine
-// que corre para o lado: os seus com a sua foto e Usar o kit; os que faltam no
-// escuro, com o nome à mostra e um brilho passando ("No cofre").
+// que corre para o lado.
+// 08/12/2026, pedido do Bruno: "vamos deixar os banners ao invés de
+// bloqueados, funcionando e com a foto do usuário, para instiga-los, e deixe os
+// mais recentes criados por primeiro". Todo kit aparece vivo e com a foto da
+// pessoa na moldura dele, seja dela ou não: a diferença fica no rodapé do
+// cartão ("No cofre" ou Usar o kit / Em uso). A ordem é a dos kits mais novos
+// primeiro: o banco manda na ordem de criação (cobra_kits.sort, 1 = o primeiro
+// kit que existiu) e aqui ela é invertida.
 export const CobraVault: React.FC<{
   kits: CobraKit[];
   avatarUrl: string | null;
@@ -223,8 +194,7 @@ export const CobraVault: React.FC<{
   const isPt = i18n.language.startsWith('pt');
   const owned = kits.filter((k) => k.owned).length;
   const left = kits.length - owned;
-  // os que faltam primeiro: é o que a Cobra quer mostrar
-  const ordered = [...kits.filter((k) => !k.owned), ...kits.filter((k) => k.owned)];
+  const ordered = [...kits].reverse();
   const lead = left === 0 ? t('jackpot.kits.vaultLeadAll') : owned === 0 ? t('jackpot.kits.vaultLeadNone', { count: kits.length }) : t('jackpot.kits.vaultLeadSome', { count: left });
   return (
     <section className="pj-vault mt-5" aria-labelledby="pj-vault-title">
@@ -242,10 +212,9 @@ export const CobraVault: React.FC<{
         {ordered.map((kit) => {
           const using = kit.owned && inUse(kit);
           return (
-            <li key={kit.id} className={`pj-vault-card ${kit.owned ? 'is-owned' : 'is-locked'}`}>
+            <li key={kit.id} className={`pj-vault-card ${kit.owned ? 'is-owned' : 'is-vault'}`}>
               <span className="pj-vault-art relative block">
-                <KitPreview kit={kit} avatarUrl={avatarUrl} locked={!kit.owned} peek />
-                {!kit.owned && <span className="pj-vault-sheen" aria-hidden />}
+                <KitPreview kit={kit} avatarUrl={avatarUrl} />
               </span>
               <div className="mt-2 px-1 flex items-center justify-between gap-2">
                 <span className="min-w-0 truncate text-[13.5px] font-semibold" style={{ color: kit.owned ? PAPER : '#E9D08A' }}>
@@ -270,7 +239,7 @@ export const CobraVault: React.FC<{
                     </button>
                   )
                 ) : (
-                  <span className="shrink-0 inline-flex items-center gap-1 text-[12px]" style={{ color: MIST }}>
+                  <span className="shrink-0 inline-flex items-center gap-1 text-[12px] font-semibold" style={{ color: '#E9D08A' }}>
                     <Lock className="w-3 h-3" aria-hidden />
                     {t('jackpot.kits.vaultLocked')}
                   </span>

@@ -1,5 +1,5 @@
 import { NIGHT, VELVET, PAPER, INK, MIST, PIXEL_FONT_STACK, ratingTone, ratingBarColor, withAlpha } from './oracleTheme';
-import { RARITY_META, type PosterEffect, type PosterRarity } from './posterJackpot';
+import type { PosterEffect } from './posterJackpot';
 import {
   SANS_STACK,
   ensureCanvasFonts,
@@ -10,7 +10,6 @@ import {
   roundRectPath,
   truncateToWidth,
   noLig,
-  setLetterSpacing,
   drawGlow,
   drawStarDust,
   readFrameStyle,
@@ -32,12 +31,12 @@ import {
 //   • o fundo é a noite do site acesa pela cor do pôster, desfocado (como no
 //     story do Feed dos Amigos), com a poeira de estrelas dos outros stories;
 //   • o pôster é o EQUIPADO, com o efeito parado (holográfico, negativo, ultra
-//     vermelho, dourado: as mesmas camadas do posterJackpot.css) e a marca de
-//     colecionador (cristal + número);
+//     vermelho, dourado: as mesmas camadas do posterJackpot.css). A marca de
+//     colecionador (cristal + número) saiu em 08/12/2026: só o pôster;
 //   • a nota vai na fonte pixel, na cor da faixa da nota (ratingTone), com o
 //     NOME que a nota tem na biblioteca ("Obra-Prima", "Doloroso"…). Ela fica
 //     FORA do pôster: no story do feed a medalha cobre o canto de baixo à
-//     direita, que é onde mora a marca de colecionador;
+//     direita do pôster;
 //   • a RESENHA é um balão de papel creme com a letra em tinta, o mesmo balão
 //     em que os oráculos comentam o título no menu (OracleSeals): faixa na
 //     cor de quem fala à esquerda, o título na fonte pixel e o rabicho apontando
@@ -108,8 +107,9 @@ export interface TitleStoryInput {
   rating: number | null;
   // endereço completo da capa (a equipada, quando houver)
   posterUrl: string | null;
-  // o pôster é um equipado do Poster Jackpot: efeito e marca de colecionador
-  equipped?: { effect: PosterEffect; rarity: PosterRarity; serial: number | null } | null;
+  // o pôster é um equipado do Poster Jackpot: só o efeito (a marca de
+  // colecionador, com o número, saiu da imagem em 08/12/2026)
+  equipped?: { effect: PosterEffect } | null;
   // a resenha da própria pessoa (texto inteiro: o desenho corta o que não
   // couber). Com spoiler, quem chama manda o texto vazio: ele não é desenhado.
   review?: { title: string | null; text: string; spoiler: boolean } | null;
@@ -450,161 +450,11 @@ function paintGoldRim(ctx: Ctx, x: number, y: number, w: number, h: number, r: n
   ctx.restore();
 }
 
-// Mistura uma cor "#RRGGBB" com branco (amount > 0) ou preto (amount < 0): a
-// mesma conta do CollectorMark.tsx, para o cristal sair com as mesmas facetas.
-const shade = (hex: string, amount: number) => {
-  const n = parseInt(hex.slice(1), 16);
-  const mix = (c: number) => Math.round(amount >= 0 ? c + (255 - c) * amount : c * (1 + amount));
-  return `rgb(${mix((n >> 16) & 255)},${mix((n >> 8) & 255)},${mix(n & 255)})`;
-};
-
-// O cristal da raridade (RarityGem, grade de 24): cabochão, esmeralda,
-// hexágono e brilhante.
-function drawGem(ctx: Ctx, rarity: PosterRarity, x: number, y: number, size: number) {
-  const base = RARITY_META[rarity].color;
-  const light = shade(base, 0.45);
-  const lighter = shade(base, 0.7);
-  const mid = shade(base, 0.15);
-  const dark = shade(base, -0.28);
-  const darker = shade(base, -0.45);
-  const u = size / 24;
-  const poly = (points: number[], fill: string, alpha = 1) => {
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    for (let i = 0; i < points.length; i += 2) {
-      if (i === 0) ctx.moveTo(x + points[i] * u, y + points[i + 1] * u);
-      else ctx.lineTo(x + points[i] * u, y + points[i + 1] * u);
-    }
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  };
-  const ellipse = (cx: number, cy: number, rx: number, ry: number, fill: string, alpha = 1) => {
-    ctx.globalAlpha = alpha;
-    ctx.beginPath();
-    ctx.ellipse(x + cx * u, y + cy * u, rx * u, ry * u, 0, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.globalAlpha = 1;
-  };
-  ctx.save();
-  // o brilho da raridade em volta (drop-shadow do .pj-gem)
-  ctx.shadowColor = RARITY_META[rarity].glow;
-  ctx.shadowBlur = size * 0.3;
-  if (rarity === 'common') ellipse(12, 12, 9.5, 9.5, dark);
-  else if (rarity === 'rare') poly([7, 2.5, 17, 2.5, 21.5, 7, 21.5, 17, 17, 21.5, 7, 21.5, 2.5, 17, 2.5, 7], base);
-  else if (rarity === 'epic') poly([12, 1.5, 21.5, 7, 21.5, 17, 12, 22.5, 2.5, 17, 2.5, 7], base);
-  else poly([6, 3, 18, 3, 23, 9, 12, 22, 1, 9], base);
-  ctx.shadowColor = 'transparent';
-  ctx.shadowBlur = 0;
-  if (rarity === 'common') {
-    ellipse(12, 11.2, 8.6, 8.6, base);
-    ellipse(9.4, 8.6, 4.4, 3, lighter, 0.85);
-    ellipse(14.5, 16.2, 4.6, 2.2, darker, 0.35);
-  } else if (rarity === 'rare') {
-    poly([7, 2.5, 17, 2.5, 15, 7, 9, 7], lighter);
-    poly([2.5, 7, 7, 9, 7, 15, 2.5, 17], light);
-    poly([21.5, 7, 21.5, 17, 17, 15, 17, 9], dark);
-    poly([7, 21.5, 17, 21.5, 15, 17, 9, 17], darker);
-    poly([9, 7, 15, 7, 17, 9, 17, 15, 15, 17, 9, 17, 7, 15, 7, 9], mid);
-    poly([9, 7, 15, 7, 13.5, 9.5, 10.5, 9.5], lighter, 0.7);
-  } else if (rarity === 'epic') {
-    poly([12, 1.5, 2.5, 7, 7.5, 9.5, 12, 7], light);
-    poly([12, 1.5, 21.5, 7, 16.5, 9.5, 12, 7], lighter);
-    poly([21.5, 7, 21.5, 17, 16.5, 14.5, 16.5, 9.5], mid);
-    poly([21.5, 17, 12, 22.5, 12, 17, 16.5, 14.5], darker);
-    poly([12, 22.5, 2.5, 17, 7.5, 14.5, 12, 17], dark);
-    poly([2.5, 17, 2.5, 7, 7.5, 9.5, 7.5, 14.5], base);
-    poly([12, 7, 16.5, 9.5, 16.5, 14.5, 12, 17, 7.5, 14.5, 7.5, 9.5], light, 0.9);
-  } else {
-    poly([6, 3, 9, 9, 1, 9], light);
-    poly([6, 3, 18, 3, 15, 9, 9, 9], lighter);
-    poly([18, 3, 23, 9, 15, 9], mid);
-    poly([1, 9, 9, 9, 12, 22], dark);
-    poly([9, 9, 15, 9, 12, 22], base);
-    poly([15, 9, 23, 9, 12, 22], darker);
-    poly([8.2, 4.2, 11, 4.2, 9.6, 7.2], '#FFFFFF', 0.75);
-    // o brilho do Lendário (no site ele acende de tempos em tempos; aqui, aceso)
-    ctx.beginPath();
-    ctx.moveTo(x + 19 * u, y + 0.5 * u);
-    ctx.quadraticCurveTo(x + 19.4 * u, y + 3.6 * u, x + 22.5 * u, y + 4 * u);
-    ctx.quadraticCurveTo(x + 19.4 * u, y + 4.4 * u, x + 19 * u, y + 7.5 * u);
-    ctx.quadraticCurveTo(x + 18.6 * u, y + 4.4 * u, x + 15.5 * u, y + 4 * u);
-    ctx.quadraticCurveTo(x + 18.6 * u, y + 3.6 * u, x + 19 * u, y + 0.5 * u);
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-// A marca de colecionador (.pj-mark--lg): a plaquinha de vidro escuro com
-// filete dourado, o cristal e "Nº 007" em Cinzel Decorative, no canto de baixo
-// à direita do pôster. Todas as medidas em em, como no CSS.
-function drawCollectorMark(ctx: Ctx, rarity: PosterRarity, serial: number, right: number, bottom: number, em: number) {
-  const family = "'Cinzel Decorative', 'Cinzel', Georgia, serif";
-  const number = String(serial).padStart(3, '0');
-  ctx.save();
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'left';
-  setLetterSpacing(ctx, em * 0.06);
-  ctx.font = `700 ${em}px ${family}`;
-  const numberW = ctx.measureText(number).width;
-  setLetterSpacing(ctx, em * 0.02);
-  ctx.font = `700 ${em * 0.72}px ${family}`;
-  const noW = ctx.measureText('Nº').width;
-  const gem = em * 1.5;
-  const gap = em * 0.28;
-  const h = em * 1.95;
-  const w = em * 0.3 + (gem - em * 0.12) + gap + noW + gap * 0.8 + numberW + em * 0.62;
-  const x = right - em * 0.6 - w;
-  const y = bottom - em * 0.6 - h;
-  // a plaquinha, com a sombra
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.85)';
-  ctx.shadowBlur = em * 0.8;
-  ctx.shadowOffsetY = em * 0.35;
-  roundRectPath(ctx, x, y, w, h, h / 2);
-  const glass = ctx.createLinearGradient(0, y, 0, y + h);
-  glass.addColorStop(0, 'rgba(24,30,84,0.92)');
-  glass.addColorStop(1, 'rgba(8,10,32,0.95)');
-  ctx.fillStyle = glass;
-  ctx.fill();
-  ctx.restore();
-  roundRectPath(ctx, x, y, w, h, h / 2);
-  const sheen = ctx.createLinearGradient(0, y, 0, y + h);
-  sheen.addColorStop(0, 'rgba(255,255,255,0.1)');
-  sheen.addColorStop(0.46, 'rgba(255,255,255,0)');
-  ctx.fillStyle = sheen;
-  ctx.fill();
-  const line = Math.max(1.5, em * 0.08);
-  roundRectPath(ctx, x + line / 2, y + line / 2, w - line, h - line, (h - line) / 2);
-  ctx.lineWidth = line;
-  ctx.strokeStyle = 'rgba(255,232,163,0.46)';
-  ctx.stroke();
-  // o cristal salta um pouco da plaquinha
-  let at = x + em * 0.3 - em * 0.12;
-  drawGem(ctx, rarity, at, y + (h - gem) / 2, gem);
-  at += gem + gap;
-  ctx.shadowColor = 'rgba(0,0,0,0.6)';
-  ctx.shadowOffsetY = Math.max(1, em * 0.05);
-  ctx.font = `700 ${em * 0.72}px ${family}`;
-  ctx.fillStyle = '#f4c454';
-  ctx.fillText('Nº', at, y + h / 2 + em * 0.06);
-  at += noW + gap * 0.8;
-  setLetterSpacing(ctx, em * 0.06);
-  ctx.font = `700 ${em}px ${family}`;
-  ctx.fillStyle = '#fff4d6';
-  ctx.fillText(number, at, y + h / 2 + em * 0.06);
-  setLetterSpacing(ctx, 0);
-  ctx.restore();
-}
-
-// 22/11/2026 (parecer do crítico): a letra da marca de colecionador não desce
-// de 26 px. Com 5% da largura ela caía para 18–24 px no pôster menor (com
-// resenha): o número, que é o que a pessoa quer mostrar, ficava ilegível no
-// celular. No pôster de 360 a plaquinha chega a ~44% da largura.
-const MARK_MIN_EM = 26;
+// 08/12/2026 — pedido do Bruno: "se o usuário possui um poster alternativo faça
+// com que a 'tag' de número do poster colecionável '000' desapareça, aparecendo
+// apenas o poster equipado". Saíram daqui a plaquinha de colecionador (o cristal
+// da raridade e o "Nº 007" em Cinzel Decorative) e a espera pela letra dela. O
+// pôster equipado continua valendo, com o efeito parado.
 
 interface PosterBox {
   x: number;
@@ -632,7 +482,7 @@ function posterArt(img: CanvasImage | null, w: number, h: number, effect: Poster
 }
 
 // O pôster no lugar: sombra, a luz da nota em volta, a arte, o fio de luz na
-// borda e a marca de colecionador. Sem imagem: um cartão de veludo com o olho
+// borda. Sem imagem: um cartão de veludo com o olho
 // da marca (o título já está escrito ao lado).
 function drawPoster(ctx: Ctx, box: PosterBox, art: HTMLCanvasElement | null, input: TitleStoryInput, mark: BrandMark | null, tone: string) {
   const { x, y, w, h } = box;
@@ -691,7 +541,6 @@ function drawPoster(ctx: Ctx, box: PosterBox, art: HTMLCanvasElement | null, inp
     ctx.strokeStyle = 'rgba(255,255,255,0.16)';
     ctx.stroke();
   }
-  if (art && input.equipped?.serial) drawCollectorMark(ctx, input.equipped.rarity, input.equipped.serial, x + w, y + h, Math.max(MARK_MIN_EM, w * 0.05));
 }
 
 // ---------------------------------------------------------------------------
@@ -1142,16 +991,11 @@ export async function drawTitleStory(input: TitleStoryInput): Promise<HTMLCanvas
   const fill = input.state === 'none' ? NEUTRAL.fill : ratingBarColor(input.state === 'rated' ? Math.floor(input.rating ?? 0) : null);
 
   await ensureCanvasFonts();
-  const wantsMarkFont = Boolean(input.equipped?.serial) && typeof document !== 'undefined' && document.fonts;
   const [mark, wordmark, poster, avatar] = await Promise.all([
     loadBrandMark(),
     loadBrandMark('/brand/cineoracle-wordmark.svg'),
     loadCanvasImage(input.posterUrl),
     loadCanvasImage(input.owner?.avatarUrl),
-    // a letra da marca de colecionador (Cinzel Decorative), com teto de 2,5 s
-    wantsMarkFont
-      ? Promise.race([document.fonts.load("700 30px 'Cinzel Decorative'", 'Nº0123456789').catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 2500))])
-      : null,
   ]);
 
   const canvas = offscreen(W, H);

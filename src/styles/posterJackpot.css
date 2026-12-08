@@ -1545,11 +1545,16 @@
   transform: rotate(45deg);
 }
 
-/* --- Os três degraus (o porta-fichas: aceso em ouro) -------------------- */
+/* --- Os quatro contratos (o porta-fichas: aceso em ouro) ---------------- */
+/* 08/12/2026: eram três degraus pequenos e um cartão grande do lendário. Agora
+   são quatro peças iguais, 2 × 2 (4 lado a lado a partir de 640 px). A troca
+   desenhada dentro de cada uma (.pj-tier-deal) mora em
+   posterJackpotVault.css, que só baixa com a gaveta. */
 
 .pj-contract-tiers {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
   gap: 8px;
   margin-top: 14px;
 }
@@ -1558,10 +1563,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 7px;
   min-width: 0;
-  min-height: 64px;
-  padding: 7px 4px;
+  min-height: 84px;
+  padding: 9px 6px 10px;
   border-radius: 14px;
   background: linear-gradient(180deg, rgba(12, 32, 28, 0.75), rgba(6, 9, 30, 0.85));
   box-shadow: inset 0 0 0 1px rgba(233, 208, 138, 0.3);
@@ -1580,16 +1585,6 @@
 .pj-contract-tier:disabled {
   cursor: default;
 }
-.pj-contract-tier-gems {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: #cfc6ec;
-}
-.pj-contract-tier-gems .pj-gem {
-  width: 17px;
-  height: 17px;
-}
 .pj-contract-tier-name {
   font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
   font-weight: 700;
@@ -1599,9 +1594,8 @@
   white-space: nowrap;
 }
 /* 04/11/2026: saiu a linha de baixo do degrau (.pj-contract-tier-sub, com
-   quantos a pessoa tem e o "Completo"): o botão fica com as joias e o nome. */
-.pj-contract-tier.is-complete:not(.is-on) .pj-contract-tier-gems,
-.pj-contract-tier.is-complete:not(.is-on) .pj-contract-tier-name {
+   quantos a pessoa tem e o "Completo"): o contrato completo fica apagado. */
+.pj-contract-tier.is-complete:not(.is-on) > span {
   opacity: 0.6;
 }
 
@@ -2004,14 +1998,8 @@
     font-size: 14px;
     padding: 10px 14px 11px;
   }
-  .pj-contract-tier {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 4px 8px;
-    min-height: 58px;
-  }
-  .pj-contract-tier-name {
-    font-size: 14px;
+  .pj-contract-tiers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .pj-contract-paper {
     padding: 18px 18px 14px;
@@ -2113,72 +2101,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* --- A oferta: uma faixa só dela embaixo dos três degraus ---------------- */
-.pj-legend-offer {
-  grid-column: 1 / -1;
-  display: flex;
-  /* 06/12/2026: em coluna (a troca, o nome e o botão "Abrir o cofre" em cima;
-     as fichas dos kits e a provocação da Cobra embaixo) */
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  gap: 9px;
-  min-width: 0;
-  min-height: 56px;
-  padding: 10px 12px 11px;
-  text-align: left;
-  background: #241c08;
-  box-shadow: inset 0 0 0 2px #8a6a14;
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-.pj-legend-offer:not(:disabled):hover {
-  background: #2e2409;
-  box-shadow: inset 0 0 0 2px #c9a24a;
-}
-.pj-legend-offer.is-on,
-.pj-legend-offer.is-on:hover {
-  background: #3b2d07;
-  box-shadow: inset 0 0 0 2px #ffd640, inset 0 -4px 0 rgba(0, 0, 0, 0.3), inset 0 4px 0 rgba(255, 244, 190, 0.1);
-}
-.pj-legend-offer:disabled {
-  cursor: default;
-}
-.pj-legend-offer-gems {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: #e9d08a;
-}
-.pj-legend-offer-gems .pj-gem {
-  width: 17px;
-  height: 17px;
-}
-.pj-legend-offer-cobra {
-  width: 28px;
-  height: 28px;
-  margin-left: 2px;
-  object-fit: cover;
-  box-shadow: 0 0 0 2px #3ddc97;
-}
-.pj-legend-offer-name {
-  display: block;
-  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.1;
-  color: #fff4d6;
-}
-.pj-legend-offer-sub {
-  display: block;
-  margin-top: 3px;
-  font-size: 12px;
-  line-height: 1.25;
-  color: #d9cfa6;
-}
-
-/* 06/12/2026: o botão "Abrir o cofre", as fichas dos kits e o cofre da Cobra
-   moram em posterJackpotVault.css (só baixa com a gaveta, não na Home). */
+/* 06/12/2026: o cofre da Cobra mora em posterJackpotVault.css (só baixa com a
+   gaveta, não na Home). 08/12/2026: a oferta do contrato lendário deixou de ser
+   um cartão à parte (.pj-legend-offer): é um .pj-contract-tier como os outros. */
 
 /* --- O contrato lendário: duas vagas, o cofre e o que a Cobra entrega ---- */
 .pj-legend-deal {
@@ -2472,7 +2397,7 @@
 /* A caixa de pixel: duas camadas com o canto em degrau (o fio por fora e a
    face por dentro), como o px-btn. O corte fica nas camadas e não na caixa,
    para o fio acompanhar o degrau e o anel de foco não ser cortado. */
-.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer) {
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier) {
   position: relative;
   isolation: isolate;
   border: 0;
@@ -2480,19 +2405,19 @@
   background: none;
   box-shadow: none;
 }
-.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::before,
-.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::after {
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier)::before,
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier)::after {
   content: '';
   position: absolute;
   pointer-events: none;
   clip-path: var(--pj-steps);
 }
-.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::before {
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier)::before {
   inset: 0;
   z-index: -2;
   background: var(--pjb-edge);
 }
-.pj-sheet :is(.pj-contract-den, .pj-contract-tier, .pj-legend-offer)::after {
+.pj-sheet :is(.pj-contract-den, .pj-contract-tier)::after {
   inset: 2px;
   z-index: -1;
   background: var(--pjb-face);
@@ -2552,24 +2477,7 @@
   box-shadow: none;
 }
 .pj-sheet .pj-contract-tier-name {
-  font-size: 15px;
-}
-.pj-sheet .pj-legend-offer {
-  --pjb-edge: #8a6a14;
-  --pjb-face: #241c08;
-  --pjb-relief: inset 0 -4px 0 rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 244, 190, 0.07);
-}
-.pj-sheet .pj-legend-offer:not(:disabled):hover {
-  --pjb-edge: #c9a24a;
-  background: none;
-  box-shadow: none;
-}
-.pj-sheet .pj-legend-offer.is-on,
-.pj-sheet .pj-legend-offer.is-on:hover {
-  --pjb-edge: #ffd640;
-  --pjb-face: #3b2d07;
-  background: none;
-  box-shadow: none;
+  font-size: 14px;
 }
 
 /* o contrato: papel chapado com reticulado, fio de tinta, sombra cheia */
