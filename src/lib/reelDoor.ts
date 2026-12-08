@@ -34,7 +34,16 @@ export interface ReelDoor {
   title: DoorCard | null;
   // o baralho inteiro, já com a obra do reel na frente
   deck: DoorCard[];
+  // 08/12/2026: o convite de campanha que a porta guarda no aparelho de quem
+  // chega (cineoracle.com/quero → 'quero': a conta nasce com 3 fichas
+  // especiais), ou null
+  invite: string | null;
+  // a cena do modo demonstração: 'deck' (o baralho e a Persona) ou 'site' (o
+  // passeio pelo site, DoorSiteDemo)
+  demo: DoorDemoScene;
 }
+
+export type DoorDemoScene = 'deck' | 'site';
 
 export interface DoorRating {
   mediaType: DoorMedia;
@@ -93,6 +102,8 @@ export async function fetchReelDoor(slug: string): Promise<ReelDoor | null> {
     label: typeof raw.label === 'string' && raw.label ? raw.label : null,
     title,
     deck: title ? [title, ...rest.filter((c) => cardKey(c) !== cardKey(title))] : rest,
+    invite: typeof raw.invite === 'string' && raw.invite ? raw.invite : null,
+    demo: raw.demo === 'site' ? 'site' : 'deck',
   };
 }
 

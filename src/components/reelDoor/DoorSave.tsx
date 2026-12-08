@@ -55,6 +55,10 @@ interface DoorSaveProps {
   // guardar sozinho ao abrir (quem voltou logado pelo botão do e-mail)
   autoSave?: boolean;
   onShare?: () => void;
+  // 08/12/2026: a porta tem convite de campanha (cineoracle.com/quero): quantas
+  // fichas especiais a conta nova ganha (o banco credita ao confirmar o
+  // e-mail, que o código de 6 dígitos já confirma)
+  invitePerk?: number | null;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -75,7 +79,7 @@ const isNewAccount = async (): Promise<boolean> => {
   return Number.isFinite(born) && Date.now() - born < 30 * 60_000;
 };
 
-const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, ratings, persona, userId, language, copy, autoSave = false, onShare }) => {
+const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, ratings, persona, userId, language, copy, autoSave = false, onShare, invitePerk = null }) => {
   const navigate = useNavigate();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState('');
@@ -220,6 +224,11 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
         <p className="mt-2 text-sm leading-relaxed" style={{ color: MIST }}>
           {result?.existing ? copy.welcomeBackLead(result.added) : copy.savedLead}
         </p>
+        {!result?.existing && invitePerk ? (
+          <p className="mt-3 rounded-xl px-3 py-2.5 text-sm leading-snug" style={{ color: PAPER, background: 'rgba(244,196,84,0.12)', boxShadow: 'inset 0 0 0 1px rgba(244,196,84,0.45)' }}>
+            {copy.invitePerkDone(invitePerk)}
+          </p>
+        ) : null}
 
         {title && guess !== null && (
           <div className="mt-4 rounded-xl p-4" style={{ background: PAPER, color: INK }}>
@@ -307,6 +316,11 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
       <p className="mt-2 text-sm leading-relaxed" style={{ color: MIST }}>
         {step === 'code' && account === 'existing' ? copy.existingLead : copy.saveLead}
       </p>
+      {invitePerk && !(step === 'code' && account === 'existing') ? (
+        <p className="mt-3 rounded-xl px-3 py-2.5 text-sm leading-snug" style={{ color: PAPER, background: 'rgba(244,196,84,0.12)', boxShadow: 'inset 0 0 0 1px rgba(244,196,84,0.45)' }}>
+          {copy.invitePerk(invitePerk)}
+        </p>
+      ) : null}
 
       {step === 'email' ? (
         <form onSubmit={send} className="mt-4" noValidate>

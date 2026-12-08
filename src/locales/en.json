@@ -3019,7 +3019,9 @@
     "redeemed_other": "You joined with {{name}}'s invite and got {{count}} special chips.",
     "left_one": "{{count}} of your {{limit}} invites left. Chips arrive when your friend confirms their email.",
     "left_other": "{{count}} of your {{limit}} invites left. Chips arrive when your friend confirms their email.",
-    "used": "You've used all {{limit}} of your invites. New friends joining by your link no longer earn chips."
+    "used": "You've used all {{limit}} of your invites. New friends joining by your link no longer earn chips.",
+    "campaignBanner": "A special CineOracle invite: create your account and get {{count}} special chips in the Poster Jackpot.",
+    "redeemedCampaign": "You joined with the special invite and got {{count}} special chips."
   },
   "trades": {
     "title": "Trade with friends",

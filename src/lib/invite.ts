@@ -89,6 +89,19 @@ export function getPendingInvite(): string | null {
   }
 }
 
+// 08/12/2026: a porta de um reel com convite de campanha (cineoracle.com/quero)
+// guarda o código como se a pessoa tivesse chegado pelo link do convite. Um
+// convite que já estava guardado (o link de um amigo) continua valendo.
+export function rememberInvite(code: string | null | undefined) {
+  const value = clean(code);
+  if (!value || getPendingInvite()) return;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify({ code: value, at: Date.now() }));
+  } catch {
+    // sem armazenamento: o convite não é guardado
+  }
+}
+
 export function clearPendingInvite() {
   try {
     window.localStorage.removeItem(KEY);
@@ -124,10 +137,18 @@ export async function getMyInvite(): Promise<MyInvite> {
   return { code, link: inviteLink(code), joined: Number(raw.joined) || 0, rewarded, limit, left };
 }
 
-export async function getInvitePreview(code: string): Promise<{ username: string; avatar_url: string | null } | null> {
+// campaign (08/12/2026): um código de campanha (o QUERO do reel), sem
+// padrinho; o aviso do cadastro fala do convite especial, não de um amigo.
+export interface InvitePreview {
+  username: string;
+  avatar_url: string | null;
+  campaign?: boolean;
+  reward?: number;
+}
+
+export async function getInvitePreview(code: string): Promise<InvitePreview | null> {
   const { data, error } = await supabase.rpc('get_invite_preview', { p_code: code });
-  if (error || !data) return null;
-  return data as { username: string; avatar_url: string | null };
+  return error || !data ? null : (data as InvitePreview);
 }
 
 // Segunda chance no login: só quando há um convite guardado neste navegador.
@@ -140,9 +161,10 @@ export async function redeemPendingInvite() {
     const { data, error } = await supabase.rpc('redeem_invite', { p_code: code });
     if (error) return; // tenta de novo no próximo login
     clearPendingInvite();
-    const res = (data || {}) as { status?: string; inviter?: string | null };
+    const res = (data || {}) as { status?: string; inviter?: string | null; campaign?: boolean; reward?: number };
     if (res.status === 'ok') {
-      toast.success(i18n.t('invite.redeemed', { name: res.inviter || '', count: INVITE_REWARD }), { duration: 6000 });
+      const count = Number(res.reward) || INVITE_REWARD;
+      toast.success(res.campaign ? i18n.t('invite.redeemedCampaign', { count }) : i18n.t('invite.redeemed', { name: res.inviter || '', count }), { duration: 6000 });
     }
   } finally {
     redeeming = false;

@@ -54,7 +54,7 @@ const PERSONA_MS = 1500;
 const END_MS = 4200;
 
 // A mãozinha de pixel (a mesma do Guia dos Oráculos).
-const HAND_ROWS = [
+export const HAND_ROWS = [
   '....KK.....',
   '...KWWK....',
   '...KWWK....',
@@ -70,7 +70,7 @@ const HAND_ROWS = [
   '...KWWWWWK.',
   '...KKKKKKK.',
 ];
-const HAND_SCALE = 4;
+export const HAND_SCALE = 4;
 const HAND_TIP_X = 4.5 * HAND_SCALE;
 
 type Phase =

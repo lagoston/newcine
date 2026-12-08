@@ -5,7 +5,8 @@ import { Star } from 'lucide-react';
 import type { Movie } from '../../lib/tmdb';
 import OracleCardFan from '../OracleCardFan';
 import { FOCUS_RING, INK, MIST, PAPER, PIXEL, VELVET } from '../../lib/oracleTheme';
-import { getInvitePreview, getPendingInvite, INVITE_REWARD } from '../../lib/invite';
+import { getInvitePreview, getPendingInvite, INVITE_REWARD, type InvitePreview } from '../../lib/invite';
+import { LogoMark } from '../Logo';
 import { HiddenPill, SignInButton, SignUpButton } from './LandingBits';
 import { asMovie, formatScore, ORACLE_SHELF, titlePoster } from './landingData';
 
@@ -22,7 +23,7 @@ import { asMovie, formatScore, ORACLE_SHELF, titlePoster } from './landingData';
 // de cadastro). O código já foi guardado pelo main.tsx; aqui só lemos.
 const InviteBanner: React.FC = () => {
   const { t } = useTranslation();
-  const [inviter, setInviter] = useState<{ username: string; avatar_url: string | null } | null>(null);
+  const [inviter, setInviter] = useState<InvitePreview | null>(null);
   useEffect(() => {
     const code = getPendingInvite();
     if (!code) return;
@@ -38,7 +39,11 @@ const InviteBanner: React.FC = () => {
       className="mb-6 flex items-center gap-3 rounded-2xl px-3.5 py-3 max-w-[34rem]"
       style={{ background: 'linear-gradient(135deg, rgba(75,31,122,0.55), rgba(28,42,120,0.55))', boxShadow: 'inset 0 0 0 1px rgba(244,196,84,0.45)' }}
     >
-      {inviter.avatar_url ? (
+      {inviter.campaign ? (
+        <span className="grid place-items-center w-10 h-10 shrink-0 rounded-full" style={{ background: VELVET }}>
+          <LogoMark className="h-6 w-auto" />
+        </span>
+      ) : inviter.avatar_url ? (
         <img src={inviter.avatar_url} alt="" className="w-10 h-10 shrink-0 rounded-full object-cover ring-2 ring-amber-200/60" />
       ) : (
         <span className="grid place-items-center w-10 h-10 shrink-0 rounded-full text-sm font-bold" style={{ background: VELVET, color: PAPER }}>
@@ -46,7 +51,9 @@ const InviteBanner: React.FC = () => {
         </span>
       )}
       <p className="text-sm leading-snug" style={{ color: PAPER }}>
-        {t('invite.signupBanner', { name: inviter.username, count: INVITE_REWARD })}
+        {inviter.campaign
+              ? t('invite.campaignBanner', { count: inviter.reward || INVITE_REWARD })
+              : t('invite.signupBanner', { name: inviter.username, count: INVITE_REWARD })}
       </p>
     </div>
   );

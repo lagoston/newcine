@@ -58,9 +58,11 @@ const COPY = {
       convite: 'Convite de amigo',
       link: 'Link com origem',
       porta: (word: string) => `Reel · cineoracle.com/${word}`,
+      campanha: (code: string) => `Convite especial · ${code.toUpperCase()}`,
     },
     channel: (ref: string) => {
       const r = ref.toLowerCase();
+      if (r === 'dm' || r === 'ig-dm') return 'DM do Instagram';
       if (r === 'ig-ads') return 'anúncio no Instagram';
       if (r === 'story') return 'story do Instagram';
       if (r === 'bio' || r === 'ig-bio') return 'bio do Instagram';
@@ -102,9 +104,11 @@ const COPY = {
       convite: 'Friend invite',
       link: 'Link with a source',
       porta: (word: string) => `Reel · cineoracle.com/${word}`,
+      campanha: (code: string) => `Special invite · ${code.toUpperCase()}`,
     },
     channel: (ref: string) => {
       const r = ref.toLowerCase();
+      if (r === 'dm' || r === 'ig-dm') return 'Instagram DM';
       if (r === 'ig-ads') return 'Instagram ad';
       if (r === 'story') return 'Instagram story';
       if (r === 'bio' || r === 'ig-bio') return 'Instagram bio';
@@ -146,7 +150,11 @@ export default function DirectorAccounts() {
   }, [director.isDirector, load, limit]);
 
   const sourceLabel = (source: string, ref: string | null) => {
-    const base = source.startsWith('porta:') ? c.sources.porta(source.slice(6)) : (c.sources as Record<string, unknown>)[source];
+    const base = source.startsWith('porta:')
+      ? c.sources.porta(source.slice(6))
+      : source.startsWith('campanha:')
+        ? c.sources.campanha(source.slice(9))
+        : (c.sources as Record<string, unknown>)[source];
     const name = typeof base === 'string' ? base : source;
     return ref ? `${name} · ${c.channel(ref)}` : name;
   };

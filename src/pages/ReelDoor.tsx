@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -8,6 +8,7 @@ import DoorDeck from '../components/reelDoor/DoorDeck';
 import DoorReveal from '../components/reelDoor/DoorReveal';
 import DoorSave from '../components/reelDoor/DoorSave';
 import DoorDemo, { DEMO_PERSONAS } from '../components/reelDoor/DoorDemo';
+import { INVITE_REWARD, rememberInvite } from '../lib/invite';
 import { doorCopy } from '../components/reelDoor/copy';
 import { useAuth } from '../lib/auth';
 import { useScrollLock } from '../overlays';
@@ -31,6 +32,9 @@ import {
 } from '../lib/reelDoor';
 import '../styles/reelDoor.css';
 
+// o passeio pelo site (o fundo do reel QUERO) só baixa no modo demonstração
+const DoorSiteDemo = lazy(() => import('../components/reelDoor/DoorSiteDemo'));
+
 // A porta de um reel (05/12/2026; claude/ponte-reels.md): cineoracle.com/<palavra>.
 //
 // O fim do reel diz "Comenta ESQUECER que eu te mando o link"; a DM leva a
@@ -42,8 +46,11 @@ import '../styles/reelDoor.css';
 // 3. só então o e-mail, com código de 6 dígitos, para guardar (DoorSave).
 // Qualquer palavra nova é só uma linha em public.reel_doors; endereço que não
 // é porta volta para o Início. Com ?demo=1, o modo demonstração (DoorDemo), o
-// fundo dos reels (parâmetros em DoorDemo.tsx). ?r=<origem> marca de onde a
-// pessoa veio (ig-01, tt-01…).
+// fundo dos reels (parâmetros em DoorDemo.tsx); a porta com demo_scene 'site'
+// (ou &cena=site) roda o passeio pelo site (DoorSiteDemo). ?r=<origem> marca
+// de onde a pessoa veio (ig-01, tt-01…). Porta com convite de campanha
+// (reel_doors.invite_code, 08/12/2026): o código fica guardado no aparelho e a
+// conta nova ganha as fichas especiais.
 
 type Phase = 'deck' | 'reveal' | 'out';
 
@@ -88,7 +95,10 @@ export default function ReelDoor() {
         return;
       }
       setDoor(found);
-      if (demo) {
+      const scene = params.get('cena') === 'site' ? 'site' : params.get('cena') === 'baralho' ? 'deck' : found.demo;
+      if (demo && scene === 'site') {
+        // o passeio pelo site não usa os personagens
+      } else if (demo) {
         const codes = (params.get('personas') || DEMO_PERSONAS.join(','))
           .split(',')
           .map((c) => canonicalCode(codeFromShown(c.trim())))
@@ -111,6 +121,9 @@ export default function ReelDoor() {
           setParams(next, { replace: true });
         }
         markDoorStep(found.slug, 'arrived', ref);
+        // a porta com convite de campanha guarda o código: a conta criada aqui
+        // (ou depois, pelo cadastro normal) leva as fichas especiais
+        if (found.invite) rememberInvite(found.invite);
       }
       setLoadState('ready');
     } catch {
@@ -242,6 +255,17 @@ export default function ReelDoor() {
     const asked = (params.get('palavra') || '').trim();
     const word = asked && normalizeSlug(asked) === door.slug ? asked.toUpperCase() : door.slug.toUpperCase();
     const speed = Math.min(2, Math.max(0.5, Number(params.get('ritmo')) || 1));
+    const scene = params.get('cena') === 'site' ? 'site' : params.get('cena') === 'baralho' ? 'deck' : door.demo;
+    if (scene === 'site') {
+      // &t=12.4 para no segundo 12,4 (para conferir um quadro)
+      const at = params.get('t');
+      const freezeAt = at !== null && Number.isFinite(Number(at)) ? Number(at) * 1000 : null;
+      return (
+        <Suspense fallback={<div className="fixed inset-0 z-[60] bg-black" aria-hidden />}>
+          <DoorSiteDemo door={door} word={word} speed={speed} top={params.get('topo') === '1'} language={language} copy={copy} reward={INVITE_REWARD} freezeAt={freezeAt} />
+        </Suspense>
+      );
+    }
     return <DoorDemo door={door} personas={demoPersonas} word={word} speed={speed} top={params.get('topo') === '1'} language={language} copy={copy} />;
   }
 
@@ -347,6 +371,7 @@ export default function ReelDoor() {
                   copy={copy}
                   autoSave={fromEmail}
                   onShare={() => void share()}
+                  invitePerk={door.invite ? INVITE_REWARD : null}
                 />
               </DoorReveal>
               <div className="mt-6 text-center">

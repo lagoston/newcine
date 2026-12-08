@@ -71,6 +71,26 @@ const pt = {
   demoReading: 'Lendo as suas notas…',
   demoMaybe: 'Você pode ser',
   demoComment: 'comenta',
+  // 08/12/2026: a porta com convite de campanha (cineoracle.com/quero)
+  invitePerk: (n: number) => `Convite especial: a sua conta já nasce com ${n} fichas especiais do Poster Jackpot.`,
+  invitePerkDone: (n: number) => `O convite especial rendeu ${n} fichas especiais: estão no Poster Jackpot, esperando o primeiro giro.`,
+  // 08/12/2026: o passeio pelo site (DoorSiteDemo), o fundo do reel QUERO
+  siteLibrary: 'Sua biblioteca',
+  siteForYou: 'Do oráculo para você',
+  siteToday: 'Recomendação do Dia',
+  sitePredicted: 'Nota prevista para você',
+  siteOracleLines: ['Esse tem a sua cara.', 'Confia: hoje é dia desse.'],
+  siteJackpot: 'Poster Jackpot',
+  siteLegendary: 'Lendário',
+  siteCollection: (n: number) => `Coleção · ${n} pôsteres`,
+  siteStories: 'Stories dos amigos',
+  siteRated: (title: string, rating: number) => `deu ${rating} para ${title}`,
+  siteGotLegendary: 'tirou um pôster lendário',
+  siteConnection: (pct: number) => `${pct}% de conexão com você`,
+  siteFollow: 'Seguir',
+  siteOrBio: 'ou toca no link da bio',
+  siteInviteTitle: 'Convite especial',
+  siteInviteLead: (n: number) => `${n} fichas especiais no Poster Jackpot`,
 };
 
 export type DoorCopy = typeof pt;
@@ -140,6 +160,24 @@ const en: DoorCopy = {
   demoReading: 'Reading your ratings…',
   demoMaybe: 'You could be',
   demoComment: 'comment',
+  invitePerk: (n: number) => `Special invite: your account starts with ${n} special Poster Jackpot chips.`,
+  invitePerkDone: (n: number) => `The special invite gave you ${n} special chips: they're in the Poster Jackpot, waiting for your first spin.`,
+  siteLibrary: 'Your library',
+  siteForYou: 'From the oracle, for you',
+  siteToday: 'Pick of the Day',
+  sitePredicted: 'Predicted rating for you',
+  siteOracleLines: ['This one is so you.', 'Trust me: tonight is the night.'],
+  siteJackpot: 'Poster Jackpot',
+  siteLegendary: 'Legendary',
+  siteCollection: (n: number) => `Collection · ${n} posters`,
+  siteStories: "Friends' stories",
+  siteRated: (title: string, rating: number) => `gave ${title} a ${rating}`,
+  siteGotLegendary: 'pulled a legendary poster',
+  siteConnection: (pct: number) => `${pct}% connection with you`,
+  siteFollow: 'Follow',
+  siteOrBio: 'or tap the link in bio',
+  siteInviteTitle: 'Special invite',
+  siteInviteLead: (n: number) => `${n} special Poster Jackpot chips`,
 };
 
 export const doorCopy = (language: string): DoorCopy => (language.startsWith('pt') ? pt : en);
