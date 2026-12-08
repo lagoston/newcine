@@ -235,14 +235,34 @@ async function freshUsername(email: string): Promise<string> {
 // Pede o código de 6 dígitos. Conta nova: o e-mail "Confirme seu e-mail" (com
 // o código). Conta que já existe: o e-mail de "link mágico" (o modelo dele
 // precisa do código; ver supabase/templates/link-magico.html).
-export async function sendDoorCode(email: string, slug: string, ref: string | null, returnPath: string, language: string) {
+// O e-mail não tem conta? (O Supabase responde assim ao pedir o código sem
+// deixar criar conta.)
+const isNoAccount = (error: unknown): boolean => {
+  const e = error as { status?: number; code?: string; message?: string } | null;
+  const m = (e?.message || '').toLowerCase();
+  return e?.code === 'otp_disabled' || m.includes('signups not allowed') || m.includes('user not found');
+};
+
+// 08/12/2026 (o Bruno testou com o e-mail da conta dele): primeiro tenta o
+// código de uma conta que já existe, sem criar nada; só se o e-mail não tiver
+// conta é que pede o código que cria a conta nova. Devolve qual dos dois foi.
+// Conta antiga recebe o e-mail "Magic Link" do Supabase (precisa do modelo com
+// o {{ .Token }}, supabase/templates/link-magico.html); conta nova, o "Confirm
+// signup", que já tem o código.
+export type DoorAccount = 'existing' | 'new';
+export async function sendDoorCode(email: string, slug: string, ref: string | null, returnPath: string, language: string): Promise<DoorAccount> {
+  const emailRedirectTo = `${window.location.origin}${returnPath}`;
+  const existing = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo } });
+  if (!existing.error) return 'existing';
+  if (!isNoAccount(existing.error)) throw existing.error;
+
   const username = await freshUsername(email);
   const invite = getPendingInvite();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
       shouldCreateUser: true,
-      emailRedirectTo: `${window.location.origin}${returnPath}`,
+      emailRedirectTo,
       data: {
         username,
         lang: language.startsWith('pt') ? 'pt' : 'en',
@@ -253,6 +273,7 @@ export async function sendDoorCode(email: string, slug: string, ref: string | nu
     },
   });
   if (error) throw error;
+  return 'new';
 }
 
 export async function verifyDoorCode(email: string, token: string) {

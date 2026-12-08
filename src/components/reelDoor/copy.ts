@@ -41,6 +41,15 @@ const pt = {
   resend: 'Mandar de novo',
   resendIn: (s: number) => `Mandar de novo em ${s} s`,
   haveAccount: 'Já tenho conta: entrar',
+  // e-mail de quem já tem conta (08/12/2026)
+  existingTitle: 'Este e-mail já tem conta no CineOracle',
+  existingLead: 'Mandamos um código para entrar nela. As notas de agora vão para a sua biblioteca; as que você já tinha ficam como estavam.',
+  existingPassword: 'Prefere a senha? Entrar com a senha',
+  welcomeBack: 'Bem-vindo de volta ao CineOracle.',
+  welcomeBackLead: (added: number) =>
+    added === 0
+      ? 'Você já tinha nota em todos esses títulos: nada mudou na sua biblioteca. A sua Persona continua sendo a da sua biblioteca inteira.'
+      : `${added === 1 ? '1 título novo entrou' : `${added} títulos novos entraram`} na sua biblioteca; as notas que você já tinha ficaram como estavam. A sua Persona continua sendo a da sua biblioteca inteira.`,
   saveLoggedIn: 'Guardar na minha biblioteca',
   badEmail: 'Esse e-mail não parece certo.',
   badCode: 'O código tem 6 números.',
@@ -102,6 +111,14 @@ const en: DoorCopy = {
   resend: 'Send again',
   resendIn: (s: number) => `Send again in ${s} s`,
   haveAccount: 'I have an account: sign in',
+  existingTitle: 'This e-mail already has a CineOracle account',
+  existingLead: "We sent a code to sign in to it. These ratings go to your library; the ones you already had stay as they were.",
+  existingPassword: 'Rather use your password? Sign in with password',
+  welcomeBack: 'Welcome back to CineOracle.',
+  welcomeBackLead: (added: number) =>
+    added === 0
+      ? 'You had already rated all of these titles: nothing changed in your library. Your Persona is still the one from your whole library.'
+      : `${added === 1 ? '1 new title went' : `${added} new titles went`} to your library; the ratings you already had stayed as they were. Your Persona is still the one from your whole library.`,
   saveLoggedIn: 'Save to my library',
   badEmail: "That e-mail doesn't look right.",
   badCode: 'The code has 6 digits.',

@@ -13,6 +13,7 @@ import {
   saveDoorRatings,
   sendDoorCode,
   verifyDoorCode,
+  type DoorAccount,
   type DoorCard,
   type DoorRating,
 } from '../../lib/reelDoor';
@@ -31,6 +32,12 @@ import type { DoorCopy } from './copy';
 // não divide a sessão com o navegador de dentro do Instagram, onde a pessoa
 // avaliou (claude/conta-e-e-mails.md). O botão do e-mail continua funcionando:
 // ele volta para a porta com as notas no endereço (?n=), e a página guarda.
+//
+// 08/12/2026: e-mail de quem já tem conta não cria nada. A porta reconhece a
+// conta (sendDoorCode), diz isso na tela, manda o código para entrar e, depois,
+// "Bem-vindo de volta": só os títulos que não estavam na biblioteca entram
+// (as notas antigas ficam como estavam) e a Persona continua sendo a da
+// biblioteca inteira, não a deste baralho.
 
 type Step = 'email' | 'code' | 'done';
 
@@ -80,6 +87,10 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
   const [showPassword, setShowPassword] = useState(false);
   const [password, setPassword] = useState('');
   const [passwordState, setPasswordState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  // de quem é o e-mail (sabido ao mandar o código) e, no fim, se a conta já
+  // existia e quantos títulos entraram
+  const [account, setAccount] = useState<DoorAccount | null>(null);
+  const [result, setResult] = useState<{ existing: boolean; added: number } | null>(null);
   const autoRan = useRef(false);
 
   useEffect(() => {
@@ -93,13 +104,16 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
 
   // guarda as notas na conta (nova ou antiga) e fecha o ciclo
   const finish = async (uid: string) => {
-    await saveDoorRatings(uid, ratings);
+    const added = await saveDoorRatings(uid, ratings);
+    const fresh = await isNewAccount();
     // conta nova (06/12/2026): os oráculos recebem a pessoa na home. A chave
     // vai antes do aviso das notas; sem ela, o guia veria 10 notas e a Persona
     // e fecharia como veterano. Conta antiga continua como estava.
-    if (await isNewAccount()) await markGuide(['porta']).catch(() => null);
+    if (fresh) await markGuide(['porta']).catch(() => null);
     emit('library:bulk', {});
-    if (persona.code) markRevealSeen(uid, persona.code, persona.persona?.tmdbId ?? null);
+    // a revelação da Home é a do personagem deste baralho só para conta nova
+    if (fresh && persona.code) markRevealSeen(uid, persona.code, persona.persona?.tmdbId ?? null);
+    setResult({ existing: !fresh, added });
     markDoorStep(slug, 'saved', ref_);
     clearDoorProgress(slug);
     setStep('done');
@@ -146,7 +160,8 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
     setBusy(true);
     setError(null);
     try {
-      await sendDoorCode(clean, slug, ref_, returnPath, language);
+      const kind = await sendDoorCode(clean, slug, ref_, returnPath, language);
+      setAccount(kind);
       setEmail(clean);
       setStep('code');
       setCooldown(60);
@@ -200,10 +215,10 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
       <div className={panel} style={panelStyle} aria-live="polite">
         <p className="flex items-start gap-2 text-[19px] leading-snug" style={{ ...PIXEL, color: PAPER }}>
           <Check className="mt-0.5 w-5 h-5 shrink-0 text-emerald-300" aria-hidden />
-          {copy.savedTitle(character)}
+          {result?.existing ? copy.welcomeBack : copy.savedTitle(character)}
         </p>
         <p className="mt-2 text-sm leading-relaxed" style={{ color: MIST }}>
-          {copy.savedLead}
+          {result?.existing ? copy.welcomeBackLead(result.added) : copy.savedLead}
         </p>
 
         {title && guess !== null && (
@@ -224,7 +239,7 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
           </p>
         )}
 
-        <div className="mt-4">
+        <div className="mt-4" hidden={!!result?.existing}>
           {!showPassword ? (
             <button type="button" className={link} style={{ color: MIST }} onClick={() => setShowPassword(true)}>
               {copy.passwordToggle}
@@ -287,10 +302,10 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
   return (
     <div className={panel} style={panelStyle}>
       <p className="text-[19px]" style={{ ...PIXEL, color: PAPER }}>
-        {copy.saveTitle}
+        {step === 'code' && account === 'existing' ? copy.existingTitle : copy.saveTitle}
       </p>
       <p className="mt-2 text-sm leading-relaxed" style={{ color: MIST }}>
-        {copy.saveLead}
+        {step === 'code' && account === 'existing' ? copy.existingLead : copy.saveLead}
       </p>
 
       {step === 'email' ? (
@@ -358,6 +373,7 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
               onClick={() => {
                 setStep('email');
                 setCode('');
+                setAccount(null);
                 setError(null);
               }}
             >
@@ -382,7 +398,7 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
         style={{ color: MIST }}
         onClick={() => navigate('/auth', { state: { from: { pathname: `/${slug}` } } })}
       >
-        {copy.haveAccount}
+        {step === 'code' && account === 'existing' ? copy.existingPassword : copy.haveAccount}
       </button>
     </div>
   );
