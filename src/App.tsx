@@ -68,6 +68,8 @@ const DirectorPesca = lazy(() => import('./pages/DirectorPesca'));
 const DirectorPosters = lazy(() => import('./pages/DirectorPosters'));
 const DirectorDiary = lazy(() => import('./pages/DirectorDiary'));
 const DirectorPremium = lazy(() => import('./pages/DirectorPremium'));
+// 08/12/2026: quantas contas e de onde vieram (só a Conta Diretor)
+const DirectorAccounts = lazy(() => import('./pages/DirectorAccounts'));
 // o Correio do support@cineoracle.com (01/12/2026)
 const DirectorMail = lazy(() => import('./pages/DirectorMail'));
 // As portas dos reels (05/12/2026; claude/ponte-reels.md): cineoracle.com/<palavra>
@@ -205,6 +207,7 @@ function App() {
                   <Route path="/diretor/pesca" element={<ProtectedRoute><DirectorPesca /></ProtectedRoute>} />
                   <Route path="/diretor/posteres" element={<ProtectedRoute><DirectorPosters /></ProtectedRoute>} />
                   <Route path="/diretor/premium" element={<ProtectedRoute><DirectorPremium /></ProtectedRoute>} />
+                  <Route path="/diretor/contas" element={<ProtectedRoute><DirectorAccounts /></ProtectedRoute>} />
                   <Route path="/diretor/diario" element={<ProtectedRoute><DirectorDiary /></ProtectedRoute>} />
                   <Route path="/diretor/correio" element={<ProtectedRoute><DirectorMail /></ProtectedRoute>} />
                   <Route path="/premium" element={<ProtectedRoute><Premium /></ProtectedRoute>} />

@@ -36,6 +36,44 @@ export function captureInviteFromUrl() {
   }
 }
 
+// A primeira origem (08/12/2026, para a Sala do Diretor saber de onde vêm as
+// contas): quem chega por um link com ?r= (ig-bio, story, tt-01…) fica com
+// essa origem neste navegador por 30 dias; a primeira vale, as outras não
+// sobrescrevem. O cadastro normal manda origem 'site' + origem_ref (lib/auth);
+// a porta dos reels manda a própria (lib/reelDoor). O ?r= fica na barra: a
+// porta também lê.
+const ORIGIN_KEY = 'cineoracle:origem';
+const cleanRef = (ref: string | null | undefined) => {
+  const value = (ref || '').trim();
+  return /^[A-Za-z0-9_-]{1,40}$/.test(value) ? value : '';
+};
+
+export function captureOriginFromUrl() {
+  if (typeof window === 'undefined') return;
+  try {
+    const ref = cleanRef(new URL(window.location.href).searchParams.get('r'));
+    if (!ref || getPendingOrigin()) return;
+    window.localStorage.setItem(ORIGIN_KEY, JSON.stringify({ ref, path: window.location.pathname.slice(0, 60), at: Date.now() }));
+  } catch {
+    // sem armazenamento: a origem não é guardada
+  }
+}
+
+export function getPendingOrigin(): string | null {
+  try {
+    const raw = window.localStorage.getItem(ORIGIN_KEY);
+    if (!raw) return null;
+    const { ref, at } = JSON.parse(raw) as { ref?: string; at?: number };
+    if (!ref || !at || Date.now() - at > MAX_AGE) {
+      window.localStorage.removeItem(ORIGIN_KEY);
+      return null;
+    }
+    return cleanRef(ref) || null;
+  } catch {
+    return null;
+  }
+}
+
 export function getPendingInvite(): string | null {
   try {
     const raw = window.localStorage.getItem(KEY);

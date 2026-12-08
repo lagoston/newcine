@@ -3,12 +3,13 @@ import App from './App.tsx';
 import './index.css';
 import { initI18n } from './i18n';
 import { IS_NATIVE_APP } from './lib/platform';
-import { captureInviteFromUrl } from './lib/invite';
+import { captureInviteFromUrl, captureOriginFromUrl } from './lib/invite';
 import { reloadFresh } from './lib/appUpdate';
 import { whenFirstScreen } from './lib/firstScreen';
 
 // Link de convite (?convite=código): guarda o código antes de qualquer tela.
 captureInviteFromUrl();
+captureOriginFromUrl();
 
 // 18/11/2026 (otimização): quem está com o site aberto durante um deploy, ao
 // abrir uma tela, pede um pedaço com o nome antigo, que já não existe. Em vez

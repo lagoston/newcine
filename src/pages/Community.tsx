@@ -562,7 +562,10 @@ export default function Community() {
                   ? searching
                     ? t('common.loading')
                     : t('community.resultsCount', { count: filteredProfiles.length })
-                  : totalMembers !== null
+                  : // 08/12/2026, pedido do Bruno: quantas pessoas a comunidade tem só a
+                    // Conta Diretor vê (aqui e em /diretor/contas); para os outros, a frase
+                    // da comunidade, sem número
+                    isDirector && totalMembers !== null
                     ? t('community.membersHint', { count: totalMembers })
                     : t('community.description')}
               </p>

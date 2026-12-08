@@ -69,6 +69,8 @@ const COPY = {
       { to: '/diretor/pesca', label: 'Lista de pesca', hint: 'Lançamentos marinando até a nota assentar: pôr ou não nas prateleiras' },
       { to: '/diretor/posteres', label: 'Pôsteres da roleta', hint: 'Escolher a arte, a raridade e pôr no sorteio' },
       { to: '/diretor/premium', label: 'Premium Vitalício', hint: 'Dar e tirar o Premium Vitalício de uma conta' },
+      // 08/12/2026: os membros (que saíram da Comunidade) e a origem de cada conta
+      { to: '/diretor/contas', label: 'Contas e origens', hint: 'Quantas pessoas têm conta, de onde vieram e o funil das portas dos reels' },
       { to: '/diretor/diario', label: 'Diário', hint: 'Tudo o que esta conta mudou, com desfazer' },
       { to: '/diretor/correio', label: 'Correio', hint: 'Ler e responder o support@cineoracle.com' },
     ],
@@ -118,6 +120,7 @@ const COPY = {
       { to: '/diretor/pesca', label: 'Fishing list', hint: 'Releases waiting for their rating to settle: put them on the shelves or not' },
       { to: '/diretor/posteres', label: 'Wheel posters', hint: 'Pick the artwork, the rarity and put it in the draw' },
       { to: '/diretor/premium', label: 'Lifetime Premium', hint: 'Give and remove Lifetime Premium on an account' },
+      { to: '/diretor/contas', label: 'Accounts and sources', hint: 'How many people have an account, where they came from and the reel door funnel' },
       { to: '/diretor/diario', label: 'Diary', hint: 'Everything this account changed, with undo' },
       { to: '/diretor/correio', label: 'Mailbox', hint: 'Read and reply to support@cineoracle.com' },
     ],

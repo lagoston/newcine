@@ -439,3 +439,73 @@ export function directorErrorText(error: unknown, lang: Lang): string {
   if (key) return ERRORS[key][lang];
   return lang === 'pt' ? 'Não deu certo. Tente de novo.' : "That didn't work. Try again.";
 }
+
+// ---------------------------------------------------------------------------
+// Contas e origens (/diretor/contas, 08/12/2026; director_accounts_report)
+// ---------------------------------------------------------------------------
+export interface AccountSource {
+  source: string; // 'direto' | 'convite' | 'link' | 'porta:<palavra>'
+  ref: string | null;
+  total: number;
+  last30: number;
+}
+export interface AccountRow {
+  createdAt: string;
+  username: string | null;
+  source: string;
+  ref: string | null;
+  confirmed: boolean;
+  inviter: string | null;
+}
+export interface DoorFunnel {
+  slug: string;
+  ref: string;
+  arrived: number;
+  firstRating: number;
+  persona: number;
+  saved: number;
+  lastAt: string | null;
+}
+export interface AccountsReport {
+  members: number;
+  bots: number;
+  last7: number;
+  last30: number;
+  sources: AccountSource[];
+  recent: AccountRow[];
+  doors: DoorFunnel[];
+}
+
+const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : Number(value) || 0);
+const str = (value: unknown) => (typeof value === 'string' && value ? value : null);
+
+export async function fetchAccountsReport(limit = 60): Promise<AccountsReport> {
+  const { data, error } = await supabase.rpc('director_accounts_report', { p_limit: limit });
+  if (error) throw error;
+  const raw = (data || {}) as Record<string, unknown>;
+  const list = (value: unknown) => (Array.isArray(value) ? (value as Record<string, unknown>[]) : []);
+  return {
+    members: num(raw.members),
+    bots: num(raw.bots),
+    last7: num(raw.last7),
+    last30: num(raw.last30),
+    sources: list(raw.sources).map((s) => ({ source: str(s.source) ?? 'direto', ref: str(s.ref), total: num(s.total), last30: num(s.last30) })),
+    recent: list(raw.recent).map((r) => ({
+      createdAt: str(r.created_at) ?? '',
+      username: str(r.username),
+      source: str(r.source) ?? 'direto',
+      ref: str(r.ref),
+      confirmed: r.confirmed === true,
+      inviter: str(r.inviter),
+    })),
+    doors: list(raw.doors).map((d) => ({
+      slug: str(d.slug) ?? '',
+      ref: str(d.ref) ?? '',
+      arrived: num(d.arrived),
+      firstRating: num(d.first_rating),
+      persona: num(d.persona),
+      saved: num(d.saved),
+      lastAt: str(d.last_at),
+    })),
+  };
+}
