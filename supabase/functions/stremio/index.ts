@@ -1,5 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.39.0';
+import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
+import { ART_EFFECTS, bakeEffect, type ArtEffect } from './art.ts';
 
 // stremio — o add-on do CineOracle para o Stremio (10/12/2026;
 // claude/stremio.md).
@@ -14,6 +16,9 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.3
 //   /<chave>/catalog/<tipo>/<id>.json           → uma fileira (até 100 títulos)
 //   /<chave>/catalog/<tipo>/<id>/<extras>.json  → com filtro (genre=…) e página (skip=…)
 //   /<chave>/configure e /configure             → a página /stremio do site
+//   /art/<item>/<efeito>.jpg                    → o pôster equipado com o efeito
+//                                                 assado (art.ts; uma vez só: depois
+//                                                 a fileira aponta para o Storage)
 //
 // Os títulos vão com o IMDb (tt…): a ficha, os episódios e onde assistir o
 // próprio Stremio busca (no Cinemeta e nos outros add-ons da pessoa). Daqui
@@ -200,6 +205,48 @@ async function fillImdb(supabase: SupabaseClient, titles: { id: number; type: 'm
   if (error) console.error('stremio fill', error.message);
 }
 
+// O pôster do Poster Jackpot com o efeito assado (10/12/2026). Só assa um
+// pôster que alguém tem equipado com aquele efeito (stremio_art_source); guarda
+// no balde stremio-art e anota em stremio_art, para a fileira apontar direto
+// para o Storage nas próximas vezes.
+const ART_BUCKET = 'stremio-art';
+// o mesmo endereço que stremio_catalog monta (o SUPABASE_URL de dentro da função pode ser outro)
+const ART_PUBLIC = 'https://hewixvcatnuqftalzmtg.supabase.co/storage/v1/object/public/stremio-art/';
+async function serveArt(supabase: SupabaseClient, itemRaw: string, fileRaw: string): Promise<Response> {
+  const item = Number(itemRaw);
+  const effect = fileRaw.replace(/\.jpg$/, '') as ArtEffect;
+  if (!Number.isInteger(item) || item <= 0 || !fileRaw.endsWith('.jpg') || !ART_EFFECTS.includes(effect)) {
+    return json({ error: 'not_found' }, 404);
+  }
+  const { data: source, error } = await supabase.rpc('stremio_art_source', { p_item: item, p_effect: effect });
+  if (error) throw error;
+  if (!source?.file_path) return json({ error: 'not_found' }, 404);
+  if (source.path) {
+    return new Response(null, { status: 302, headers: { ...corsHeaders, Location: ART_PUBLIC + source.path, 'Cache-Control': 'max-age=86400' } });
+  }
+
+  const original = await fetch(`https://image.tmdb.org/t/p/w342${source.file_path}`);
+  if (!original.ok) return json({ error: 'art_unavailable' }, 502);
+  const image = await Image.decode(new Uint8Array(await original.arrayBuffer()));
+  bakeEffect(image.bitmap, image.width, image.height, effect);
+  const jpeg = await image.encodeJPEG(88);
+
+  // v1 no nome: uma receita nova vira outro arquivo (o antigo pode ficar guardado nos aparelhos)
+  const path = `${item}-${effect}-v1.jpg`;
+  const { error: uploadError } = await supabase.storage
+    .from(ART_BUCKET)
+    .upload(path, jpeg, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: true });
+  if (uploadError) console.error('stremio art upload', uploadError.message);
+  else {
+    const { error: rowError } = await supabase.from('stremio_art').upsert({ item_id: item, effect, path }, { onConflict: 'item_id,effect' });
+    if (rowError) console.error('stremio art row', rowError.message);
+  }
+  return new Response(jpeg, {
+    status: 200,
+    headers: { ...corsHeaders, 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=604800' },
+  });
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
   if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'method_not_allowed' }, 405);
@@ -212,12 +259,23 @@ Deno.serve(async (req: Request) => {
   // a raiz e o botão "Configurar" do Stremio levam à página do site
   if (rest.length === 0 || rest[rest.length - 1] === 'configure') return redirect(CONFIGURE_URL);
 
-  const token = rest[0];
-  if (!TOKEN_RE.test(token)) return json({ error: 'not_found' }, 404);
-
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
+  // ---- o pôster equipado com o efeito assado
+  if (rest[0] === 'art') {
+    if (rest.length !== 3) return json({ error: 'not_found' }, 404);
+    try {
+      return await serveArt(supabase, rest[1], rest[2]);
+    } catch (error) {
+      console.error('stremio art error', error);
+      return json({ error: 'art_unavailable' }, 502);
+    }
+  }
+
+  const token = rest[0];
+  if (!TOKEN_RE.test(token)) return json({ error: 'not_found' }, 404);
 
   try {
     // ---- manifesto

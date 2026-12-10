@@ -660,3 +660,74 @@ html[data-eco] .stx-tv .stx-medal,
 .co-still .stx-tv .stx-medal {
   animation: none;
 }
+
+/* ----------------------------------------------------------------------
+   Pôr no topo do Stremio (o código da conta)
+   ---------------------------------------------------------------------- */
+.stx-top {
+  margin-top: 18px;
+}
+.stx-top > .px-perf {
+  margin-bottom: 16px;
+}
+.stx-top-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  color: var(--stx-paper);
+}
+.stx-top-title > svg {
+  width: 18px;
+  height: 18px;
+  color: #f4bb52;
+}
+.stx-top-code {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin-top: 10px;
+}
+.stx-top-code > div {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+/* o código, em letras grandes de pixel */
+.stx-code {
+  display: inline-block;
+  margin: 0;
+  padding: 6px 14px 8px;
+  background: var(--stx-paper);
+  color: var(--stx-ink);
+  font-size: 40px;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  clip-path: var(--stx-cut-sm);
+}
+.stx-qr {
+  flex: none;
+  margin: 0;
+  text-align: center;
+}
+.stx-qr img {
+  display: block;
+  width: 132px;
+  height: 132px;
+  padding: 6px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+.stx-qr figcaption {
+  margin-top: 6px;
+  max-width: 132px;
+  color: var(--stx-mist);
+  font-size: 12px;
+  line-height: 1.35;
+}
+/* no celular o código já está no próprio aparelho: sem o QR */
+@media (max-width: 639px) {
+  .stx-qr {
+    display: none;
+  }
+}

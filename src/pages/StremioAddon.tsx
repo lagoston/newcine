@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Sparkles,
   Unplug,
+  ArrowUpToLine,
 } from 'lucide-react';
 import PosterImage from '../components/PosterImage';
 import { ORACLES, ORACLE_BY_ID, type OracleId } from '../lib/oracleTheme';
@@ -26,18 +27,24 @@ import {
   STREMIO_MODULES,
   STREMIO_TYPES,
   catalogIdFor,
+  closeStremioSession,
+  createStremioLinkCode,
   deleteStremioLink,
   fetchStremioPreview,
   getStremioLink,
   manifestUrl,
   maskedManifestUrl,
   metaNote,
+  putCineOracleOnTop,
+  readStremioLinkCode,
   rotateStremioLink,
   saveStremioLink,
   stremioAppLink,
   stremioWebLink,
   type StremioLang,
   type StremioLink,
+  type StremioLinkCode,
+  type StremioTopResult,
   type StremioMeta,
   type StremioModule,
   type StremioType,
@@ -158,7 +165,9 @@ function StremioPreview({ link }: { link: StremioLink }) {
 
   if (!tab) return null;
   const current = metas?.[picked];
-  const posterPath = (url?: string) => (url ? url.replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+/, '') : null);
+  // capa do TMDB: o PosterImage escolhe o tamanho; o pôster equipado com efeito
+  // (imagem assada pela função) vai como veio
+  const tmdbPath = (url?: string) => (url && /^https:\/\/image\.tmdb\.org\/t\/p\//.test(url) ? url.replace(/^https:\/\/image\.tmdb\.org\/t\/p\/[^/]+/, '') : null);
 
   return (
     <section className="stx-section" aria-labelledby="stx-preview-title">
@@ -213,7 +222,11 @@ function StremioPreview({ link }: { link: StremioLink }) {
                 aria-label={meta.name}
                 onClick={() => setPicked(i)}
               >
-                <PosterImage path={posterPath(meta.poster)} width={92} alt="" className="w-full h-full object-cover" priority={i < 6} />
+                {meta.poster && !tmdbPath(meta.poster) ? (
+                  <img src={meta.poster} alt="" className="w-full h-full object-cover" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
+                ) : (
+                  <PosterImage path={tmdbPath(meta.poster)} width={92} alt="" className="w-full h-full object-cover" priority={i < 6} />
+                )}
               </button>
             ))}
           </div>
@@ -226,9 +239,178 @@ function StremioPreview({ link }: { link: StremioLink }) {
             </div>
           )}
           <p className="stx-hint">{t('stremio.previewNote')}</p>
+          <p className="stx-hint">{t('stremio.previewPosters')}</p>
         </>
       )}
     </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Pôr no topo do Stremio (o código oficial da conta; ver lib/stremio.ts)
+// ---------------------------------------------------------------------------
+
+type TopState =
+  | { step: 'idle' }
+  | { step: 'starting' }
+  | { step: 'code'; code: StremioLinkCode }
+  | { step: 'working' }
+  | { step: 'done'; result: StremioTopResult }
+  | { step: 'error'; reason: 'expired' | 'failed' };
+
+const TOP_POLL_MS = 2500;
+const TOP_TIMEOUT_MS = 5 * 60 * 1000;
+
+function StremioTopFlow({ token }: { token: string }) {
+  const { t } = useTranslation();
+  const [state, setState] = useState<TopState>({ step: 'idle' });
+  const mounted = useRef(true);
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+
+  const start = async () => {
+    setState({ step: 'starting' });
+    try {
+      const code = await createStremioLinkCode();
+      if (mounted.current) setState({ step: 'code', code });
+    } catch (error) {
+      console.error('stremio link code', error);
+      if (mounted.current) setState({ step: 'error', reason: 'failed' });
+    }
+  };
+
+  // Depois da confirmação: muda a ordem e sai da conta (mesmo se der erro).
+  const finish = useCallback(
+    async (authKey: string) => {
+      try {
+        const result = await putCineOracleOnTop(authKey, token);
+        if (mounted.current) setState({ step: 'done', result });
+      } catch (error) {
+        console.error('stremio top', error);
+        if (mounted.current) setState({ step: 'error', reason: 'failed' });
+      } finally {
+        closeStremioSession(authKey);
+      }
+    },
+    [token],
+  );
+
+  // Enquanto o código está na tela, pergunta ao Stremio se já foi confirmado.
+  const pollCode = state.step === 'code' ? state.code.code : null;
+  useEffect(() => {
+    if (!pollCode) return;
+    let stop = false;
+    let timer = 0;
+    const started = Date.now();
+    const tick = async () => {
+      if (stop) return;
+      if (Date.now() - started > TOP_TIMEOUT_MS) {
+        setState({ step: 'error', reason: 'expired' });
+        return;
+      }
+      try {
+        const key = await readStremioLinkCode(pollCode);
+        if (stop) return;
+        if (key) {
+          setState({ step: 'working' });
+          finish(key);
+          return;
+        }
+      } catch {
+        // sem rede agora: tenta na próxima volta
+      }
+      if (!stop) timer = window.setTimeout(tick, TOP_POLL_MS);
+    };
+    timer = window.setTimeout(tick, TOP_POLL_MS);
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [pollCode, finish]);
+
+  return (
+    <div className="stx-top" aria-live="polite">
+      <div className="px-perf" aria-hidden />
+      <p className="stx-top-title stx-pixel">
+        <ArrowUpToLine aria-hidden />
+        {t('stremio.topTitle')}
+      </p>
+
+      {(state.step === 'idle' || state.step === 'starting') && (
+        <>
+          <p className="stx-hint">{t('stremio.topLead')}</p>
+          <p className="stx-hint">{t('stremio.topPrivacy')}</p>
+          <button type="button" className="px-btn px-btn--sm mt-3" onClick={start} disabled={state.step === 'starting'}>
+            {state.step === 'starting' ? <Loader2 className="animate-spin" aria-hidden /> : <ArrowUpToLine aria-hidden />}
+            {t('stremio.topButton')}
+          </button>
+        </>
+      )}
+
+      {state.step === 'code' && (
+        <div className="stx-top-code">
+          <div>
+            <p className="stx-code stx-pixel" aria-label={state.code.code.split('').join(' ')}>
+              {state.code.code}
+            </p>
+            <p className="stx-hint">{t('stremio.topCodeHint', { code: state.code.code })}</p>
+            <div className="stx-care-confirm mt-3">
+              <a className="px-btn px-btn--primary px-btn--sm" href={state.code.link} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden />
+                {t('stremio.topConfirm')}
+              </a>
+              <button type="button" className="px-btn px-btn--quiet px-btn--sm" onClick={() => setState({ step: 'idle' })}>
+                {t('stremio.cancel')}
+              </button>
+            </div>
+            <p className="stx-status mt-3">
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+              {t('stremio.topWaiting')}
+            </p>
+          </div>
+          {state.code.qrcode && (
+            <figure className="stx-qr">
+              <img src={state.code.qrcode} alt="" width={132} height={132} />
+              <figcaption>{t('stremio.topQr')}</figcaption>
+            </figure>
+          )}
+        </div>
+      )}
+
+      {state.step === 'working' && (
+        <p className="stx-status">
+          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          {t('stremio.topWorking')}
+        </p>
+      )}
+
+      {state.step === 'done' && (
+        <>
+          <p className="stx-status">
+            <span className="stx-dot is-live" aria-hidden />
+            {t('stremio.topDone')}
+          </p>
+          {state.result === 'installed' && <p className="stx-hint">{t('stremio.topInstalled')}</p>}
+          {state.result === 'already' && <p className="stx-hint">{t('stremio.topAlready')}</p>}
+          <p className="stx-note-box">{t('stremio.topReopen')}</p>
+          <p className="stx-hint">{t('stremio.topUndo')}</p>
+        </>
+      )}
+
+      {state.step === 'error' && (
+        <>
+          <p className="stx-error">{t(state.reason === 'expired' ? 'stremio.topExpired' : 'stremio.topFailed')}</p>
+          <button type="button" className="px-btn px-btn--sm mt-3" onClick={start}>
+            <RefreshCw aria-hidden />
+            {t('stremio.topAgain')}
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -469,6 +651,8 @@ export default function StremioAddon() {
                 </button>
               </div>
               <p className="stx-hint">{t('stremio.addressHint')}</p>
+
+              <StremioTopFlow key={link.token} token={link.token} />
             </section>
           )}
 
