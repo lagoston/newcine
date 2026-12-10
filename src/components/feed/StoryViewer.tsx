@@ -31,6 +31,7 @@ import { LayerScope, overlays, useLayerEntry } from '../../overlays';
 import { JackpotBackdrop, JackpotCard } from './JackpotStory';
 
 import EquippedCover from '../EquippedCover';
+import ReportButton from '../safety/ReportButton';
 // "Stories automáticos" do Feed dos Amigos: ocupa a tela, monta um cartão
 // com a capa da obra, a nota do amigo e o começo da resenha. Embaixo, curtir
 // (vira sussurro para o amigo) e comentar. Avança sozinho; segurar pausa,
@@ -875,6 +876,19 @@ const StoryViewer: React.FC<StoryViewerProps> = ({ groups: initialGroups, start,
                               >
                                 <Trash2 className="w-4 h-4" aria-hidden />
                               </button>
+                            )}
+                            {/* 10/12/2026: comentário de outra pessoa pode ser denunciado */}
+                            {!comment.mine && (
+                              <ReportButton
+                                target={{
+                                  kind: 'story_comment',
+                                  targetRef: comment.id,
+                                  targetUserId: comment.author.id,
+                                  username: comment.author.username,
+                                  excerpt: comment.content,
+                                }}
+                                className={`shrink-0 grid place-items-center w-9 h-9 rounded-full opacity-50 hover:opacity-100 hover:bg-white/10 transition ${FOCUS_RING}`}
+                              />
                             )}
                           </li>
                         ))}

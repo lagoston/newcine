@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { Loader2, Mail, Lock, User, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -693,6 +693,9 @@ export default function Auth() {
         {error && <AuthError message={error} />}
 
         <AuthSubmit label={submitLabel} loadingLabel={submitLoadingLabel} loading={busy} />
+
+        {/* 10/12/2026: o aceite dos termos e da política (a loja pede) */}
+        {mode === 'signup' && <SignUpLegalNote />}
       </form>
 
       {/* sem senha: quem criou a conta pela porta dos reels entra assim (06/12/2026) */}
@@ -711,5 +714,22 @@ export default function Auth() {
         </div>
       )}
     </AuthShell>
+  );
+}
+
+// "Ao criar a conta…" com os links (os textos ficam aqui, curtos, para não
+// pesar no idioma da casca).
+function SignUpLegalNote() {
+  const { i18n } = useTranslation();
+  const en = (i18n.resolvedLanguage || i18n.language || 'pt').startsWith('en');
+  const link = 'inline min-h-0 min-w-0 underline underline-offset-2 hover:text-[#F3EAD3]';
+  return (
+    <p className="mt-3 text-xs leading-relaxed text-center" style={{ color: MIST }}>
+      {en ? 'By creating an account you agree to the ' : 'Ao criar a conta, você concorda com os '}
+      <Link to={en ? '/terms' : '/termos'} className={link}>{en ? 'Terms of use' : 'Termos de uso'}</Link>
+      {en ? ' and the ' : ' e com a '}
+      <Link to={en ? '/privacy' : '/privacidade'} className={link}>{en ? 'Privacy policy' : 'Política de privacidade'}</Link>
+      .
+    </p>
   );
 }

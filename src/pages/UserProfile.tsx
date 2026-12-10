@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { ArrowLeft, ListPlus, MessageSquare, UserCheck, UserPlus, Clock, Loader2, Film, UserX, LogIn, User } from 'lucide-react';
+import { ArrowLeft, ListPlus, MessageSquare, UserCheck, UserPlus, Clock, Loader2, Film, UserX, LogIn, User, ShieldOff, ShieldCheck } from 'lucide-react';
 import GlassLoader from '../components/GlassLoader';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
@@ -11,6 +11,9 @@ import {
 } from '../lib/libraryLayouts';
 import FollowersModal from '../components/FollowersModal';
 import ConfirmationModal from '../components/ConfirmationModal';
+import ReportButton from '../components/safety/ReportButton';
+import { useSafetyCopy } from '../components/safety/safetyCopy';
+import { blockUser, getMyBlocks, onBlocksChanged, unblockUser } from '../lib/safety';
 import UserPinsCard from '../components/UserPinsCard';
 import UserListsModal from '../components/UserListsModal';
 import AllMoviesModal from '../components/AllMoviesModal';
@@ -90,6 +93,11 @@ export default function UserProfile() {
   // A coleção abre primeiro (antes o retrato de gosto ficava recolhido
   // atrás de "Mostrar estatísticas").
   const [tab, setTab] = useState<Tab>('collection');
+  // 10/12/2026: bloquear e denunciar (claude/denunciar-e-bloquear.md)
+  const safetyCopy = useSafetyCopy();
+  const [isBlocked, setIsBlocked] = useState(false);
+  const [showBlockConfirm, setShowBlockConfirm] = useState(false);
+  const [blockBusy, setBlockBusy] = useState(false);
 
   const {
     movies,
@@ -102,6 +110,31 @@ export default function UserProfile() {
     countryAvgRatings,
     refetch: refetchProfileData,
   } = useProfileData(profile?.id, i18n.language);
+
+  // Bloqueado por mim? (a lista fica guardada na sessão; muda ao bloquear em
+  // qualquer lugar do site)
+  const me = session?.user?.id ?? null;
+  const profileId = profile?.id ?? null;
+  useEffect(() => {
+    if (!me || !profileId || me === profileId) {
+      setIsBlocked(false);
+      return;
+    }
+    let alive = true;
+    const load = () => {
+      getMyBlocks(me)
+        .then((list) => {
+          if (alive) setIsBlocked(list.some((entry) => entry.id === profileId));
+        })
+        .catch(() => {});
+    };
+    load();
+    const off = onBlocksChanged(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [me, profileId]);
 
   // Conexão com você (só com login e no perfil de outra pessoa; o gancho
   // não pede nada nos outros casos).
@@ -420,8 +453,46 @@ export default function UserProfile() {
   const bannerTone = getBannerTone(profile.banner, isOwnerPremium);
   const pageStyle = bannerTone ? surfaceVars(bannerTone.surface) : undefined;
 
+  const handleUnblock = async () => {
+    if (blockBusy) return;
+    setBlockBusy(true);
+    const ok = await unblockUser(profile.id);
+    setBlockBusy(false);
+    if (!ok) {
+      toast.error(safetyCopy.blockError);
+      return;
+    }
+    setIsBlocked(false);
+    toast.success(safetyCopy.unblockDone(profile.username));
+  };
+
+  const confirmBlock = async () => {
+    setShowBlockConfirm(false);
+    if (blockBusy) return;
+    setBlockBusy(true);
+    const ok = await blockUser(profile.id);
+    setBlockBusy(false);
+    if (!ok) {
+      toast.error(safetyCopy.blockError);
+      return;
+    }
+    setIsBlocked(true);
+    setFriendshipStatus('none');
+    invalidateConnections(profile.id);
+    toast.success(safetyCopy.blockDone(profile.username));
+  };
+
   // Botão de amizade — muda com o estado da relação.
   const friendButton = (() => {
+    // 10/12/2026: com a pessoa bloqueada, o lugar do botão de amizade é o desbloquear.
+    if (isBlocked) {
+      return (
+        <button onClick={handleUnblock} disabled={blockBusy} className={PROFILE_GHOST_BUTTON} style={{ color: PAPER }}>
+          {blockBusy ? <Loader2 className="w-[18px] h-[18px] animate-spin" aria-hidden /> : <ShieldCheck className="w-[18px] h-[18px] text-emerald-300" aria-hidden />}
+          {safetyCopy.unblock}
+        </button>
+      );
+    }
     if (isToggling) {
       return (
         <button disabled className={PROFILE_GHOST_BUTTON} style={{ color: PAPER }} aria-busy="true">
@@ -492,6 +563,23 @@ export default function UserProfile() {
           {t('profile.reviews')}
         </button>
       </div>
+      {/* 10/12/2026: denunciar e bloquear (só com login; a Play pede) */}
+      {session && (
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+          <ReportButton
+            variant="text"
+            label={safetyCopy.reportProfile}
+            target={{ kind: 'user', targetUserId: profile.id, username: profile.username, excerpt: profile.bio ?? null }}
+            className={`${PROFILE_GHOST_BUTTON} text-white/70`}
+          />
+          {!isBlocked && (
+            <button onClick={() => setShowBlockConfirm(true)} disabled={blockBusy} className={`${PROFILE_GHOST_BUTTON} text-white/70`}>
+              <ShieldOff className="w-[18px] h-[18px] text-rose-300" aria-hidden />
+              {safetyCopy.block}
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 
@@ -702,6 +790,15 @@ export default function UserProfile() {
       {showFriendsModal && profile.id && (
         <FollowersModal isOpen={true} onClose={() => setShowFriendsModal(false)} userId={profile.id} onFollowChange={refetchProfileData} />
       )}
+
+      <ConfirmationModal
+        isOpen={showBlockConfirm}
+        onClose={() => setShowBlockConfirm(false)}
+        onConfirm={confirmBlock}
+        title={safetyCopy.block}
+        message={safetyCopy.blockAsk(profile.username)}
+        confirmLabel={safetyCopy.block}
+      />
 
       <ConfirmationModal
         isOpen={showUnfriendConfirm}

@@ -46,6 +46,8 @@ const TitleWhereToWatch: React.FC<TitleWhereToWatchProps> = ({ watchProviders, r
                 />
               </li>
             ))}
+            {/* 10/12/2026: os dados de onde assistir vêm do JustWatch (via TMDB), que pede crédito */}
+            <li className="w-full text-[11px]" style={{ color: MIST }}>JustWatch</li>
           </ul>
         ) : isUpcomingRelease ? (
           <p className="text-sm" style={{ color: PAPER }}>

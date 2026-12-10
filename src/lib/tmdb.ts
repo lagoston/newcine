@@ -509,7 +509,11 @@ export function rowToMovie(data: any, language: string = getCurrentLanguage()): 
     },
     watchProviders: data.watch_providers,
     seasons: data.seasons_data,
-    keywords: data.keywords || []
+    keywords: data.keywords || [],
+    // 10/12/2026 (auditoria de gargalos): a classificação indicativa já vem na
+    // linha; sem ela aqui, o cabeçalho do título fazia outra consulta ao
+    // movie_cache a cada abertura (useTitleCertification).
+    content_ratings: data.content_ratings,
   } as Movie;
 }
 

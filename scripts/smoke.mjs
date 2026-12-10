@@ -6,8 +6,8 @@
 // fora do lugar, um import de fonte ou de CSS quebrado) não aparece no
 // `vite build`: aparece como TELA BRANCA para quem abre o site. Este teste abre
 // o build de verdade num navegador (Chromium, pelo Playwright), com o Supabase e
-// o login de mentira (scripts/perf/stub/), e passa por 11 rotas como pessoa
-// logada e como visitante: 22 aberturas. Falha (código de saída 1) se alguma:
+// o login de mentira (scripts/perf/stub/), e passa por 13 rotas como pessoa
+// logada e como visitante: 26 aberturas. Falha (código de saída 1) se alguma:
 //   • der erro de JavaScript na página;
 //   • ficar sem texto (tela branca);
 //   • mostrar o aviso de erro das telas (RouteErrorBoundary);
@@ -41,7 +41,7 @@ const port = Number(option('--port')) || 5204;
 const shots = option('--shots');
 let dir = option('--dir');
 
-const ROUTES = ['/', '/library', '/profile', '/community', '/oracle/acervo', '/poster-poker', '/add-movies', '/lists', '/premium', '/auth', '/stremio'];
+const ROUTES = ['/', '/library', '/profile', '/community', '/oracle/acervo', '/poster-poker', '/add-movies', '/lists', '/premium', '/auth', '/stremio', '/privacidade', '/excluir-conta'];
 const LEGACY_ROUTES = ['/', '/library', '/poster-poker'];
 
 let chromium;

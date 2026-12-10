@@ -15,6 +15,8 @@ import { invalidateConnections } from '../lib/connection';
 import { setEcoSetting, useMotion, type EcoSetting } from '../lib/motion';
 import GuideSettings from './guide/GuideSettings';
 import PasswordSettings from './PasswordSettings';
+import { AboutPrivacySection, BlockedAccountsSection } from './settings/SettingsSafetyAbout';
+import { IS_NATIVE_APP } from '../lib/platform';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -58,8 +60,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, session?.user?.id]);
 
+  // 10/12/2026: o relógio da espera do feedback só anda com a gaveta aberta
+  // (antes seguia de segundo em segundo com as Configurações fechadas).
   useEffect(() => {
-    if (lastFeedbackTime) {
+    if (isOpen && lastFeedbackTime) {
       const interval = setInterval(() => {
         updateCooldownTimer();
       }, 1000);
@@ -67,7 +71,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
       return () => clearInterval(interval);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lastFeedbackTime]);
+  }, [isOpen, lastFeedbackTime]);
 
   const checkFeedbackCooldown = async () => {
     if (!session?.user?.id) return;
@@ -357,7 +361,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         </div>
       </section>
 
-      {!isLifetimePremium && (
+      {/* No app, só quem já assina vê o próprio Premium (sem convite para assinar) */}
+      {!isLifetimePremium && (!IS_NATIVE_APP || isPremium) && (
         <button
           onClick={() => {
             navigate('/premium');
@@ -561,6 +566,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
           </button>
         </div>
       </section>
+
+      {/* 10/12/2026: contas bloqueadas e Sobre e privacidade (a loja pede) */}
+      <BlockedAccountsSection renderTitle={sectionTitle} />
+      <AboutPrivacySection renderTitle={sectionTitle} onNavigate={onClose} />
 
       {/* Sair da conta */}
       <button

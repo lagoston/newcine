@@ -9,6 +9,7 @@ import { CardBack } from '../cosmetics/CosmeticPreviews';
 import { setLooks } from '../cosmetics/looks';
 import { Sheet } from '../table/Overlays';
 import Layer from './PpLayer';
+import { IS_NATIVE_APP } from '../../../lib/platform';
 
 // As cartas dos oráculos, na Coleção do Pôster Poker (30/11/2026).
 //
@@ -121,7 +122,7 @@ const CardSets: React.FC<{ cardStyle: string; onCardStyle: (style: string) => vo
               )}
               {info.set.premium && <li>{info.needsPremium ? t('poker.sets.premiumNeed') : t('poker.sets.premiumDone')}</li>}
             </ul>
-            {info.needsPremium && (
+            {info.needsPremium && !IS_NATIVE_APP && (
               <button type="button" className="pp-ticket is-gold pp-font mt-4" onClick={() => navigate('/premium')}>
                 {t('poker.sets.premiumCta')}
               </button>

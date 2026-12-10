@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Crown, ShieldCheck, Loader2 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { createCheckoutSession, createPortalSession } from '../lib/stripe';
-import { WEB_CHECKOUT_AVAILABLE } from '../lib/platform';
+import { IS_NATIVE_APP, WEB_CHECKOUT_AVAILABLE } from '../lib/platform';
 import { toast } from 'sonner';
 import { products } from '../stripe-config';
 import { Trans, useTranslation } from 'react-i18next';
@@ -178,6 +178,18 @@ export default function Premium() {
             </section>
             <PremiumMember />
           </>
+        ) : IS_NATIVE_APP ? (
+          // 10/12/2026 (Premium só na web, como o Audible): no app, quem não
+          // assina não vê oferta, preço nem caminho para pagar.
+          <section aria-labelledby="prm-title" className="mx-auto max-w-lg pt-16 pb-12 text-center">
+            <OracleFaces size={44} className="justify-center" />
+            <h1 id="prm-title" style={{ ...PIXEL, color: PAPER }} className="mt-5 text-[34px] leading-tight">
+              Premium
+            </h1>
+            <p className="mt-4 rounded-xl px-4 py-3 text-[15px] leading-snug ring-1 ring-white/15 bg-white/5" style={{ color: PAPER }}>
+              {t('premium.page.ticket.inApp')}
+            </p>
+          </section>
         ) : (
           <>
             <section aria-labelledby="prm-title" className="grid gap-4 lg:gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:items-center pt-1 lg:pt-4 pb-4 lg:pb-8">

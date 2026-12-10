@@ -73,6 +73,8 @@ const COPY = {
       { to: '/diretor/contas', label: 'Contas e origens', hint: 'Quantas pessoas têm conta, de onde vieram e o funil das portas dos reels' },
       { to: '/diretor/diario', label: 'Diário', hint: 'Tudo o que esta conta mudou, com desfazer' },
       { to: '/diretor/correio', label: 'Correio', hint: 'Ler e responder o support@cineoracle.com' },
+      // 10/12/2026: a fila de moderação (denunciar e bloquear)
+      { to: '/diretor/denuncias', label: 'Denúncias', hint: 'Perfis, resenhas, comentários e mensagens denunciados: arquivar ou tirar do ar' },
     ],
     panicTitle: 'Largar o papel',
     panic: 'Tira o papel de diretor desta conta e sai de todos os aparelhos. A conta continua escondida. O papel só volta pelo banco.',
@@ -123,6 +125,7 @@ const COPY = {
       { to: '/diretor/contas', label: 'Accounts and sources', hint: 'How many people have an account, where they came from and the reel door funnel' },
       { to: '/diretor/diario', label: 'Diary', hint: 'Everything this account changed, with undo' },
       { to: '/diretor/correio', label: 'Mailbox', hint: 'Read and reply to support@cineoracle.com' },
+      { to: '/diretor/denuncias', label: 'Reports', hint: 'Reported profiles, reviews, comments and messages: dismiss or take down' },
     ],
     panicTitle: 'Give up the role',
     panic: 'Removes the director role from this account and signs out on every device. The account stays hidden. The role only comes back through the database.',

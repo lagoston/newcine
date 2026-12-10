@@ -9,8 +9,6 @@ const corsHeaders = {
 
 interface RequestBody {
   priceId: string;
-  userId: string;
-  email: string;
 }
 
 Deno.serve(async (req) => {
@@ -28,10 +26,27 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { priceId, userId, email } = await req.json() as RequestBody;
+    // SEGURANÇA: userId e email vêm do JWT verificado, nunca do corpo da
+    // requisição. Mesmo padrão de correção já aplicado em predict-rating,
+    // recommend-movie e stripe-portal.
+    const authHeader = req.headers.get('Authorization') || '';
+    const jwt = authHeader.replace('Bearer ', '');
+    const { data: userData, error: authError } = await supabase.auth.getUser(jwt);
 
-    if (!priceId || !userId || !email) {
-      throw new Error('Missing required fields');
+    if (authError || !userData?.user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
+    }
+
+    const userId = userData.user.id;
+    const email = userData.user.email ?? '';
+
+    const { priceId } = await req.json() as RequestBody;
+
+    if (!priceId) {
+      throw new Error('Missing required field: priceId');
     }
 
     console.log(`Creating checkout for user: ${userId}, email: ${email}, priceId: ${priceId}`);
@@ -62,15 +77,15 @@ Deno.serve(async (req) => {
       .select('customer_id')
       .eq('user_id', userId)
       .single();
-    
+
     // Get or create a customer
     let customerId: string;
-    
+
     if (customerError && customerError.code !== 'PGRST116') {
       console.error('Error checking for existing customer:', customerError);
       throw customerError;
     }
-    
+
     if (customerData?.customer_id) {
       // Use existing customer
       console.log(`Using existing Stripe customer: ${customerData.customer_id}`);
@@ -85,38 +100,38 @@ Deno.serve(async (req) => {
         }
       });
       customerId = customer.id;
-      
+
       // Save the new customer ID to our database
       const { error: insertError } = await supabase
         .from('stripe_customers')
         .insert([
           { user_id: userId, customer_id: customerId }
         ]);
-        
+
       if (insertError) {
         console.error('Error saving customer to database:', insertError);
         throw insertError;
       }
-      
+
       console.log(`Created and saved new Stripe customer: ${customerId}`);
-      
+
       // Verify the customer was actually inserted
       const { data: verifyData, error: verifyError } = await supabase
         .from('stripe_customers')
         .select('customer_id')
         .eq('user_id', userId)
         .single();
-        
+
       if (verifyError) {
         console.error('Error verifying customer record:', verifyError);
         throw new Error(`Customer record verification failed: ${verifyError.message}`);
       }
-      
+
       if (!verifyData || verifyData.customer_id !== customerId) {
         console.error('Customer verification failed. Record not found or ID mismatch');
         throw new Error('Customer record verification failed');
       }
-      
+
       console.log(`Verified customer record exists in database: ${customerId}`);
     }
 
@@ -186,9 +201,9 @@ Deno.serve(async (req) => {
     });
 
     console.log(`Checkout session created: ${checkoutSession.id}`);
-    
+
     return new Response(
-      JSON.stringify({ 
+      JSON.stringify({
         url: checkoutSession.url,
         customerId: customerId // Include the customer ID in the response
       }),

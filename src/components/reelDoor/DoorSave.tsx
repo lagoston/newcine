@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Check, Loader2, Mail, KeyRound } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { emit } from '../../lib/bus';
@@ -349,6 +349,12 @@ const DoorSave: React.FC<DoorSaveProps> = ({ slug, ref_, returnPath, title, rati
             {busy ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> : null}
             {busy ? copy.sending : copy.sendCode}
           </button>
+          <p className="mt-2.5 text-xs leading-relaxed" style={{ color: MIST }}>
+            {copy.legalBefore}
+            <Link to={copy.legalTermsPath} className="inline min-h-0 min-w-0 underline underline-offset-2">{copy.legalTerms}</Link>
+            {copy.legalAnd}
+            <Link to={copy.legalPrivacyPath} className="inline min-h-0 min-w-0 underline underline-offset-2">{copy.legalPrivacy}</Link>.
+          </p>
         </form>
       ) : (
         <form onSubmit={verify} className="mt-4" noValidate>

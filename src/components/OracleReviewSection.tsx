@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { Movie } from '../lib/tmdb';
 import { PIXEL } from '../lib/oracleTheme';
+import ReportButton from './safety/ReportButton';
+import { IS_NATIVE_APP, appPremiumNote } from '../lib/platform';
 
 interface OracleReviewSectionProps {
   movie: Movie;
@@ -277,7 +279,7 @@ const OracleReviewSection: React.FC<OracleReviewSectionProps> = ({ movie, userRa
               {t('reviews.oracle.lockedPremiumTitle')}
             </p>
             <p className="text-sm text-[#BDB4D6]">
-              {t('reviews.oracle.lockedPremiumHint')}
+              {IS_NATIVE_APP ? appPremiumNote(i18n.language) : t('reviews.oracle.lockedPremiumHint')}
             </p>
           </>
         ) : (
@@ -373,6 +375,12 @@ const OracleReviewSection: React.FC<OracleReviewSectionProps> = ({ movie, userRa
           <div className="flex items-center gap-2 text-pink-300">
             <Sparkles className="w-4 h-4" />
             <span className="text-sm font-semibold">{t('reviews.oracle.readyTitle')}</span>
+            {/* 10/12/2026: texto gerado por IA pode ser denunciado (a Play pede) */}
+            <span className="ml-auto -mr-2 -my-2">
+              <ReportButton
+                target={{ kind: 'ai_text', targetRef: `ai_review:${movie.media_type ?? 'movie'}:${movie.id}`, excerpt: `${generatedTitle} — ${generatedContent}` }}
+              />
+            </span>
           </div>
           <h3 className="font-semibold text-[#F3EAD3]">{generatedTitle}</h3>
           <p className="text-[#F3EAD3]/85 whitespace-pre-wrap leading-relaxed">{generatedContent}</p>

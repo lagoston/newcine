@@ -1111,7 +1111,7 @@
         "opening": "Abrindo o pagamento…",
         "renews": "Renova todo mês. Cancele quando quiser.",
         "secure": "Pagamento seguro pelo Stripe",
-        "inApp": "A assinatura pelo app chega em breve.",
+        "inApp": "O Premium não pode ser assinado pelo app.",
         "checkoutError": "Não deu para abrir o pagamento. Tente de novo.",
         "portalError": "Não deu para abrir a sua assinatura. Tente de novo.",
         "signIn": "Entre na sua conta para assinar."

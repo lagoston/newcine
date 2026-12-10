@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { NIGHT, VELVET, PAPER, MIST, PIXEL, FOCUS_RING, ratingTone } from '../lib/oracleTheme';
 
 import EquippedCover from './EquippedCover';
+import ReportButton from './safety/ReportButton';
 export interface Review {
   id: string;
   user_id: string;
@@ -150,6 +151,21 @@ const ReviewCard: React.FC<ReviewCardProps> = ({ review, isOwnReview = false, on
             <p className="text-xs mt-0.5" style={{ color: MIST }}>{createdAt}</p>
           </div>
         </div>
+        {/* 10/12/2026: a resenha de outra pessoa pode ser denunciada (a Play
+            pede; claude/denunciar-e-bloquear.md). O botão some para visitante. */}
+        {!isOwnReview && (
+          <div className="shrink-0 -mr-2 -mt-1">
+            <ReportButton
+              target={{
+                kind: 'review',
+                targetRef: review.id,
+                targetUserId: review.user_id,
+                username: review.profiles?.username ?? null,
+                excerpt: review.title || review.content.slice(0, 200),
+              }}
+            />
+          </div>
+        )}
         {isOwnReview && (onEdit || onDelete) && (
           <div className="flex shrink-0 -mr-2 -mt-1">
             {onEdit && (

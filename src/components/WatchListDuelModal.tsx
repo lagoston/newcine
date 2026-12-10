@@ -14,6 +14,7 @@ import OracleSheet from './OracleSheet';
 import { NIGHT, VELVET, PAPER, MIST, PIXEL, FOCUS_RING, POSTER_TITLE } from '../lib/oracleTheme';
 
 import EquippedCover from './EquippedCover';
+import { IS_NATIVE_APP, appPremiumNote } from '../lib/platform';
 interface WatchlistDuelModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -284,8 +285,9 @@ export default function WatchlistDuelModal({ isOpen, onClose }: WatchlistDuelMod
               {t('watchlistDuel.premiumFeatureTitle', { defaultValue: 'Duelo de Watchlist é exclusivo Premium' })}
             </h3>
             <p className="mt-2 mx-auto max-w-sm text-sm" style={{ color: MIST }}>
-              {t('watchlistDuel.premiumFeatureDescription', { defaultValue: 'Assine o Premium pra fazer quantos duelos de watchlist quiser, sem limite.' })}
+              {IS_NATIVE_APP ? appPremiumNote(i18n.language) : t('watchlistDuel.premiumFeatureDescription', { defaultValue: 'Assine o Premium pra fazer quantos duelos de watchlist quiser, sem limite.' })}
             </p>
+            {!IS_NATIVE_APP && (
             <button
               onClick={() => { onClose(); navigate('/premium'); }}
               className={`mt-7 inline-flex items-center gap-2 h-12 px-7 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-[#221B36] font-semibold shadow-lg shadow-amber-900/30 transition ${FOCUS_RING}`}
@@ -293,6 +295,7 @@ export default function WatchlistDuelModal({ isOpen, onClose }: WatchlistDuelMod
               <Crown className="w-5 h-5" aria-hidden />
               {t('oracle.viewPremium', { defaultValue: 'Ver Premium' })}
             </button>
+            )}
           </div>
         ) : (
           <>

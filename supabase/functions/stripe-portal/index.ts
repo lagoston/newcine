@@ -7,11 +7,6 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-interface RequestBody {
-  userId: string;
-  customerId?: string;
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, {
@@ -27,32 +22,40 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     );
 
-    const { userId, customerId: providedCustomerId } = await req.json() as RequestBody;
+    // SEGURANÇA: userId vem do JWT verificado, nunca do corpo da requisição.
+    // Antes, qualquer chamada podia passar o userId (ou até o customerId direto)
+    // de OUTRA pessoa e ganhar um link de gerenciamento da assinatura dela —
+    // incluindo poder cancelá-la. Mesmo padrão de correção já aplicado em
+    // predict-rating e recommend-movie.
+    const authHeader = req.headers.get('Authorization') || '';
+    const jwt = authHeader.replace('Bearer ', '');
+    const { data: userData, error: authError } = await supabase.auth.getUser(jwt);
 
-    if (!userId) {
-      throw new Error('Missing required fields');
+    if (authError || !userData?.user) {
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 401 }
+      );
     }
+
+    const userId = userData.user.id;
 
     console.log(`Creating customer portal session for user: ${userId}`);
-    
-    // Use the provided customerId if available
-    let customerId = providedCustomerId;
-    
-    // If no customerId was provided, look it up in the database
-    if (!customerId) {
-      const { data, error } = await supabase
-        .from('stripe_customers')
-        .select('customer_id')
-        .eq('user_id', userId)
-        .single();
 
-      if (error) {
-        console.error('Error fetching customer ID:', error);
-        throw new Error(`Customer not found for user ${userId}`);
-      }
+    // customerId agora é sempre resolvido a partir do userId autenticado —
+    // nunca aceito diretamente do corpo da requisição.
+    const { data, error } = await supabase
+      .from('stripe_customers')
+      .select('customer_id')
+      .eq('user_id', userId)
+      .single();
 
-      customerId = data.customer_id;
+    if (error) {
+      console.error('Error fetching customer ID:', error);
+      throw new Error(`Customer not found for user ${userId}`);
     }
+
+    const customerId = data.customer_id;
 
     console.log(`Using Stripe customer: ${customerId}`);
 
@@ -62,7 +65,7 @@ Deno.serve(async (req) => {
     });
 
     console.log(`Portal session created: ${session.id}`);
-    
+
     return new Response(
       JSON.stringify({ url: session.url }),
       {

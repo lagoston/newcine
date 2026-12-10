@@ -72,6 +72,7 @@ const DirectorPremium = lazy(() => import('./pages/DirectorPremium'));
 const DirectorAccounts = lazy(() => import('./pages/DirectorAccounts'));
 // o Correio do support@cineoracle.com (01/12/2026)
 const DirectorMail = lazy(() => import('./pages/DirectorMail'));
+const DirectorReports = lazy(() => import('./pages/DirectorReports'));
 // As portas dos reels (05/12/2026; claude/ponte-reels.md): cineoracle.com/<palavra>
 // abre o baralho da Persona sem cadastro. Endereço que não é porta volta para o
 // Início (como antes, só que depois de perguntar ao banco).
@@ -79,6 +80,8 @@ const ReelDoor = lazy(() => import('./pages/ReelDoor'));
 // O add-on do Stremio (10/12/2026; claude/stremio.md): a página que cria a
 // chave da pessoa e instala as fileiras do CineOracle no Stremio.
 const StremioAddon = lazy(() => import('./pages/StremioAddon'));
+// 10/12/2026: privacidade, termos, excluir conta e créditos (públicas)
+const Legal = lazy(() => import('./pages/Legal'));
 
 // /oracle → home, levando junto o state do link (a Central dos Oráculos foi
 // extinta em 02/11/2026).
@@ -213,9 +216,13 @@ function App() {
                   <Route path="/diretor/contas" element={<ProtectedRoute><DirectorAccounts /></ProtectedRoute>} />
                   <Route path="/diretor/diario" element={<ProtectedRoute><DirectorDiary /></ProtectedRoute>} />
                   <Route path="/diretor/correio" element={<ProtectedRoute><DirectorMail /></ProtectedRoute>} />
+                  <Route path="/diretor/denuncias" element={<ProtectedRoute><DirectorReports /></ProtectedRoute>} />
                   <Route path="/premium" element={<ProtectedRoute><Premium /></ProtectedRoute>} />
                   <Route path="/premium/success" element={<ProtectedRoute><PremiumSuccess /></ProtectedRoute>} />
                   <Route path="/stremio" element={<ProtectedRoute><StremioAddon /></ProtectedRoute>} />
+                  {['/privacidade', '/privacy', '/termos', '/terms', '/excluir-conta', '/delete-account', '/sobre', '/about'].map((path) => (
+                    <Route key={path} path={path} element={<Legal />} />
+                  ))}
                   {/* As portas dos reels (05/12/2026): /esquecer, /oraculo… Os caminhos
                       fixos acima ganham sempre (o roteador escolhe o mais específico). */}
                   <Route path="/:slug" element={<ReelDoor />} />

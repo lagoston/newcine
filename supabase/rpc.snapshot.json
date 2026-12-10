@@ -4,6 +4,7 @@
  "confirmed": [
   "ack_cobra_kit_drops",
   "add_feed_comment",
+  "block_user",
   "cache_movie_genres",
   "can_send_indication",
   "cancel_poster_trade",
@@ -19,6 +20,8 @@
   "director_mail_set",
   "director_pesca_list",
   "director_premium_people",
+  "director_report_resolve",
+  "director_reports_list",
   "director_self_revoke",
   "director_title_info",
   "director_transmission_discard",
@@ -57,6 +60,7 @@
   "get_kit_swamp",
   "get_library_titles",
   "get_monthly_insights",
+  "get_my_blocks",
   "get_my_connections",
   "get_my_game_tag_progress",
   "get_my_invite",
@@ -131,6 +135,7 @@
   "reel_door_mark",
   "remove_feed_comment",
   "remove_friendship",
+  "report_content",
   "respond_poster_trade_v2",
   "respond_to_friend_request",
   "search_visible_profiles",
@@ -151,6 +156,7 @@
   "toggle_feed_story_hidden",
   "toggle_whisper_like",
   "tree_gift_scratch",
+  "unblock_user",
   "unequip_poster"
  ]
 }

@@ -55,6 +55,7 @@ import { DailyChipReward } from './DailyChip';
 import '../../styles/pixelSheet.css';
 import '../../styles/pixelUi.css';
 import '../../styles/posterJackpot.css';
+import { IS_NATIVE_APP } from '../../lib/platform';
 
 // O menu expandido do título mora na PosterInfoSheet desde 15/11/2026.
 
@@ -1027,7 +1028,7 @@ const Missions: React.FC<{
               próxima sexta-feira 13 a quem usa a tag; o presente das 3 fichas
               especiais continua (jackpot_grant_friday13_on) e chega pelo aviso
               de presente. */}
-          {!state.premium && (
+          {!state.premium && !IS_NATIVE_APP && (
             <Link to="/premium" className={`mt-1.5 inline-flex items-center gap-1 rounded text-[13px] font-semibold text-amber-200 ${FOCUS_RING}`}>
               {t('jackpot.missions.seePremium')}
             </Link>

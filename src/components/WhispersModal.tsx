@@ -23,6 +23,7 @@ import { StatusPill, TradeCard } from './posterJackpot/PosterTradesPanel';
 import { acceptedToast, getMyTrades, respondTrade, tradeErrorCode, type PosterTrade } from '../lib/posterTrades';
 
 import EquippedCover from './EquippedCover';
+import ReportButton from './safety/ReportButton';
 interface WhispersModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -734,6 +735,11 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
               {t('indications.viewMovie')}
             </button>
           )}
+          {whisper.message && (
+            <ReportButton
+              target={{ kind: 'whisper', targetRef: whisper.id, targetUserId: whisper.from_user_id, username: whisper.from_user?.username ?? null, excerpt: whisper.message }}
+            />
+          )}
         </>
       );
     }
@@ -796,6 +802,12 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
             <Heart className={`w-4 h-4 transition-transform ${liked ? 'scale-110' : ''}`} fill={liked ? 'currentColor' : 'none'} aria-hidden />
             {liked ? t('indications.liked') : t('indications.like')}
           </button>
+          {/* 10/12/2026: a mensagem de um sussurro pode ser denunciada */}
+          {whisper.message && (
+            <ReportButton
+              target={{ kind: 'whisper', targetRef: whisper.id, targetUserId: whisper.from_user_id, username, excerpt: whisper.message }}
+            />
+          )}
         </>
       );
     }

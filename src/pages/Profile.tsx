@@ -23,6 +23,7 @@ import { getBannerTone } from '../lib/banners';
 import { useTagDecoration } from '../contexts/SeasonalEventContext';
 import { useDirector } from '../contexts/DirectorContext';
 import { DIRECTOR_REVIEW_PASS } from '../lib/director';
+import { IS_NATIVE_APP } from '../lib/platform';
 
 interface Profile {
   id: string;
@@ -72,7 +73,33 @@ const convertImageToWebP = (file: File): Promise<Blob> =>
       if (!ctx) return reject(new Error('Canvas not available'));
 
       ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('WebP conversion failed'))), 'image/webp', 0.85);
+      canvas.toBlob((blob) => {
+        if (blob && blob.type === 'image/webp') {
+          resolve(blob);
+          return;
+        }
+        // 10/12/2026: o Safari (iPhone) e alguns WebViews não gravam WebP: o
+        // toBlob devolvia PNG (150 a 380 KB numa foto de 500 px), que subia com
+        // nome .webp e era o grosso das fotos pesadas. Nesses aparelhos, JPEG
+        // 0,85 sobre o fundo do site (uns 40 KB).
+        const flat = document.createElement('canvas');
+        flat.width = width;
+        flat.height = height;
+        const flatCtx = flat.getContext('2d');
+        if (!flatCtx) {
+          if (blob) resolve(blob);
+          else reject(new Error('Image conversion failed'));
+          return;
+        }
+        flatCtx.fillStyle = '#120D22';
+        flatCtx.fillRect(0, 0, width, height);
+        flatCtx.drawImage(canvas, 0, 0);
+        flat.toBlob(
+          (jpeg) => (jpeg ? resolve(jpeg) : blob ? resolve(blob) : reject(new Error('Image conversion failed'))),
+          'image/jpeg',
+          0.85,
+        );
+      }, 'image/webp', 0.85);
     };
 
     img.onerror = () => {
@@ -152,7 +179,11 @@ export default function Profile() {
   const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [showFriendsModal, setShowFriendsModal] = useState(false);
   const [showCustomizeModal, setShowCustomizeModal] = useState(false);
-  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  // 10/12/2026: /profile?settings=1 abre as Configurações (o link da página
+  // /excluir-conta para quem está logado).
+  const [showSettingsModal, setShowSettingsModal] = useState(
+    () => typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('settings') === '1',
+  );
   // Pedido de amizade aceito pelo modal dos Sussurros (aberto pelo sino do
   // topo): recarrega o número de amigos.
   const { friendsVersion } = useWhispers();
@@ -477,7 +508,8 @@ export default function Profile() {
     }
 
     if (isAnimatable && !isUserPremium) {
-      toast.info(t('profile.toast.animatedStatic'));
+      // no app, sem o "Assine o Premium" (Premium só na web)
+      if (!IS_NATIVE_APP) toast.info(t('profile.toast.animatedStatic'));
     }
 
     setIsUploadingAvatar(true);
@@ -497,8 +529,9 @@ export default function Profile() {
       } else {
         console.log('[Avatar Upload] Path: Canvas → WebP conversion (free user or non-animatable format)');
         uploadBlob = await convertImageToWebP(file);
-        ext = 'webp';
-        contentType = 'image/webp';
+        // o formato que saiu de verdade (JPEG quando o aparelho não grava WebP)
+        ext = uploadBlob.type === 'image/jpeg' ? 'jpg' : uploadBlob.type === 'image/png' ? 'png' : 'webp';
+        contentType = uploadBlob.type || 'image/webp';
       }
 
       console.log('[Avatar Upload] uploadBlob size:', (uploadBlob.size / 1024).toFixed(1) + 'KB', '| ext:', ext, '| contentType:', contentType);
@@ -641,7 +674,7 @@ export default function Profile() {
                 <Pencil aria-hidden />
                 {t('profile.editProfile')}
               </button>
-              {!isPremium && (
+              {!isPremium && !IS_NATIVE_APP && (
                 <button onClick={() => navigate('/premium')} className="px-btn px-btn--gold col-span-3 sm:ml-auto">
                   <Crown aria-hidden />
                   {t('oracle.premium.upgrade')}

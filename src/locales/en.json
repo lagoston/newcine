@@ -1108,7 +1108,7 @@
         "opening": "Opening checkout…",
         "renews": "Renews monthly. Cancel anytime.",
         "secure": "Secure payment by Stripe",
-        "inApp": "Subscribing in the app is coming soon.",
+        "inApp": "Premium can’t be purchased in the app.",
         "checkoutError": "Couldn't open checkout. Please try again.",
         "portalError": "Couldn't open your subscription. Please try again.",
         "signIn": "Sign in to subscribe."

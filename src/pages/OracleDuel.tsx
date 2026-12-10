@@ -15,6 +15,7 @@ import { MOODS } from '../lib/moods';
 import { NIGHT, VELVET, PAPER, MIST, PIXEL, FOCUS_RING, POSTER_TITLE, ORACLES, ORACLE_BY_ID, OracleId, oracleCardImage, withAlpha } from '../lib/oracleTheme';
 
 import EquippedCover from '../components/EquippedCover';
+import { IS_NATIVE_APP, appPremiumNote } from '../lib/platform';
 // Duelo do Oráculo (Premium).
 //   1. Escolha os oráculos e os humores (as 9 prateleiras + Surpresa).
 //   2. 8 filmes entram num chaveamento; a cada confronto você escolhe um.
@@ -305,12 +306,14 @@ export default function OracleDuel() {
               {t('duel.premiumFeatureTitle')}
             </h2>
             <p className="mt-2 text-[15px] leading-relaxed" style={{ color: MIST }}>
-              {t('duel.premiumFeatureDescription')}
+              {IS_NATIVE_APP ? appPremiumNote(i18n.language) : t('duel.premiumFeatureDescription')}
             </p>
-            <button onClick={() => navigate('/premium')} className={`mx-auto mt-6 ${PRIMARY_BUTTON}`}>
-              <Crown className="w-5 h-5" aria-hidden />
-              {t('oracle.viewPremium')}
-            </button>
+            {!IS_NATIVE_APP && (
+              <button onClick={() => navigate('/premium')} className={`mx-auto mt-6 ${PRIMARY_BUTTON}`}>
+                <Crown className="w-5 h-5" aria-hidden />
+                {t('oracle.viewPremium')}
+              </button>
+            )}
           </div>
         ) : (
           <>

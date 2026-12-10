@@ -6,7 +6,6 @@ import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useMyProfile } from '../lib/data';
 import { Movie } from '../lib/tmdb';
-import MonthlyInsightsModal from './MonthlyInsightsModal';
 import FriendsFeed from './feed/FriendsFeed';
 import OracleLibraryDoor from './oracleHub/OracleLibraryDoor';
 import StudioDoor from './home/StudioDoor';
@@ -17,6 +16,9 @@ import { NIGHT, PAPER, MIST, PIXEL } from '../lib/oracleTheme';
 // diretor): o de Natal em dezembro, o do Halloween em outubro. 28/11/2026: o do
 // Halloween vinha junto com a home o ano inteiro; saiu para o Natal caber no
 // limite de tamanho da abertura (npm run check:size).
+// 10/12/2026 (auditoria de gargalos): o Resumo do mês (com o desenho da imagem
+// para compartilhar) só baixa quando alguém abre; antes vinha junto na Home.
+const MonthlyInsightsModal = lazy(() => import('./MonthlyInsightsModal'));
 const ChristmasPanel = lazy(() => import('./seasonal/ChristmasPanel'));
 const HalloweenPanel = lazy(() => import('./seasonal/HalloweenPanel'));
 
@@ -55,6 +57,8 @@ const HomeUserPanels: React.FC<Props> = ({ userId, username, visible = true, onR
   const reduceMotion = useReducedMotion();
   const [insightsIsNew, setInsightsIsNew] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
+  // montado desde a primeira abertura (para a animação de fechar)
+  const [insightsMounted, setInsightsMounted] = useState(false);
   // 19/11/2026 (Reborn, onda 2b): o nome e o estilo das cartas dos oráculos
   // (escolhido no Personalizar perfil) vêm da leitura única do próprio perfil
   // (src/lib/data), que ao abrir o app chega na ida da casca. Antes este painel
@@ -140,6 +144,7 @@ const HomeUserPanels: React.FC<Props> = ({ userId, username, visible = true, onR
   const jornalLabel = i18n.language?.startsWith('en') ? 'Paper' : 'Jornal';
 
   const openInsights = () => {
+    setInsightsMounted(true);
     setShowInsights(true);
     if (insightsIsNew) {
       supabase
@@ -259,7 +264,11 @@ const HomeUserPanels: React.FC<Props> = ({ userId, username, visible = true, onR
       <div className="h-6 sm:h-8" aria-hidden />
 
       {/* ---------- Modais ---------- */}
-      <MonthlyInsightsModal isOpen={showInsights} onClose={() => setShowInsights(false)} userId={userId} />
+      {insightsMounted && (
+        <Suspense fallback={null}>
+          <MonthlyInsightsModal isOpen={showInsights} onClose={() => setShowInsights(false)} userId={userId} />
+        </Suspense>
+      )}
     </>
   );
 };

@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { requestSeasonalRefresh } from '../contexts/SeasonalEventContext';
 
 import EquippedCover from './EquippedCover';
+import { IS_NATIVE_APP } from '../lib/platform';
 interface Follower {
   id: string;
   username: string;
@@ -130,7 +131,8 @@ const RecommendModal = ({ isOpen, onClose, movieId, movieTitle, moviePoster, med
           );
         } else {
           toast.error(
-            t('indications.dailyLimit', { limit: 5 }) + ' ' + t('indications.upgradeToPremium'),
+            // no app, sem convite para assinar (Premium só na web)
+            t('indications.dailyLimit', { limit: 5 }) + (IS_NATIVE_APP ? '' : ' ' + t('indications.upgradeToPremium')),
             { duration: 5000 }
           );
         }
