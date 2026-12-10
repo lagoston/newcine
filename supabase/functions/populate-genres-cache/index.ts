@@ -1,138 +1,25 @@
-import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'npm:@supabase/supabase-js@2.39.0';
+// DESATIVADA em 10/12/2026 (check-up antes da Play Store; claude/loja-android.md).
+// Script de carga de out/2025 (gêneros dos filmes vindos do TMDB, gravados com a
+// service role). Nada no site nem no banco chama mais esta função, e qualquer
+// um com a chave pública do site podia dispará-la (gasto de TMDB e de banco).
+// Mantida como arquivo (a ferramenta não apaga função de borda), mas
+// neutralizada: sempre recusa a chamada.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Client-Info, Apikey',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const TMDB_API_KEY = Deno.env.get('TMDB_API_KEY');
-const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
-
-interface MovieGenre {
-  id: number;
-  name: string;
-}
-
-interface TMDBMovieDetails {
-  id: number;
-  genres: MovieGenre[];
-}
-
-Deno.serve(async (req: Request) => {
+Deno.serve((req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      status: 200,
-      headers: corsHeaders,
-    });
+    return new Response(null, { headers: corsHeaders, status: 204 });
   }
 
-  try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+  console.warn('BLOCKED: populate-genres-cache was called but is permanently disabled (one-off loader, decommissioned 10/12/2026).');
 
-    // Get all unique movie IDs that don't have genres cached
-    const { data: uncachedMovies, error: fetchError } = await supabase.rpc(
-      'get_uncached_movie_ids'
-    );
-
-    if (fetchError) {
-      console.error('Error fetching uncached movies:', fetchError);
-      throw new Error('Failed to fetch uncached movies');
-    }
-
-    if (!uncachedMovies || uncachedMovies.length === 0) {
-      return new Response(
-        JSON.stringify({
-          success: true,
-          message: 'All movies already have genres cached',
-          cached: 0,
-          skipped: 0,
-          total: 0,
-        }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-
-    console.log(`Found ${uncachedMovies.length} movies without cached genres`);
-
-    let cached = 0;
-    let skipped = 0;
-    const batchSize = 10;
-
-    // Process in batches to avoid rate limits
-    for (let i = 0; i < uncachedMovies.length; i += batchSize) {
-      const batch = uncachedMovies.slice(i, i + batchSize);
-      
-      await Promise.all(
-        batch.map(async (movieId: number) => {
-          try {
-            // Fetch movie details from TMDB
-            const response = await fetch(
-              `${TMDB_BASE_URL}/movie/${movieId}?api_key=${TMDB_API_KEY}`
-            );
-
-            if (!response.ok) {
-              console.warn(`Failed to fetch movie ${movieId}: ${response.status}`);
-              skipped++;
-              return;
-            }
-
-            const movieData: TMDBMovieDetails = await response.json();
-            const genreNames = movieData.genres.map((g) => g.name);
-
-            // Cache the genres
-            const { error: cacheError } = await supabase.rpc('cache_movie_genres', {
-              p_movie_id: movieId,
-              p_genres: JSON.stringify(genreNames),
-            });
-
-            if (cacheError) {
-              console.error(`Error caching genres for movie ${movieId}:`, cacheError);
-              skipped++;
-            } else {
-              cached++;
-            }
-          } catch (error) {
-            console.error(`Error processing movie ${movieId}:`, error);
-            skipped++;
-          }
-        })
-      );
-
-      // Small delay between batches to respect rate limits
-      if (i + batchSize < uncachedMovies.length) {
-        await new Promise((resolve) => setTimeout(resolve, 250));
-      }
-    }
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        message: 'Genre caching completed',
-        cached,
-        skipped,
-        total: uncachedMovies.length,
-      }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    );
-  } catch (error) {
-    console.error('Error in populate-genres-cache:', error);
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: error.message || 'Internal server error',
-      }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
-    );
-  }
+  return new Response(JSON.stringify({ error: 'This endpoint has been permanently disabled.' }), {
+    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    status: 403,
+  });
 });

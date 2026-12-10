@@ -1108,7 +1108,7 @@
         "opening": "Opening checkout…",
         "renews": "Renews monthly. Cancel anytime.",
         "secure": "Secure payment by Stripe",
-        "inApp": "Subscribing in the app is coming soon. For now, subscribe on the website.",
+        "inApp": "Subscribing in the app is coming soon.",
         "checkoutError": "Couldn't open checkout. Please try again.",
         "portalError": "Couldn't open your subscription. Please try again.",
         "signIn": "Sign in to subscribe."
@@ -1434,6 +1434,7 @@
     "typeDelete": "Type DELETE",
     "accountDeleted": "Account deleted successfully",
     "deleteAccountError": "Error deleting account",
+    "deleteAccountActiveSub": "You have a Premium subscription that still renews. Cancel it first at cineoracle.com → Premium → Manage subscription, then delete your account.",
     "confirmationRequired": "Please type DELETE to confirm",
     "friendsOnly": "Friends only",
     "friendsOnlyDescription": "Your profile is only visible to your friends",

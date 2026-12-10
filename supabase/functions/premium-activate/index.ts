@@ -1,4 +1,12 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+// DESATIVADA em 12/08/2026 — essa function permitia que QUALQUER usuário logado
+// concedesse premium + 3000 tickets a si mesmo (ou a qualquer userId informado),
+// sem nenhuma verificação de pagamento ou permissão. Achado durante checagem de
+// segurança de rotina. Mantida como arquivo (sem capacidade de deletar function
+// diretamente), mas neutralizada: sempre recusa a chamada.
+//
+// 10/12/2026 (check-up da loja): o arquivo do repositório ainda tinha o código
+// antigo; agora é igual ao que está no ar, para um deploy a partir do
+// repositório não trazer a versão perigosa de volta.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -6,71 +14,20 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-interface RequestBody {
-  userId: string;
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      headers: corsHeaders,
-      status: 204,
-    });
+    return new Response(null, { headers: corsHeaders, status: 204 });
   }
 
-  try {
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-    
-    const { userId } = await req.json() as RequestBody;
+  console.warn('BLOCKED: premium-activate was called but is permanently disabled (security issue found 12/08/2026).');
 
-    if (!userId) {
-      throw new Error('Missing required field: userId');
+  return new Response(
+    JSON.stringify({
+      error: 'This endpoint has been permanently disabled for security reasons.',
+    }),
+    {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 403,
     }
-    
-    console.log(`Manual premium activation requested for user: ${userId}`);
-
-    // Call RPC function to activate premium
-    const { data, error } = await supabase.rpc('activate_premium_for_user', { 
-      target_user_id: userId 
-    });
-
-    if (error) {
-      console.error('Error activating premium for user:', error);
-      throw error;
-    }
-
-    // Force refresh user tickets as well
-    const { data: ticketsData, error: ticketsError } = await supabase
-      .from('user_tickets')
-      .update({
-        plan_type: 'premium',
-        tickets_remaining: 3000,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('user_id', userId);
-      
-    return new Response(
-      JSON.stringify({ 
-        success: true,
-        message: 'Premium activation successful',
-        data
-      }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
-      }
-    );
-  } catch (error) {
-    console.error('Error activating premium:', error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 400,
-      }
-    );
-  }
+  );
 });

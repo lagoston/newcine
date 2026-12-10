@@ -222,14 +222,34 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
 
     try {
       setIsDeleting(true);
+      const userId = session.user.id;
 
+      // 10/12/2026 (check-up da loja): com assinatura do Stripe ainda
+      // renovando, o banco recusa ('active_subscription') — antes a conta sumia
+      // e a cobrança continuava. Por isso o banco vem antes das fotos.
       const { data, error } = await supabase.rpc('delete_user_account', {
-        user_id_param: session.user.id,
+        user_id_param: userId,
       });
 
       if (error) throw error;
 
+      if (data?.error === 'active_subscription') {
+        toast.error(t('settings.deleteAccountActiveSub'), { duration: 9000 });
+        return;
+      }
+
       if (data?.success) {
+        // As fotos do perfil (a pasta da pessoa no balde avatars) saem junto.
+        // A sessão ainda vale aqui; se falhar, a conta já saiu do mesmo jeito.
+        try {
+          const { data: files } = await supabase.storage.from('avatars').list(userId, { limit: 100 });
+          if (files && files.length > 0) {
+            await supabase.storage.from('avatars').remove(files.map((f) => `${userId}/${f.name}`));
+          }
+        } catch (photoError) {
+          console.warn('Avatar cleanup after account deletion failed:', photoError);
+        }
+
         toast.success(t('settings.accountDeleted'));
 
         await supabase.auth.signOut();

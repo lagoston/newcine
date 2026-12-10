@@ -1,4 +1,11 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.39.7';
+// DESATIVADA em 12/08/2026 — código redundante: o endpoint tmdb-proxy generico
+// ja cobre esse mesmo caso (trending/movie/week), e e o que lib/tmdb.ts realmente
+// usa hoje (getTrending()). Mantida como arquivo (sem capacidade de deletar
+// function diretamente), mas neutralizada.
+//
+// 10/12/2026 (check-up da loja): o arquivo do repositório ainda tinha o código
+// antigo; agora é igual ao que está no ar, para um deploy a partir do
+// repositório não trazer a versão perigosa de volta.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -8,56 +15,18 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      headers: corsHeaders,
-      status: 204,
-    });
+    return new Response(null, { headers: corsHeaders, status: 204 });
   }
 
-  try {
-    const apiKey = Deno.env.get('TMDB_API_KEY');
-    if (!apiKey) {
-      throw new Error('TMDB API key is not configured');
+  console.warn('BLOCKED: trending-movies was called but is permanently disabled (redundant with tmdb-proxy, decommissioned 12/08/2026).');
+
+  return new Response(
+    JSON.stringify({
+      error: 'This endpoint has been permanently disabled. Use tmdb-proxy instead.',
+    }),
+    {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 403,
     }
-
-    const response = await fetch(
-      `https://api.themoviedb.org/3/trending/movie/week?api_key=${apiKey}`
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => null);
-      console.error('TMDB API Error:', {
-        status: response.status,
-        statusText: response.statusText,
-        error: errorData
-      });
-      
-      throw new Error(
-        `TMDB API request failed: ${response.status} ${response.statusText}`
-      );
-    }
-
-    const data = await response.json();
-
-    return new Response(
-      JSON.stringify(data),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
-      }
-    );
-  } catch (error) {
-    console.error('Trending movies error:', error);
-    
-    return new Response(
-      JSON.stringify({ 
-        error: error.message,
-        details: error instanceof Error ? error.stack : undefined
-      }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
-      }
-    );
-  }
+  );
 });

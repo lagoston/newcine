@@ -1,3 +1,14 @@
+// DESATIVADA em 12/08/2026 — confirmado que nenhum fluxo real do site chama
+// essa function. Tanto OraclePrediction.tsx quanto PredictMenuSheet.tsx (os dois
+// unicos lugares onde previsoes acontecem) chamam predict-rating diretamente,
+// passando o idioma do usuario — a IA ja gera o texto no idioma certo, sem
+// etapa de traducao separada. Essa function ficava publica e sem limite de uso,
+// um risco de custo indevido na API paga do DeepSeek. Mantida como arquivo (sem
+// capacidade de deletar function diretamente), mas neutralizada.
+//
+// 10/12/2026 (check-up da loja): o arquivo do repositório ainda tinha o código
+// antigo; agora é igual ao que está no ar, para um deploy a partir do
+// repositório não trazer a versão perigosa de volta.
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -5,95 +16,20 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-interface RequestBody {
-  text: string;
-  language: 'pt-BR' | 'es';
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      headers: corsHeaders,
-      status: 204,
-    });
+    return new Response(null, { headers: corsHeaders, status: 204 });
   }
 
-  try {
-    const deepseekApiKey = Deno.env.get('DEEPSEEK_API_KEY');
+  console.warn('BLOCKED: translate-prediction was called but is permanently disabled (confirmed unused, cost-abuse risk found 12/08/2026).');
 
-    const { text, language } = await req.json() as RequestBody;
-
-    if (!text || !language) {
-      throw new Error('Missing required fields: text and language');
+  return new Response(
+    JSON.stringify({
+      error: 'This endpoint has been permanently disabled.',
+    }),
+    {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      status: 403,
     }
-
-    const languageMap = {
-      'pt-BR': 'Brazilian Portuguese',
-      'es': 'Spanish'
-    };
-
-    const prompt = `You are a professional translator. Translate the following text to ${languageMap[language]}. Maintain the same tone and style, including any emojis or special characters. Keep line breaks and formatting intact.\n\n${text}`;
-
-    const response = await fetch(
-      'https://api.deepseek.com/v1/chat/completions',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${deepseekApiKey}`
-        },
-        body: JSON.stringify({
-          model: 'deepseek-chat',
-          messages: [
-            { role: 'user', content: prompt }
-          ],
-          temperature: 0.7,
-          max_tokens: 500
-        })
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.text();
-      console.error('DeepSeek API error:', errorData);
-      throw new Error(`DeepSeek API error: ${response.status} - ${errorData}`);
-    }
-
-    const data = await response.json();
-    console.log('DeepSeek response:', JSON.stringify(data));
-
-    const translatedText = data.choices?.[0]?.message?.content;
-
-    if (!translatedText) {
-      console.error('No translation in response:', JSON.stringify(data));
-      // Fallback to original text if translation fails
-      return new Response(
-        JSON.stringify({ translatedText: text }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          status: 200
-        }
-      );
-    }
-
-    return new Response(
-      JSON.stringify({
-        translatedText
-      }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200
-      }
-    );
-
-  } catch (error) {
-    console.error('Error:', error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500
-      }
-    );
-  }
+  );
 });

@@ -1111,7 +1111,7 @@
         "opening": "Abrindo o pagamento…",
         "renews": "Renova todo mês. Cancele quando quiser.",
         "secure": "Pagamento seguro pelo Stripe",
-        "inApp": "A assinatura pelo app chega em breve. Por enquanto, assine pelo site.",
+        "inApp": "A assinatura pelo app chega em breve.",
         "checkoutError": "Não deu para abrir o pagamento. Tente de novo.",
         "portalError": "Não deu para abrir a sua assinatura. Tente de novo.",
         "signIn": "Entre na sua conta para assinar."
@@ -1437,6 +1437,7 @@
     "typeDelete": "Digite EXCLUIR",
     "accountDeleted": "Conta excluída com sucesso",
     "deleteAccountError": "Erro ao excluir conta",
+    "deleteAccountActiveSub": "Você tem uma assinatura Premium que ainda renova. Cancele antes em cineoracle.com → Premium → Gerenciar assinatura, e depois exclua a conta.",
     "confirmationRequired": "Por favor, digite EXCLUIR para confirmar",
     "friendsOnly": "Apenas amigos",
     "friendsOnlyDescription": "Seu perfil é visível apenas para seus amigos",
