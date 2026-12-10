@@ -1457,7 +1457,10 @@
       "battery": "bateria fraca",
       "save-data": "economia de dados ligada",
       "weak-device": "aparelho com pouca memória"
-    }
+    },
+    "stremioTitle": "Stremio",
+    "stremioDesc": "Leve a Watchlist, a biblioteca e as escolhas dos oráculos para dentro do Stremio.",
+    "stremioOpen": "Conectar ao Stremio"
   },
   "footer": {
     "madeWith": "Feito com ❤️ pela equipe CineOracle",

@@ -222,6 +222,10 @@ export default defineConfig({
         // Imagens .webp (cartas dos oráculos, molduras, banners) e as outras
         // fontes também entram só quando aparecem ("app-images", "app-fonts").
         globPatterns: ['**/*.{js,css,html,woff2}'],
+        // 10/12/2026: o endereço do add-on do Stremio (cineoracle.com/stremio/addon/…)
+        // é JSON do servidor, não uma tela do site: quem abre no navegador vê o
+        // manifesto, e não a casca do app (public/_redirects; claude/stremio.md).
+        navigateFallbackDenylist: [/^\/stremio\/addon\//],
         manifestTransforms: [
           async (entries) => ({
             warnings: shellFiles.size ? [] : ['stable-hubs: a casca do service worker veio vazia'],

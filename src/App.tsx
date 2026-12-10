@@ -76,6 +76,9 @@ const DirectorMail = lazy(() => import('./pages/DirectorMail'));
 // abre o baralho da Persona sem cadastro. Endereço que não é porta volta para o
 // Início (como antes, só que depois de perguntar ao banco).
 const ReelDoor = lazy(() => import('./pages/ReelDoor'));
+// O add-on do Stremio (10/12/2026; claude/stremio.md): a página que cria a
+// chave da pessoa e instala as fileiras do CineOracle no Stremio.
+const StremioAddon = lazy(() => import('./pages/StremioAddon'));
 
 // /oracle → home, levando junto o state do link (a Central dos Oráculos foi
 // extinta em 02/11/2026).
@@ -212,6 +215,7 @@ function App() {
                   <Route path="/diretor/correio" element={<ProtectedRoute><DirectorMail /></ProtectedRoute>} />
                   <Route path="/premium" element={<ProtectedRoute><Premium /></ProtectedRoute>} />
                   <Route path="/premium/success" element={<ProtectedRoute><PremiumSuccess /></ProtectedRoute>} />
+                  <Route path="/stremio" element={<ProtectedRoute><StremioAddon /></ProtectedRoute>} />
                   {/* As portas dos reels (05/12/2026): /esquecer, /oraculo… Os caminhos
                       fixos acima ganham sempre (o roteador escolhe o mais específico). */}
                   <Route path="/:slug" element={<ReelDoor />} />

@@ -1,0 +1,662 @@
+/* ======================================================================
+   /stremio — o add-on do CineOracle para o Stremio · 10/12/2026
+   (claude/stremio.md)
+
+   O mesmo traço de pixel do resto do site (styles/pixelUi.css): cantos em
+   degrau, fio de 2 px, cor chapada, o papel creme para o que é "recado". Tudo
+   aqui começa com stx- (ver scripts/check-css-names.mjs). A página importa
+   este arquivo; nada dele entra na abertura do site.
+   ====================================================================== */
+
+.stx-page {
+  --stx-paper: #f3ead3;
+  --stx-ink: #221b36;
+  --stx-mist: #bdb4d6;
+  --stx-night: #120d22;
+  --stx-velvet: #1c1433;
+  --stx-line: rgba(243, 234, 211, 0.22);
+  --stx-cut: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%, 6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px), 0 6px, 3px 6px, 3px 3px, 6px 3px);
+  --stx-cut-sm: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+  color: var(--stx-paper);
+}
+@media (min-width: 640px) {
+  .stx-page {
+    padding: 2rem 1.5rem 4rem;
+  }
+}
+
+.stx-pixel {
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'clig' 0;
+}
+
+/* O quadro: fio por fora e fundo por dentro, em duas camadas atrás do
+   conteúdo (o anel de foco dos botões de dentro não é cortado). */
+.stx-frame {
+  --stx-frame-line: var(--stx-line);
+  --stx-frame-bg: var(--stx-velvet);
+  position: relative;
+  isolation: isolate;
+  padding: 18px;
+}
+.stx-frame::before,
+.stx-frame::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  clip-path: var(--stx-cut);
+}
+.stx-frame::before {
+  inset: 0;
+  z-index: -2;
+  background: var(--stx-frame-line);
+}
+.stx-frame::after {
+  inset: 2px;
+  background: var(--stx-frame-bg);
+}
+@media (min-width: 640px) {
+  .stx-frame {
+    padding: 22px 24px;
+  }
+}
+
+.stx-section {
+  margin-top: 28px;
+}
+.stx-h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.1;
+  color: var(--stx-paper);
+}
+.stx-lead {
+  margin: 8px 0 0;
+  color: var(--stx-mist);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+/* ----------------------------------------------------------------------
+   O topo: uma TV de pixel com os três oráculos e uma fileira de pôsteres
+   ---------------------------------------------------------------------- */
+.stx-hero {
+  display: grid;
+  gap: 20px;
+  align-items: center;
+}
+@media (min-width: 640px) {
+  .stx-hero {
+    grid-template-columns: 15rem 1fr;
+    gap: 28px;
+  }
+}
+.stx-tv {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 15rem;
+  margin: 0 auto;
+  padding: 10px 10px 18px;
+}
+.stx-tv::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: #2a2050;
+  clip-path: var(--stx-cut);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35);
+}
+/* o pé da TV */
+.stx-tv::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  z-index: -3;
+  width: 56px;
+  height: 12px;
+  transform: translateX(-50%);
+  background: #2a2050;
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%);
+}
+.stx-screen {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 10px 12px;
+  background:
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 90% 70% at 50% 0%, rgba(139, 92, 246, 0.35), transparent 70%),
+    #0b0818;
+  clip-path: var(--stx-cut-sm);
+}
+.stx-oracles {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+/* os medalhões em pixel: 27 pontos × 2 = 54 px, sem borrar */
+.stx-medal {
+  width: 54px;
+  height: 54px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.stx-tv .stx-medal {
+  animation: stx-rise 0.5s steps(4) both;
+}
+.stx-tv .stx-medal:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.stx-tv .stx-medal:nth-child(3) {
+  animation-delay: 0.24s;
+}
+@keyframes stx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stx-minirow {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-top: 12px;
+}
+.stx-minirow > span {
+  aspect-ratio: 2 / 3;
+  background: var(--stx-c, #3b2f6e);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3), inset 0 2px 0 rgba(255, 255, 255, 0.12);
+}
+.stx-tv-label {
+  margin-top: 8px;
+  color: var(--stx-mist);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+.stx-kicker {
+  margin: 0;
+  color: #f4bb52;
+  font-size: 14px;
+}
+.stx-title {
+  margin: 6px 0 0;
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--stx-paper);
+}
+@media (min-width: 640px) {
+  .stx-title {
+    font-size: 36px;
+  }
+}
+
+/* ----------------------------------------------------------------------
+   A instalação
+   ---------------------------------------------------------------------- */
+.stx-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 14px;
+  color: var(--stx-mist);
+}
+.stx-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: #f4bb52;
+  box-shadow: 0 0 0 2px rgba(244, 187, 82, 0.25);
+}
+.stx-dot.is-live {
+  background: #4ade80;
+  box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.25);
+}
+.stx-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+@media (min-width: 640px) {
+  .stx-actions {
+    grid-template-columns: 1.4fr 1fr 1fr;
+  }
+}
+.stx-actions > .px-btn {
+  width: 100%;
+}
+.stx-address {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.stx-address .px-field {
+  min-width: 0;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+.stx-hint {
+  margin: 8px 0 0;
+  color: var(--stx-mist);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.stx-note-box {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border-left: 4px solid #f4bb52;
+  background: rgba(244, 187, 82, 0.1);
+  color: #fde7b0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ----------------------------------------------------------------------
+   As fileiras
+   ---------------------------------------------------------------------- */
+.stx-rows {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.stx-row {
+  --stx-frame-bg: #171029;
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+.stx-row.is-on {
+  --stx-frame-line: rgba(196, 181, 253, 0.55);
+  --stx-frame-bg: #211741;
+}
+.stx-row-text {
+  min-width: 0;
+}
+.stx-row-name {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.15;
+  color: var(--stx-paper);
+}
+.stx-row-desc {
+  margin: 4px 0 0;
+  color: var(--stx-mist);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.stx-row:not(.is-on) .stx-row-text,
+.stx-row:not(.is-on) .stx-tile {
+  opacity: 0.6;
+}
+.stx-row-extra {
+  margin: 4px 0 0;
+  color: #c4b5fd;
+  font-size: 12px;
+  line-height: 1.4;
+}
+/* o ícone de cada fileira: o medalhão do oráculo ou um ladrilho */
+.stx-tile {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.stx-tile--icon {
+  background: #1c1433;
+  background: color-mix(in srgb, var(--stx-c) 18%, #120d22);
+  color: var(--stx-c);
+  clip-path: var(--stx-cut-sm);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.3);
+}
+.stx-tile--icon > svg {
+  width: 22px;
+  height: 22px;
+}
+.stx-tile .stx-medal {
+  width: 54px;
+  height: 54px;
+  margin: -5px;
+}
+/* subir e descer */
+.stx-move {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stx-move > .px-btn {
+  width: 32px;
+  min-height: 28px;
+  height: 28px;
+  padding: 0;
+}
+.stx-move > .px-btn > svg {
+  margin-top: 0;
+  width: 16px;
+  height: 16px;
+  color: #f3ead3;
+}
+/* o interruptor: o corte fica na caixa de dentro, não no botão (o anel de foco
+   do teclado aparece inteiro) */
+.stx-switch {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.stx-switch:focus-visible {
+  outline: 2px solid #f0abfc;
+  outline-offset: 3px;
+}
+.stx-switch-box {
+  display: block;
+  width: 46px;
+  height: 26px;
+  padding: 2px;
+  background: rgba(243, 234, 211, 0.3);
+  clip-path: var(--stx-cut-sm);
+}
+.stx-switch-track {
+  position: relative;
+  display: block;
+  height: 100%;
+  background: #0e0a1c;
+}
+.stx-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  background: #bdb4d6;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+  transition: transform 0.15s steps(3);
+}
+.stx-switch[aria-checked='true'] .stx-switch-track {
+  background: #6d3fd9;
+}
+.stx-switch[aria-checked='true'] .stx-switch-track::after {
+  transform: translateX(20px);
+  background: #f3ead3;
+}
+@media (max-width: 479px) {
+  .stx-row {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'tile text switch'
+      'tile text move';
+    row-gap: 8px;
+  }
+  .stx-row > .stx-tile {
+    grid-area: tile;
+    align-self: start;
+  }
+  .stx-row > .stx-row-text {
+    grid-area: text;
+  }
+  .stx-row > .stx-switch {
+    grid-area: switch;
+    justify-self: end;
+  }
+  .stx-row > .stx-move {
+    grid-area: move;
+    flex-direction: row;
+    justify-self: end;
+  }
+}
+
+/* tipos e idioma */
+.stx-pickers {
+  display: grid;
+  gap: 18px;
+  margin-top: 20px;
+}
+@media (min-width: 640px) {
+  .stx-pickers {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.stx-pick-label {
+  margin: 0 0 8px;
+  font-size: 16px;
+  color: var(--stx-paper);
+}
+
+/* a barra de salvar: gruda no pé da tela enquanto houver mudança */
+.stx-savebar {
+  position: sticky;
+  bottom: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  --stx-frame-line: rgba(244, 187, 82, 0.6);
+  --stx-frame-bg: #2a1f45;
+  padding: 12px 14px;
+}
+@media (max-width: 1023px) {
+  .has-mobile-dock .stx-savebar {
+    bottom: calc(var(--co-dock-space) + 10px);
+  }
+}
+.stx-savebar p {
+  margin: 0;
+  font-size: 15px;
+  color: #fde7b0;
+}
+.stx-savebar-actions {
+  display: flex;
+  gap: 8px;
+}
+.stx-error {
+  margin: 10px 0 0;
+  color: #fecaca;
+  font-size: 14px;
+}
+
+/* ----------------------------------------------------------------------
+   A prévia: uma fileira do Stremio de mentira, com a resposta de verdade
+   ---------------------------------------------------------------------- */
+.stx-chips {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+  padding-bottom: 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.stx-chips > .px-btn {
+  flex: none;
+}
+.stx-strip {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 4px 2px 10px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+.stx-poster {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  width: 96px;
+  padding: 0;
+  border: 2px solid rgba(243, 234, 211, 0.18);
+  background: #0e0a1c;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.stx-poster img,
+.stx-poster > div {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+.stx-poster[aria-pressed='true'] {
+  border-color: #f0abfc;
+}
+.stx-poster:focus-visible {
+  outline: 2px solid #f0abfc;
+  outline-offset: 2px;
+}
+.stx-poster-skel {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 2 / 3;
+  background: #1c1433;
+  border: 2px solid rgba(243, 234, 211, 0.1);
+}
+/* o recado do título, em papel, como o painel do Descobrir do Stremio */
+.stx-paper {
+  --stx-frame-line: #d9ccaa;
+  --stx-frame-bg: var(--stx-paper);
+  margin-top: 6px;
+  color: var(--stx-ink);
+}
+.stx-paper h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.15;
+  color: var(--stx-ink);
+}
+.stx-paper .stx-year {
+  color: #5b4f7a;
+  font-size: 14px;
+}
+.stx-paper p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+.stx-empty {
+  margin: 14px 0 0;
+  color: var(--stx-mist);
+  font-size: 14px;
+}
+
+/* ----------------------------------------------------------------------
+   Como instalar e os cuidados
+   ---------------------------------------------------------------------- */
+.stx-steps {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: stx-step;
+}
+@media (min-width: 640px) {
+  .stx-steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.stx-step {
+  --stx-frame-bg: #171029;
+  counter-increment: stx-step;
+}
+.stx-step h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.15;
+}
+.stx-step h3::before {
+  content: counter(stx-step);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  background: #f4bb52;
+  color: #221b36;
+  font-size: 14px;
+  clip-path: var(--stx-cut-sm);
+}
+.stx-step p {
+  margin: 8px 0 0;
+  color: var(--stx-mist);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.stx-step a {
+  justify-content: flex-start;
+  width: fit-content;
+  color: #f0abfc;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stx-readonly {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+  color: var(--stx-mist);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.stx-readonly > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: #c4b5fd;
+}
+.stx-care {
+  --stx-frame-line: rgba(252, 165, 165, 0.35);
+  --stx-frame-bg: #1a1024;
+  display: grid;
+  gap: 18px;
+  margin-top: 14px;
+}
+.stx-care-item p {
+  margin: 0 0 10px;
+  color: var(--stx-mist);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.stx-care-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stx-tv .stx-medal {
+    animation: none;
+  }
+  .stx-switch-track::after {
+    transition: none;
+  }
+}
+html[data-eco] .stx-tv .stx-medal,
+.co-still .stx-tv .stx-medal {
+  animation: none;
+}

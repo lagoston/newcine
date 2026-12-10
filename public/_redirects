@@ -8,4 +8,8 @@
 /core/*  /404.html  404
 /fonts/*  /404.html  404
 /email/*  /404.html  404
+# O add-on do Stremio (10/12/2026; claude/stremio.md): o Stremio pede
+# cineoracle.com/stremio/addon/<chave>/manifest.json e as fileiras; quem
+# responde é a função stremio do Supabase. Fica antes da regra do site.
+/stremio/addon/*  https://hewixvcatnuqftalzmtg.supabase.co/functions/v1/stremio/:splat  200
 /* /index.html 200

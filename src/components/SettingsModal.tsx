@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useId } from 'react';
-import { Crown, Send, AlertTriangle, Infinity as InfinityIcon, Settings, Globe2, Users, ChevronDown, Mail, Clock, LogOut, Eye } from 'lucide-react';
+import { Crown, Send, AlertTriangle, Infinity as InfinityIcon, Settings, Globe2, Users, ChevronDown, Mail, Clock, LogOut, Eye, Plug } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import toast from 'react-hot-toast';
@@ -442,6 +442,25 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
             );
           })}
         </div>
+      </section>
+
+      {/* Stremio (10/12/2026; claude/stremio.md): as fileiras do CineOracle dentro do Stremio. */}
+      <section>
+        {sectionTitle(t('settings.stremioTitle'))}
+        <p className="mt-2 text-sm leading-relaxed" style={{ color: MIST }}>
+          {t('settings.stremioDesc')}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            navigate('/stremio');
+            onClose();
+          }}
+          className="px-btn mt-3 w-full"
+        >
+          <Plug className="w-[18px] h-[18px]" aria-hidden />
+          {t('settings.stremioOpen')}
+        </button>
       </section>
 
       {/* Modo economia (18/11/2026, Reborn): menos animação de enfeite, menos bateria. */}

@@ -17,7 +17,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.3
 //     que ainda não estão no banco.
 //
 // Cada título custa 2 pedidos ao TMDB (inglês com elenco, palavras-chave,
-// onde assistir, classificação e vídeos juntos; português só com título,
+// onde assistir, classificação, vídeos e IMDb juntos; português só com título,
 // sinopse, pôster e gêneros), mais as temporadas que mudaram, nas séries.
 // O site tem limite de títulos buscados por hora (por conta; sem conta, por
 // endereço IP).
@@ -226,7 +226,11 @@ type Outcome = { ref: Ref; row: Row | null; notFound?: boolean; error?: string }
 // null (título novo).
 async function refreshTitle(supabase: SupabaseClient, ref: Ref, existing: Row | null): Promise<Outcome> {
   const path = ref.type === 'tv' ? 'tv' : 'movie';
-  const extras = ref.type === 'tv' ? 'credits,keywords,watch/providers,content_ratings,videos' : 'credits,keywords,watch/providers,release_dates,videos';
+  // external_ids (10/12/2026): o IMDb do título, para o add-on do Stremio
+  // (title_external_ids; ver saveImdb abaixo). Não custa pedido a mais.
+  const extras = ref.type === 'tv'
+    ? 'credits,keywords,watch/providers,content_ratings,videos,external_ids'
+    : 'credits,keywords,watch/providers,release_dates,videos,external_ids';
   const [enRes, ptRes] = await Promise.all([
     tmdb(`/${path}/${ref.id}?language=en-US&append_to_response=${extras}`),
     tmdb(`/${path}/${ref.id}?language=pt-BR`),
@@ -322,7 +326,28 @@ async function refreshTitle(supabase: SupabaseClient, ref: Ref, existing: Row | 
     .eq('media_type', ref.type)
     .eq('title', '');
 
+  await saveImdb(supabase, ref, en);
+
   return { ref, row: saved };
+}
+
+// O IMDb do título (10/12/2026; claude/stremio.md): o Stremio só entende tt….
+// Sem IMDb no TMDB (lançamento recente, obra pequena) fica "missing" e a
+// title-imdb tenta de novo nas rodadas da madrugada; um IMDb já guardado
+// nunca é apagado por uma resposta sem ele. Falhar aqui não atrapalha o
+// cache do título.
+async function saveImdb(supabase: SupabaseClient, ref: Ref, en: any): Promise<void> {
+  try {
+    const raw = en?.external_ids?.imdb_id ?? en?.imdb_id;
+    const imdb = typeof raw === 'string' && /^tt[0-9]{5,10}$/.test(raw.trim()) ? raw.trim() : null;
+    const row = { tmdb_id: ref.id, media_type: ref.type, imdb_id: imdb, status: imdb ? 'ok' : 'missing', checked_at: new Date().toISOString() };
+    const { error } = imdb
+      ? await supabase.from('title_external_ids').upsert(row, { onConflict: 'tmdb_id,media_type' })
+      : await supabase.from('title_external_ids').upsert(row, { onConflict: 'tmdb_id,media_type', ignoreDuplicates: true });
+    if (error) console.error('cache-title imdb', refKey(ref), error.message);
+  } catch (error) {
+    console.error('cache-title imdb', refKey(ref), error);
+  }
 }
 
 async function loadRows(supabase: SupabaseClient, refs: Ref[]): Promise<Map<string, Row>> {

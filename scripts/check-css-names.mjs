@@ -40,7 +40,8 @@ const FAMILIES = [
   ['poker.css', 'posterPoker.css', 'pokerEntry.css', 'posterJackpot.css', 'posterJackpotVault.css', 'flyingChip.css', 'posterCuration.css'],
   ['cosmetics.css', 'cosmeticKits.css', 'cosmeticKits.art.css', 'profileCard.css'],
   // personaSkin.css (05/12/2026) pinta a casca de pixel da gaveta "Sua Persona" na cor da prateleira
-  ['pixelUi.css', 'pixelSheet.css', 'profileCard.css', 'ratingSheet.css', 'personaSkin.css'],
+  // stremio.css (10/12/2026) ajusta o .px-btn e o .px-field só dentro das peças .stx- da página /stremio
+  ['pixelUi.css', 'pixelSheet.css', 'profileCard.css', 'ratingSheet.css', 'personaSkin.css', 'stremio.css'],
   ['index.css', 'motion.css'],
 ];
 const STATE = /^(is|has)-/;

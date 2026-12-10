@@ -1454,7 +1454,10 @@
       "battery": "low battery",
       "save-data": "data saver is on",
       "weak-device": "device with little memory"
-    }
+    },
+    "stremioTitle": "Stremio",
+    "stremioDesc": "Bring your Watchlist, library and the oracles' picks into Stremio.",
+    "stremioOpen": "Connect to Stremio"
   },
   "footer": {
     "madeWith": "Made with ❤️ by CineOracle team",

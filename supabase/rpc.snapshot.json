@@ -1,6 +1,6 @@
 {
  "_": "Funções do banco que a tela chama e que já foram conferidas (existem e podem ser chamadas). Ver scripts/check-rpc.mjs.",
- "conferido_em": "2026-12-08",
+ "conferido_em": "2026-12-10",
  "confirmed": [
   "ack_cobra_kit_drops",
   "add_feed_comment",
@@ -140,6 +140,10 @@
   "set_persona_mood_pick",
   "set_persona_studio_layout",
   "set_user_cosmetic",
+  "stremio_link_delete",
+  "stremio_link_get",
+  "stremio_link_rotate",
+  "stremio_link_save",
   "sync_my_tags",
   "sync_unlocked_tags_and_notify",
   "sync_unlocked_tags_from_home",

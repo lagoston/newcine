@@ -21,7 +21,22 @@ const session = () => (localStorage.getItem('measure_guest') === '1' ? null : { 
 // Respostas de mentira por função, para os testes que precisam de algo ligado.
 // localStorage.measure_jackpot = '1' → o Poster Jackpot liberado, com 3 fichas
 // (para testar a gaveta, que só existe para quem tem a roleta).
+// localStorage.measure_stremio = '1' → o add-on do Stremio já criado (para
+// testar a página /stremio com os botões de instalar e a prévia).
 const rpcData = (name: string): unknown => {
+  if (name === 'stremio_link_get' && localStorage.getItem('measure_stremio') === '1') {
+    return {
+      token: 'smokeTOKENsmokeTOKENsmokeTOKEN00',
+      modules: ['watchlist', 'bogart', 'fincher', 'cypher', 'ten', 'whispers', 'library', 'lists'],
+      types: ['movie', 'series'],
+      lang: 'pt',
+      createdAt: '2026-12-10T13:00:00Z',
+      updatedAt: '2026-12-10T13:00:00Z',
+      lastSeenAt: new Date(Date.now() - 3 * 60000).toISOString(),
+      hits: 12,
+      lists: [{ id: '0fd22176-3c23-4324-a8ec-80d01e1838cb', name: 'Chapa Hall' }],
+    };
+  }
   if (name === 'get_jackpot_state' && localStorage.getItem('measure_jackpot') === '1') {
     return { enabled: true, tickets: 3, premium: true, lucky_progress: 0, lucky_spins: 0, missions: [], catalog: { common: 10, rare: 5, epic: 3, legendary: 1, total: 19 }, owned: 0, remaining: 19, remaining_special: 4 };
   }
