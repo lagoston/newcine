@@ -17,7 +17,6 @@ const PremiumCompare: React.FC = () => {
   const rows: Row[] = [
     { key: 'review', free: null, premium: t('premium.page.compare.reviewPremium') },
     { key: 'duel', free: null, premium: t('premium.page.compare.duelPremium') },
-    { key: 'chip', free: null, premium: t('premium.page.compare.chipPremium') },
     { key: 'whispers', free: '5', premium: '20' },
   ];
 
@@ -25,7 +24,7 @@ const PremiumCompare: React.FC = () => {
     <section aria-labelledby="prm-compare" className="py-12 sm:py-16">
       <ChapterHeader
         id="prm-compare"
-        reel={t('premium.page.reel', { n: 4, label: t('premium.page.compare.kicker') })}
+        reel={t('premium.page.reel', { n: 3, label: t('premium.page.compare.kicker') })}
         title={t('premium.page.compare.title')}
       />
 

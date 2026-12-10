@@ -1090,11 +1090,10 @@
     "page": {
       "eyebrow": "CineOracle Premium",
       "title": "CineOracle: <gold>the extended cut</gold>",
-      "lead": "Reviews in your own voice, Watchlist duels, a special chip every week and gold pieces for your profile.",
+      "lead": "Reviews in your own voice, Watchlist duels, more whispers per day and gold pieces for your profile.",
       "jumpAria": "Page chapters",
       "jump": {
         "oracles": "The oracles",
-        "collection": "The collection",
         "profile": "Your profile",
         "compare": "Side by side"
       },
@@ -1138,19 +1137,6 @@
           "body": "The picks you send to your friends.",
           "perDay": "a day",
           "aria": "5 whispers a day without Premium, 20 with Premium"
-        }
-      },
-      "collection": {
-        "kicker": "The collection",
-        "title": "A special chip every week",
-        "body": "Every Monday, 1 special chip lands in your Poster Jackpot rack. It always pulls a poster with an effect: holographic, negative or ultra red.",
-        "rule": "It doesn't stack: while it's waiting, no new one arrives.",
-        "effectsAria": "Effects the special chip can pull",
-        "chipName": "Special chip",
-        "posters": {
-          "bladeRunner": "Blade Runner",
-          "odyssey": "2001: A Space Odyssey",
-          "fightClub": "Fight Club"
         }
       },
       "profile": {
@@ -1205,8 +1191,6 @@
         "reviewPremium": "1 a day",
         "duel": "Watchlist Duel",
         "duelPremium": "Unlimited",
-        "chip": "Poster Jackpot special chip",
-        "chipPremium": "1 a week",
         "whispers": "Whispers a day",
         "none": "Not included",
         "note": "Oracle Review unlocks after 10 reviews of your own. Watchlist Duel needs 4 titles on your watchlist and your friend's."
@@ -1229,11 +1213,6 @@
         "whereKicker": "In your account",
         "where": "Where to use it",
         "go": {
-          "chip": {
-            "title": "Special chip",
-            "body": "One a week in your Poster Jackpot rack. It doesn't stack: the next one only arrives after you use this one.",
-            "cta": "Open Poster Jackpot"
-          },
           "duel": {
             "title": "Watchlist Duel",
             "body": "On your Watchlist, with 4 titles on yours and your friend's.",
@@ -2682,7 +2661,7 @@
       "skipAria": "Skip to the prize",
       "tagline": "Every spin brings a poster you don't have yet.",
       "noTickets": "No chips. Finish this week's missions to earn some.",
-      "noSpecial": "No special chips. Invite friends to earn some (Premium members get 1 per week).",
+      "noSpecial": "No special chips. They come from the weekly trail (day 7 in a row of the daily chip) and from invites.",
       "error": "The reel jammed. Try again.",
       "specialHint": "The special chip always brings an effect: holographic, negative or ultra red.",
       "specialComplete": "You already have every poster with an effect. Use a regular chip.",
@@ -2734,15 +2713,8 @@
       "resets_one": "New missions in {{count}} day, every Monday.",
       "resets_other": "New missions in {{count}} days, every Monday.",
       "resetsMonday": "New missions every Monday.",
-      "specialTitle": "Special chips",
-      "specialReady": "Your weekly Premium chip is ready. It doesn't stack: the next one only arrives after you use this one.",
-      "specialUsedWeek": "You've used your weekly Premium chip. Another arrives on Monday.",
-      "specialPremiumOnly": "Premium members get 1 per week, always with a special effect.",
-      "seePremium": "See Premium",
       "noRepeatsRule": "No poster ever repeats: every spin brings a version you don't have yet.",
       "effectsRule": "When an effect comes up: holographic {{holo}}%, negative {{negative}}%, ultra red {{ultra}}%.",
-      "specialSaved_one": "You also have {{count}} saved special chip, which never expires.",
-      "specialSaved_other": "You also have {{count}} saved special chips, which never expire.",
       "luckyRule": "Every {{count}} spins with chips, the luck meter fills and your next regular chip spin becomes a Lucky Spin: 20% rare, 50% epic, 30% legendary. The Lucky Spin does not fill the meter."
     },
     "library": {

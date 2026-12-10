@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
-import { ChipFace } from './Chips';
+import { ChipFace, type ChipKind } from './Chips';
 import { playReveal } from '../../lib/jackpotSound';
 import { FOCUS_RING } from '../../lib/oracleTheme';
 
@@ -147,7 +147,20 @@ const LAND_SPARKS = Array.from({ length: 10 }, (_, i) => {
   };
 });
 
-export const DailyChipReward: React.FC<{ tickets: number; playKey: number }> = ({ tickets, playKey }) => {
+// 10/12/2026 (a trilha da semana): no 7º dia seguido a ficha do dia vira o
+// prêmio da semana (fichas especiais ou a lendária). Quem chama manda o tipo,
+// a quantidade e os textos (os da trilha moram fora dos locales), e a trilha
+// vem como filho, entre o prêmio e a ponte para as missões.
+export const DailyChipReward: React.FC<{
+  tickets: number;
+  playKey: number;
+  kind?: ChipKind;
+  amount?: number;
+  title?: string;
+  body?: string;
+  countLabel?: string;
+  children?: React.ReactNode;
+}> = ({ tickets, playKey, kind = 'normal', amount = 1, title, body, countLabel, children }) => {
   const { t } = useTranslation();
   const reduceMotion = useReducedMotion();
   // A ficha só cai na primeira vez que a recompensa aparece. (Marca como
@@ -163,8 +176,8 @@ export const DailyChipReward: React.FC<{ tickets: number; playKey: number }> = (
     if (landed) return;
     setLanded(true);
     playedRewards.add(playKey);
-    playReveal('common', false);
-    navigator.vibrate?.(18);
+    playReveal(kind === 'legend' ? 'legendary' : kind === 'special' ? 'epic' : 'common', kind !== 'normal');
+    navigator.vibrate?.(kind === 'normal' ? 18 : [18, 40, 18]);
   };
 
   return (
@@ -183,8 +196,8 @@ export const DailyChipReward: React.FC<{ tickets: number; playKey: number }> = (
             transition={{ y: { type: 'spring', stiffness: 260, damping: 13, delay: 0.25 }, rotateY: { duration: 0.9, ease: 'easeOut', delay: 0.25 }, opacity: { duration: 0.15, delay: 0.25 } }}
             onAnimationComplete={land}
           >
-            <ChipFace className="w-full h-full drop-shadow-[0_8px_14px_rgba(0,0,0,0.7)]" />
-            <span className="pj-daily-plus pj-daily-plus--big">+1</span>
+            <ChipFace kind={kind} className="w-full h-full drop-shadow-[0_8px_14px_rgba(0,0,0,0.7)]" />
+            <span className="pj-daily-plus pj-daily-plus--big">+{amount}</span>
           </motion.span>
           {landed && fresh && !reduceMotion && (
             <>
@@ -205,16 +218,26 @@ export const DailyChipReward: React.FC<{ tickets: number; playKey: number }> = (
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: fresh ? 0.75 : 0 }}
         >
-          <p className="pj-display pj-gold-text text-[32px] sm:text-[36px] font-black leading-none">{t('jackpot.daily.rewardTitle')}</p>
+          <p className="pj-display pj-gold-text text-[32px] sm:text-[36px] font-black leading-none">{title ?? t('jackpot.daily.rewardTitle')}</p>
           <p className="mt-2 text-[14px] leading-snug" style={{ color: '#E6DEFA' }}>
-            {t('jackpot.daily.rewardBody')}
+            {body ?? t('jackpot.daily.rewardBody')}
           </p>
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-[12.5px] font-semibold" style={{ background: 'rgba(94,168,255,0.18)', color: '#CFE3FF' }}>
-            <ChipFace className="w-4 h-4" />
-            {t('jackpot.daily.rewardCount', { count: tickets })}
+          <p
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full pl-1 pr-2.5 py-1 text-[12.5px] font-semibold"
+            style={
+              kind === 'legend'
+                ? { background: 'rgba(253,230,138,0.18)', color: '#FDE68A' }
+                : kind === 'special'
+                  ? { background: 'rgba(217,70,239,0.18)', color: '#F5D0FE' }
+                  : { background: 'rgba(94,168,255,0.18)', color: '#CFE3FF' }
+            }
+          >
+            <ChipFace kind={kind} className="w-4 h-4" />
+            {countLabel ?? t('jackpot.daily.rewardCount', { count: tickets })}
           </p>
         </motion.div>
       </div>
+      {children}
       {/* A ponte para as missões, que vêm logo embaixo. */}
       <motion.p
         className="flex items-center justify-center gap-1.5 text-[14px] font-semibold text-center"

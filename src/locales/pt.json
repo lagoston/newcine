@@ -1093,11 +1093,10 @@
     "page": {
       "eyebrow": "CineOracle Premium",
       "title": "A <gold>versão estendida</gold> do CineOracle",
-      "lead": "Resenhas no seu estilo, duelos de Watchlist, uma ficha especial por semana e as peças douradas do perfil.",
+      "lead": "Resenhas no seu estilo, duelos de Watchlist, mais sussurros por dia e as peças douradas do perfil.",
       "jumpAria": "Capítulos da página",
       "jump": {
         "oracles": "Os oráculos",
-        "collection": "A coleção",
         "profile": "O perfil",
         "compare": "Lado a lado"
       },
@@ -1141,19 +1140,6 @@
           "body": "As indicações que você manda para os seus amigos.",
           "perDay": "por dia",
           "aria": "5 sussurros por dia sem Premium, 20 com Premium"
-        }
-      },
-      "collection": {
-        "kicker": "A coleção",
-        "title": "Uma ficha especial toda semana",
-        "body": "Toda segunda, 1 ficha especial cai no seu porta-fichas do Poster Jackpot. Ela sempre tira pôster com efeito: holográfico, negativo ou ultra vermelho.",
-        "rule": "Não acumula: enquanto ela estiver guardada, não chega outra.",
-        "effectsAria": "Efeitos que a ficha especial pode tirar",
-        "chipName": "Ficha especial",
-        "posters": {
-          "bladeRunner": "Blade Runner",
-          "odyssey": "2001: Uma Odisseia no Espaço",
-          "fightClub": "Clube da Luta"
         }
       },
       "profile": {
@@ -1208,8 +1194,6 @@
         "reviewPremium": "1 por dia",
         "duel": "Duelo de Watchlist",
         "duelPremium": "Sem limite",
-        "chip": "Ficha especial no Poster Jackpot",
-        "chipPremium": "1 por semana",
         "whispers": "Sussurros por dia",
         "none": "Não incluso",
         "note": "A Resenha do Oráculo libera com 10 resenhas suas. O Duelo de Watchlist pede 4 títulos na sua watchlist e na do amigo."
@@ -1232,11 +1216,6 @@
         "whereKicker": "Na sua conta",
         "where": "Onde usar",
         "go": {
-          "chip": {
-            "title": "Ficha especial",
-            "body": "Uma por semana no porta-fichas do Poster Jackpot. Não acumula: a próxima só chega depois que você usar esta.",
-            "cta": "Abrir o Poster Jackpot"
-          },
           "duel": {
             "title": "Duelo de Watchlist",
             "body": "Na sua Watchlist, com 4 títulos na sua e na do amigo.",
@@ -2687,7 +2666,7 @@
       "skipAria": "Pular até o prêmio",
       "tagline": "Cada giro traz um pôster que você ainda não tem.",
       "noTickets": "Sem fichas. Complete as missões da semana para ganhar.",
-      "noSpecial": "Sem fichas especiais. Convide amigos para ganhar (quem é Premium ganha 1 por semana).",
+      "noSpecial": "Sem fichas especiais. Elas vêm da trilha da semana (o 7º dia seguido da ficha do dia) e dos convites.",
       "error": "A roleta travou. Tente de novo.",
       "specialHint": "A ficha especial sempre traz efeito: holográfico, negativo ou ultra vermelho.",
       "specialComplete": "Você já tem todos os pôsteres com efeito. Use uma ficha comum.",
@@ -2739,15 +2718,8 @@
       "resets_one": "Missões novas em {{count}} dia, toda segunda.",
       "resets_other": "Missões novas em {{count}} dias, toda segunda.",
       "resetsMonday": "Missões novas toda segunda.",
-      "specialTitle": "Fichas especiais",
-      "specialReady": "A sua ficha semanal do Premium está pronta. Ela não acumula: a próxima só chega depois que você usar esta.",
-      "specialUsedWeek": "Você já usou a ficha semanal do Premium. Outra chega na segunda.",
-      "specialPremiumOnly": "Quem é Premium ganha 1 por semana, sempre com efeito especial.",
-      "seePremium": "Conhecer o Premium",
       "noRepeatsRule": "Nenhum pôster se repete: cada giro traz uma versão que você ainda não tem.",
       "effectsRule": "Quando sai efeito: holográfico {{holo}}%, negativo {{negative}}%, ultra vermelho {{ultra}}%.",
-      "specialSaved_one": "Você também tem {{count}} ficha especial guardada, que não vence.",
-      "specialSaved_other": "Você também tem {{count}} fichas especiais guardadas, que não vencem.",
       "luckyRule": "A cada {{count}} giros com fichas, a barra da sorte enche e o próximo giro com ficha comum vira um Giro da Sorte: raro 20%, épico 50%, lendário 30%. O Giro da Sorte não anda a barra."
     },
     "library": {

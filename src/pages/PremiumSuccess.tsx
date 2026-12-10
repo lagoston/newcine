@@ -31,11 +31,11 @@ interface SubscriptionDetails {
 // O que já está ligado na conta (o mesmo inventário de pages/Premium.tsx).
 // 05/11/2026: saiu "Prateleiras inteiras" — a Mesa dos Oráculos e o Acervo
 // são iguais e completos para todo mundo (decisão do Bruno), então não é
-// mais benefício do Premium.
+// mais benefício do Premium. 10/12/2026: saiu a ficha especial semanal do
+// Poster Jackpot (o Premium não mexe mais no jogo).
 const INCLUDED = [
   'premium.page.oracles.review.title',
   'premium.page.member.go.duel.title',
-  'premium.page.member.go.chip.title',
   'premium.page.member.go.profile.title',
 ];
 

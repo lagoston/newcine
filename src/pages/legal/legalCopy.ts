@@ -195,7 +195,7 @@ const pt: Record<LegalDocId, LegalDoc> = {
         blocks: [
           'Fichas, pôsteres da coleção, efeitos, tags, conjuntos de cartas e outros itens do CineOracle:',
           [
-            'são ganhos usando o serviço (missões, ficha do dia, eventos); fichas e itens não são vendidos avulsos por dinheiro (o Premium inclui um giro especial por semana no Poster Jackpot);',
+            'são ganhos só usando o serviço (missões, ficha do dia e a trilha da semana, eventos); nenhuma ficha, giro ou pôster é vendido por dinheiro, nem avulso nem dentro do Premium (o Premium libera só visuais, como molduras, banners e conjuntos de cartas, sem vantagem nos jogos);',
             'não têm valor em dinheiro, não podem ser trocados por dinheiro nem vendidos fora do CineOracle;',
             'podem ser trocados entre amigos só dentro do serviço;',
             'podem ter as regras, chances e quantidades ajustadas, e deixam de existir com a exclusão da conta.',
@@ -485,7 +485,7 @@ const en: Record<LegalDocId, LegalDoc> = {
         blocks: [
           'Chips, collection posters, effects, tags, card sets and other CineOracle items:',
           [
-            'are earned by using the service (missions, daily chip, events); chips and items are not sold individually for money (Premium includes one special Poster Jackpot spin per week);',
+            'are earned only by using the service (missions, the daily chip and the weekly trail, events); no chip, spin or poster is sold for money, either individually or as part of Premium (Premium only unlocks visuals such as frames, banners and card sets, with no advantage in the games);',
             'have no cash value and cannot be exchanged for money or sold outside CineOracle;',
             'can be traded between friends only inside the service;',
             'may have their rules, odds and amounts adjusted, and cease to exist when the account is deleted.',

@@ -211,7 +211,7 @@ drop trigger if exists on_subscription_renewed on public.stripe_subscriptions;
 
 -- Os dois em auth.users: se o banco não deixar tirar o gatilho (a tabela é do
 -- Auth), a função vira um "não faz nada" e fica.
-do $$
+do $do$
 begin
   begin
     drop trigger if exists init_tickets on auth.users;
@@ -226,17 +226,17 @@ begin
 
   if exists (select 1 from pg_trigger where tgfoid = 'public.init_user_tickets()'::regprocedure) then
     execute $f$create or replace function public.init_user_tickets() returns trigger
-      language plpgsql security definer set search_path = public as $b$ begin return new; end; $b$$f$;
+      language plpgsql security definer set search_path = public as $b$ begin return new; end; $b$ $f$;
   else
     drop function public.init_user_tickets();
   end if;
   if exists (select 1 from pg_trigger where tgfoid = 'public.initialize_user_tickets()'::regprocedure) then
     execute $f$create or replace function public.initialize_user_tickets() returns trigger
-      language plpgsql security definer set search_path = public as $b$ begin return new; end; $b$$f$;
+      language plpgsql security definer set search_path = public as $b$ begin return new; end; $b$ $f$;
   else
     drop function public.initialize_user_tickets();
   end if;
-end $$;
+end $do$;
 
 -- 5. Visões, funções e a tabela ---------------------------------------------
 drop view if exists public.premium_users_status;

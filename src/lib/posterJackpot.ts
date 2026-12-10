@@ -136,9 +136,10 @@ export interface JackpotGift {
 export interface JackpotState {
   enabled: boolean;
   tickets: number;
-  premium: boolean;
-  // Fichas especiais: a semanal do Premium (não acumula) + as guardadas
-  // (convites e outros meios; acumulam). specialCount soma as duas.
+  // Fichas especiais: as guardadas (convites, a trilha da semana e outros
+  // meios; acumulam). specialWeekly era a ficha semanal do Premium, que saiu
+  // em 10/12/2026 (o Premium não mexe mais no Jackpot): o banco manda sempre
+  // false e o campo fica para o app antigo.
   specialWeekly: boolean;
   specialTickets: number;
   specialAvailable: boolean;
@@ -175,13 +176,61 @@ export interface JackpotState {
   // traz. null = fechado para esta conta, servidor antigo ou campo torto —
   // nesse caso nada do pôquer aparece (aba, linha, faixa da home).
   poker: PokerTeaser | null;
+  // A trilha da semana (10/12/2026): a ficha do dia em 7 dias seguidos.
+  trail: WeekTrail | null;
 }
+
+// A trilha da semana (10/12/2026, no lugar da ficha semanal do Premium): pegar
+// a ficha do dia anda um passo; no 7º dia seguido, no lugar da ficha comum,
+// vem o prêmio da semana (semana 1: 1 especial; 2: 2 especiais; 3: 3
+// especiais; 4: 1 lendária). Completar libera a semana seguinte; depois da 4ª
+// volta à 1ª. Um dia sem pegar recomeça a semana atual do dia 1.
+export const TRAIL_DAYS = 7;
+export interface TrailPrize {
+  kind: 'special' | 'legend';
+  amount: number;
+}
+export interface WeekTrail {
+  week: number;
+  // dias feitos na semana atual (0 a 6)
+  done: number;
+  claimedToday: boolean;
+  // havia dias feitos e um dia passou sem a ficha (a semana recomeça)
+  broken: boolean;
+  prize: TrailPrize;
+  nextPrize: TrailPrize;
+}
+
+const parsePrize = (value: unknown): TrailPrize => {
+  const raw = (value || {}) as Row;
+  return { kind: raw.kind === 'legend' ? 'legend' : 'special', amount: Math.max(1, num(raw.amount) || 1) };
+};
+
+export const parseTrail = (value: unknown): WeekTrail | null => {
+  if (!value || typeof value !== 'object') return null;
+  const raw = value as Row;
+  const week = num(raw.week);
+  if (week < 1 || week > 4) return null;
+  return {
+    week,
+    done: Math.min(TRAIL_DAYS - 1, Math.max(0, num(raw.done))),
+    claimedToday: raw.claimed_today === true,
+    broken: raw.broken === true,
+    prize: parsePrize(raw.prize),
+    nextPrize: parsePrize(raw.next_prize),
+  };
+};
 
 // A ficha do dia acabou de ser pega: a aba Missões mostra a recompensa.
 // at = quando (chave para a ficha cair uma vez só).
 export interface DailyReward {
   tickets: number;
   at: number;
+  // 10/12/2026: o que a ficha do dia deu (no 7º dia da trilha, o prêmio da
+  // semana no lugar da ficha comum) e em que semana da trilha.
+  kind?: PullChip;
+  amount?: number;
+  week?: number;
 }
 
 // Um pôster do catálogo (para a fita da roleta).
@@ -312,7 +361,6 @@ async function loadJackpotState(): Promise<JackpotState> {
   return {
     enabled: raw.enabled === true,
     tickets: num(raw.tickets),
-    premium: raw.premium === true,
     ...specialFields(raw.special_weekly === true, num(raw.special_tickets)),
     legendTickets: Math.max(0, num(raw.legend_tickets)),
     luckyProgress: num(raw.lucky_progress),
@@ -334,6 +382,7 @@ async function loadJackpotState(): Promise<JackpotState> {
     friday13Perk: raw.friday13_perk === true,
     dailyChip: raw.daily_chip === true,
     poker: parsePokerTeaser(raw.poker),
+    trail: parseTrail(raw.trail),
   };
 }
 
@@ -366,14 +415,35 @@ export function patchJackpotState(value: Partial<JackpotState>): void {
 
 // Pega a ficha grátis de hoje (uma por dia, dia de Brasília).
 // reason: 'already' (já foi pega hoje) ou 'closed' (Jackpot fechado).
-export async function claimDailyChip(): Promise<{ ok: boolean; reason?: 'already' | 'closed'; tickets: number | null }> {
+// Desde 10/12/2026 a ficha do dia anda a trilha da semana: kind/amount dizem o
+// que veio (no 7º dia, o prêmio da semana) e trail é a trilha depois do passo.
+export interface DailyClaim {
+  ok: boolean;
+  reason?: 'already' | 'closed';
+  tickets: number | null;
+  specialTickets: number | null;
+  legendTickets: number | null;
+  kind: PullChip;
+  amount: number;
+  week: number | null;
+  trail: WeekTrail | null;
+}
+
+export async function claimDailyChip(): Promise<DailyClaim> {
   const { data, error } = await supabase.rpc('jackpot_claim_daily');
   if (error) throw error;
   const raw = (data || {}) as Row;
+  const maybe = (value: unknown) => (typeof value === 'number' ? value : null);
   return {
     ok: raw.ok === true,
     reason: raw.reason === 'already' || raw.reason === 'closed' ? raw.reason : undefined,
-    tickets: typeof raw.tickets === 'number' ? raw.tickets : null,
+    tickets: maybe(raw.tickets),
+    specialTickets: maybe(raw.special_tickets),
+    legendTickets: maybe(raw.legend_tickets),
+    kind: raw.kind === 'special' || raw.kind === 'legend' ? raw.kind : 'normal',
+    amount: Math.max(1, num(raw.amount) || 1),
+    week: maybe(raw.week),
+    trail: parseTrail(raw.trail),
   };
 }
 

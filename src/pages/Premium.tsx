@@ -10,7 +10,6 @@ import { Trans, useTranslation } from 'react-i18next';
 import { PAPER, MIST, PIXEL, FOCUS_RING, VELVET } from '../lib/oracleTheme';
 import PremiumTicket, { GOLD_BUTTON } from '../components/premium/PremiumTicket';
 import PremiumOracles from '../components/premium/PremiumOracles';
-import PremiumCollection from '../components/premium/PremiumCollection';
 import PremiumProfile from '../components/premium/PremiumProfile';
 import PremiumCompare from '../components/premium/PremiumCompare';
 import PremiumMember from '../components/premium/PremiumMember';
@@ -19,9 +18,8 @@ import '../components/premium/premium.css';
 
 // Página Premium (/premium) — redesenhada em 04/11/2026: "a versão estendida
 // do CineOracle". Vende o Premium de hoje com as peças do próprio produto
-// (cartas dos oráculos, ficha especial, pôsteres com efeito, molduras e
-// banners), em capítulos ("rolos"): primeiro os oráculos, depois a
-// coleção, depois o perfil, e uma tabela só com o que tem número.
+// (cartas dos oráculos, molduras e banners), em capítulos ("rolos"):
+// primeiro os oráculos, depois o perfil, e uma tabela só com o que tem número.
 //
 // Inventário do que o Premium dá HOJE (conferido no código e no banco em
 // 04/11/2026 — se algo mudar, mude aqui e nos textos premium.page.*):
@@ -34,8 +32,11 @@ import '../components/premium/premium.css';
 //   3. Duelo de Watchlist — Edge Function watchlist-duel: só Premium, sem
 //      limite (entra pela Watchlist da Biblioteca).
 //   4. Sussurros — get_user_indication_limit: 20 por dia (5 sem Premium).
-//   5. Ficha especial semanal do Poster Jackpot — get_jackpot_state: 1 por
-//      semana, não acumula, sempre com efeito.
+//   5. (10/12/2026) A ficha especial semanal do Poster Jackpot saiu: o Premium
+//      não mexe mais no jogo (decisão do Bruno, para o jogo não envolver
+//      dinheiro; no lugar veio a trilha da semana, para todos). Saíram o
+//      capítulo "A coleção" (PremiumCollection), a linha da tabela e o atalho
+//      de quem já assina.
 //   6. Molduras e banners Premium (11 + 11), cartas Verão e Bloody Mary e os
 //      3 efeitos no nome — cosmetic_requirements / lib/frames, banners,
 //      textEffects; as temáticas pedem também a tag do tema.
@@ -205,7 +206,7 @@ export default function Premium() {
                     o ingresso vem logo depois do texto). */}
                 <nav aria-label={t('premium.page.jumpAria')} className="hidden sm:block mt-7">
                   <ul className="flex flex-wrap gap-2 justify-center lg:justify-start">
-                    {(['oracles', 'collection', 'profile', 'compare'] as const).map((key) => (
+                    {(['oracles', 'profile', 'compare'] as const).map((key) => (
                       <li key={key}>
                         <a
                           href={`#prm-${key}`}
@@ -229,7 +230,6 @@ export default function Premium() {
             </section>
 
             <PremiumOracles />
-            <PremiumCollection />
             <PremiumProfile />
             <PremiumCompare />
 

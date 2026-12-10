@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { Check, Copy, Crown, Gift, Loader2, Share2, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Check, Copy, Gift, Loader2, Share2, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
 import OracleSheet, { SheetFade } from '../OracleSheet';
 import PosterArt from './PosterArt';
 import { RarityGem } from './CollectorMark';
@@ -21,6 +20,7 @@ import {
   RARITY_META,
   EFFECT_META,
   LUCKY_ODDS,
+  claimDailyChip,
   claimMission,
   equipPoster,
   fetchJackpotCatalog,
@@ -52,10 +52,11 @@ import { useBus } from '../../lib/bus';
 import PosterTradesPanel from './PosterTradesPanel';
 import PosterInfoSheet from './PosterInfoSheet';
 import { DailyChipReward } from './DailyChip';
+import WeekTrail from './WeekTrail';
+import { useTrailCopy } from './trailCopy';
 import '../../styles/pixelSheet.css';
 import '../../styles/pixelUi.css';
 import '../../styles/posterJackpot.css';
-import { IS_NATIVE_APP } from '../../lib/platform';
 
 // O menu expandido do título mora na PosterInfoSheet desde 15/11/2026.
 
@@ -913,7 +914,45 @@ const Missions: React.FC<{
   contract?: ContractBoard | null;
 }> = ({ state, onState, dailyReward = null, contract = null }) => {
   const { t } = useTranslation();
+  const tc = useTrailCopy();
   const [claiming, setClaiming] = useState<string | null>(null);
+
+  // 10/12/2026: a ficha do dia também se pega pela trilha da semana (quem abriu
+  // a gaveta por outro caminho que não o balão da porta). A recompensa sobe
+  // para o topo da aba, como a do balão.
+  const [ownReward, setOwnReward] = useState<DailyReward | null>(null);
+  const [claimingToday, setClaimingToday] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+  const reward = dailyReward ?? ownReward;
+  const claimToday = async () => {
+    if (claimingToday) return;
+    setClaimingToday(true);
+    primeJackpotAudio();
+    try {
+      const res = await claimDailyChip();
+      onState({
+        dailyChip: false,
+        ...(res.tickets !== null ? { tickets: res.tickets } : {}),
+        ...(res.specialTickets !== null ? specialFields(false, res.specialTickets) : {}),
+        ...(res.legendTickets !== null ? { legendTickets: res.legendTickets } : {}),
+        ...(res.trail ? { trail: res.trail } : {}),
+      });
+      if (res.ok && res.tickets !== null) {
+        setOwnReward({ tickets: res.tickets, at: Date.now(), kind: res.kind, amount: res.amount, week: res.week ?? undefined });
+        requestAnimationFrame(() => topRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+      }
+    } catch (error) {
+      console.error('Poster Jackpot daily chip (trilha):', error);
+      toast.error(tc.claimError);
+    } finally {
+      setClaimingToday(false);
+    }
+  };
+  const trailBlock = state.trail ? (
+    <WeekTrail trail={state.trail} canClaim={state.dailyChip} claiming={claimingToday} onClaim={claimToday} />
+  ) : null;
+  const rewardKind = reward?.kind ?? 'normal';
+  const rewardAmount = reward?.amount ?? 1;
 
   const label = (mission: JackpotMission) => {
     if (mission.kind === 'rate_oracle') return t('jackpot.missions.rate_oracle', { oracle: ORACLE_BY_ID[mission.param as OracleId]?.name ?? mission.param });
@@ -949,12 +988,34 @@ const Missions: React.FC<{
   );
 
   return (
-    <div className="space-y-5">
+    <div ref={topRef} className="space-y-5 scroll-mt-4">
       {/* Vindo do balão da ficha do dia (02/11/2026): primeiro a recompensa,
           logo embaixo as missões que dão mais fichas, e o convite depois
-          delas. Sem a recompensa, o convite abre a aba, como antes. */}
-      {dailyReward ? <DailyChipReward tickets={dailyReward.tickets} playKey={dailyReward.at} /> : <InviteCard />}
-      {!dailyReward && resetsLine}
+          delas. Sem a recompensa, o convite abre a aba, como antes.
+          10/12/2026: a trilha da semana vem junto com a recompensa; no 7º dia
+          a recompensa é o prêmio da semana. */}
+      {reward ? (
+        <DailyChipReward
+          tickets={reward.tickets}
+          playKey={reward.at}
+          kind={rewardKind}
+          amount={rewardAmount}
+          title={rewardKind !== 'normal' ? tc.rewardTitle(rewardKind, rewardAmount) : undefined}
+          body={rewardKind !== 'normal' ? tc.rewardBody(reward.week) : undefined}
+          countLabel={
+            rewardKind === 'special'
+              ? tc.rewardCount('special', state.specialTickets)
+              : rewardKind === 'legend'
+                ? tc.rewardCount('legend', state.legendTickets)
+                : undefined
+          }
+        >
+          {trailBlock}
+        </DailyChipReward>
+      ) : (
+        <InviteCard />
+      )}
+      {!reward && resetsLine}
       <ul className="space-y-2.5">
         {state.missions.map((mission) => {
           const done = mission.progress >= mission.target;
@@ -1004,42 +1065,27 @@ const Missions: React.FC<{
         })}
       </ul>
 
-      {dailyReward && (
+      {reward && (
         <>
           {resetsLine}
           <InviteCard />
         </>
       )}
 
-      <div className="rounded-2xl p-3.5 sm:p-4 flex items-start gap-3" style={{ background: 'linear-gradient(135deg, rgba(168,85,247,0.16), rgba(245,158,11,0.12))', boxShadow: 'inset 0 0 0 1px rgba(253,230,138,0.25)' }}>
-        <Crown className="w-5 h-5 shrink-0 mt-0.5 text-amber-300" aria-hidden />
-        <div className="min-w-0 flex-1 text-sm leading-relaxed">
-          <p className="font-medium" style={{ color: PAPER }}>{t('jackpot.missions.specialTitle')}</p>
-          <p style={{ color: MIST }}>
-            {state.premium
-              ? state.specialWeekly
-                ? t('jackpot.missions.specialReady')
-                : t('jackpot.missions.specialUsedWeek')
-              : t('jackpot.missions.specialPremiumOnly')}
-            {state.specialTickets > 0 && <> {t('jackpot.missions.specialSaved', { count: state.specialTickets })}</>}
-          </p>
-          {/* 01/12/2026, pedido do Bruno: "Na aba das missões remova o texto
-              referente a Scary Clown que aparece". Saiu a linha que lembrava a
-              próxima sexta-feira 13 a quem usa a tag; o presente das 3 fichas
-              especiais continua (jackpot_grant_friday13_on) e chega pelo aviso
-              de presente. */}
-          {!state.premium && !IS_NATIVE_APP && (
-            <Link to="/premium" className={`mt-1.5 inline-flex items-center gap-1 rounded text-[13px] font-semibold text-amber-200 ${FOCUS_RING}`}>
-              {t('jackpot.missions.seePremium')}
-            </Link>
-          )}
-        </div>
-      </div>
+      {/* 10/12/2026: aqui ficava o quadro da ficha semanal do Premium. O
+          Premium não mexe mais no Jackpot (o jogo não envolve dinheiro); no
+          lugar, a trilha da semana (quando a recompensa do dia não está no
+          topo, onde a trilha já aparece). */}
+      {!reward && trailBlock}
 
       <div className="text-[13px] leading-relaxed space-y-1.5" style={{ color: MIST }}>
         <p className="flex items-start gap-2">
           <Twinkle className="w-4 h-4 shrink-0 mt-0.5" color="#FFE8A3" />
           {t('jackpot.missions.noRepeatsRule')}
+        </p>
+        <p className="flex items-start gap-2">
+          <ChipFace kind="special" className="w-4 h-4 shrink-0 mt-0.5" />
+          {tc.rule}
         </p>
         <p className="flex items-start gap-2">
           <RarityGem rarity="legendary" className="w-4 h-4 shrink-0 mt-0.5" />

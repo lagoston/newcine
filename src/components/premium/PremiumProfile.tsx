@@ -73,7 +73,7 @@ const PremiumProfile: React.FC = () => {
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
         <ChapterHeader
           id="prm-profile"
-          reel={t('premium.page.reel', { n: 3, label: t('premium.page.profile.kicker') })}
+          reel={t('premium.page.reel', { n: 2, label: t('premium.page.profile.kicker') })}
           title={t('premium.page.profile.title')}
           lead={t('premium.page.profile.lead')}
         />

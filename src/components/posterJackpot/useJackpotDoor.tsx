@@ -8,6 +8,7 @@ import {
   loadJackpotFont,
   markJackpotGiftSeen,
   patchJackpotState,
+  specialFields,
   useJackpotState,
   type DailyReward,
   type JackpotState,
@@ -125,8 +126,15 @@ export function useJackpotDoor(): JackpotDoor {
       const res = await claimDailyChip();
       await new Promise((resolve) => setTimeout(resolve, Math.max(0, 420 - (Date.now() - started))));
       if (res.ok && res.tickets !== null) {
-        patch({ tickets: res.tickets, dailyChip: false });
-        open('missions', { tickets: res.tickets, at: Date.now() });
+        // 10/12/2026: no 7º dia da trilha vêm fichas especiais ou a lendária
+        patch({
+          tickets: res.tickets,
+          dailyChip: false,
+          ...(res.specialTickets !== null ? specialFields(false, res.specialTickets) : {}),
+          ...(res.legendTickets !== null ? { legendTickets: res.legendTickets } : {}),
+          ...(res.trail ? { trail: res.trail } : {}),
+        });
+        open('missions', { tickets: res.tickets, at: Date.now(), kind: res.kind, amount: res.amount, week: res.week ?? undefined });
       } else {
         // Já pega hoje (outro aparelho) ou o Jackpot fechou: o balão some.
         patch(res.tickets !== null ? { tickets: res.tickets, dailyChip: false } : { dailyChip: false });
