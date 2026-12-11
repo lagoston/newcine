@@ -14,13 +14,13 @@ const pt = {
   prizeAria: (prize: string) => `Dia 7: ${prize}`,
   prize: (p: TrailPrize) =>
     p.kind === 'legend' ? 'uma ficha lendária' : p.amount === 1 ? '1 ficha especial' : `${p.amount} fichas especiais`,
-  progress: (done: number) => (done === 0 ? 'Nenhum dia ainda nesta semana.' : done === 1 ? '1 de 7 dias seguidos.' : `${done} de 7 dias seguidos.`),
+  progress: (done: number) => (done === 0 ? 'Nenhum dia ainda nesta semana.' : done === 1 ? '1 de 7 dias.' : `${done} de 7 dias.`),
   seventh: (prize: string) => `No 7º dia, no lugar da ficha comum: ${prize}.`,
   next: (week: number, prize: string) => `Depois, a semana ${week} dá ${prize}.`,
   broken: 'Um dia passou sem a ficha do dia: a semana recomeçou do dia 1.',
   todayDone: 'A ficha de hoje já está na trilha. Amanhã tem outra.',
   claimToday: 'Pegar a ficha de hoje',
-  rule: 'Pegue a ficha do dia em 7 dias seguidos. Perdeu um dia? A semana recomeça do dia 1, mas a semana liberada continua.',
+  rule: 'Pegue a ficha do dia em 7 dias, seguidos ou não. Perdeu um dia? A semana só pausa e continua de onde parou.',
   claimError: 'Não deu para pegar a ficha agora. Tente de novo.',
   // a recompensa do 7º dia, no topo da aba Missões
   rewardTitle: (kind: PullChip, amount: number) =>
@@ -42,13 +42,13 @@ const en: TrailCopy = {
   stepAria: (day, state) => `Day ${day}: ${state === 'done' ? 'done' : state === 'today' ? 'today' : 'to come'}`,
   prizeAria: (prize) => `Day 7: ${prize}`,
   prize: (p) => (p.kind === 'legend' ? 'a legendary chip' : p.amount === 1 ? '1 special chip' : `${p.amount} special chips`),
-  progress: (done) => (done === 0 ? 'No days yet this week.' : `${done} of 7 days in a row.`),
+  progress: (done) => (done === 0 ? 'No days yet this week.' : `${done} of 7 days.`),
   seventh: (prize) => `On day 7, instead of the regular chip: ${prize}.`,
   next: (week, prize) => `Then week ${week} gives ${prize}.`,
   broken: 'A day went by without the daily chip: the week started over from day 1.',
   todayDone: "Today's chip is already on the trail. Another one tomorrow.",
   claimToday: "Get today's chip",
-  rule: 'Grab the daily chip 7 days in a row. Missed a day? The week starts over from day 1, but the unlocked week stays unlocked.',
+  rule: 'Grab the daily chip on 7 days, in a row or not. Missed a day? The week just pauses and picks up where you left off.',
   claimError: "Couldn't get the chip right now. Try again.",
   rewardTitle: (kind, amount) => (kind === 'legend' ? 'Legendary chip!' : amount === 1 ? 'Special chip!' : `${amount} special chips!`),
   rewardBody: (week) =>

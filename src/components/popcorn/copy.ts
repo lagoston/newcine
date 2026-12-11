@@ -86,7 +86,7 @@ const pt = {
     pick: 'Escolha uma cidade',
   },
   tank: {
-    none: 'O aquário está na Banca da Cobra, por 30 pipocas.',
+    none: 'O aquário está na Banca da Cobra, por 20 pipocas.',
     goShop: 'Ir à banca',
     count: '{n} de {cap} peixes',
     empty: 'Água parada. Falta peixe: vá ao lago.',
@@ -320,7 +320,7 @@ const en: typeof pt = {
     pick: 'Pick a city',
   },
   tank: {
-    none: "The tank is at Cobra's stand, for 30 popcorn.",
+    none: "The tank is at Cobra's stand, for 20 popcorn.",
     goShop: 'Go to the stand',
     count: '{n} of {cap} fish',
     empty: 'Still water. No fish yet: go to the lake.',
