@@ -210,7 +210,19 @@ export function useStudioDoors(options: {
       };
       // o robô abre a mesma aba, sem repetir o balão
       hotspots.robot = { ...hotspots.popcorn, above: undefined };
-      hotspots.fishtank = { label: t('studio.spots.fishtank'), onClick: toPopcorn('tank') };
+      // e, com peixe com fome, o balão vermelho em cima do aquário (10/12, 23h46:
+      // "será que o usuário sabe o risco de não alimenta-los?")
+      const hungry = world.pop.hungry ?? 0;
+      hotspots.fishtank = {
+        label: t('studio.spots.fishtank'),
+        above:
+          hungry > 0 ? (
+            <Suspense fallback={null}>
+              <PopBalloon hungry={{ count: hungry, fish: world.pop.fish }} onOpen={toPopcorn('tank')} />
+            </Suspense>
+          ) : undefined,
+        onClick: toPopcorn('tank'),
+      };
     }
     // os móveis da Cobra (17/11/2026): tocar só faz reagir (o toca-discos
     // toca um pouco; o rifle dispara a bandeirinha). Só viram botão se a

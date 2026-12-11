@@ -1,5 +1,7 @@
-import React, { useId } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { fishGrid } from '../liveBanners/fish';
+import { anyFishGrid, type AnySpecies } from '../liveBanners/fishMore';
+import { loadAquarium, onAquarium, peekAquarium, type AquariumData } from '../liveBanners/aquariumData';
 import '../../styles/liveKitFrames.css';
 
 // As molduras dos kits Aquário e Pântano Encantado (03/12/2026).
@@ -16,6 +18,14 @@ import '../../styles/liveKitFrames.css';
 //
 // Toda a animação é CSS (styles/liveKitFrames.css). Com "reduzir movimento",
 // só a frente. Abaixo de 48 px (listas, comentários) fica só o aro.
+//
+// 11/12/2026 (Bruno: "Na moldura do aquário faça com que os peixes do aquário
+// passem por ele, e não somente o Nemo como está"): onde se sabe de quem é a
+// foto (ownerId: o cartão do perfil, a Comunidade, o Personalizar), os peixes
+// vivos do aquário de verdade da pessoa passam pelo vidro, um a cada volta, na
+// ordem em que chegaram. Quem veste a moldura sem ter o aquário do jogo (ou
+// onde não se sabe o dono) mostra o casal de mostruário: o palhaço e o
+// cirurgião-azul, um de cada vez. Aquário vazio, vidro vazio.
 
 interface Props {
   kit: 'aquarium' | 'swamp';
@@ -23,6 +33,8 @@ interface Props {
   alt?: string;
   size?: number;
   className?: string;
+  // de quem é a foto: com isto, os peixes de verdade
+  ownerId?: string | null;
 }
 
 const useSvgId = () => useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -35,6 +47,50 @@ const Pixels: React.FC<{ rows: (string | null)[]; w: number }> = ({ rows, w }) =
 );
 
 const CLOWN = fishGrid('clown', false, 0);
+const SHOWCASE = ['clown', 'tang'];
+
+// os peixes vivos do aquário do dono (a mesma cópia do banner; aquariumData.ts)
+const schoolOf = (data: AquariumData | null): string[] => {
+  if (!data || !data.ok || data.tank === false) return SHOWCASE;
+  return (data.fish ?? []).filter((f) => !f.dead).map((f) => f.sp);
+};
+function useSchool(owner: string | null): string[] {
+  const [data, setData] = useState<AquariumData | null>(() => (owner ? peekAquarium(owner) : null));
+  useEffect(() => {
+    if (!owner) return undefined;
+    let alive = true;
+    loadAquarium(owner).then((next) => alive && setData(next));
+    const off = onAquarium(owner, (next) => alive && setData(next));
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [owner]);
+  return owner ? schoolOf(data) : SHOWCASE;
+}
+
+// Um peixe atravessando o vidro. A cada volta da animação (14 s) passa o
+// próximo; o tamanho segue o do peixe (a orca é maior que o palhaço).
+const Swimmer: React.FC<{ school: string[] }> = ({ school }) => {
+  const [turn, setTurn] = useState(0);
+  if (!school.length) return null;
+  const sp = school[turn % school.length];
+  const grid = anyFishGrid(sp as AnySpecies, false, 0);
+  const width = Math.min(58, (30 * grid.w) / CLOWN.w);
+  return (
+    <svg
+      key={sp}
+      viewBox={`0 0 ${grid.w} ${grid.h}`}
+      className="lkf-fish"
+      style={{ width: `${width}%` }}
+      shapeRendering="crispEdges"
+      data-fish={sp}
+      onAnimationIteration={() => setTurn((n) => n + 1)}
+    >
+      <Pixels rows={grid.cells} w={grid.w} />
+    </svg>
+  );
+};
 
 const FROG = ['.kk...kk.', 'kwek.kewk', 'kggkkkggk', 'kglgggglk', 'kgmmmmmgk', 'kgyyyyygk', 'kgggkgggk', 'kkkk.kkkk'];
 const FROG_PAL: Record<string, string> = { k: '#14260c', w: '#f6f6e8', e: '#111111', g: '#5aa83a', l: '#8fd45e', m: '#21410f', y: '#d9e88a' };
@@ -133,8 +189,9 @@ const WoodRim: React.FC<{ small: boolean }> = ({ small }) => {
   );
 };
 
-const LiveKitFrame: React.FC<Props> = ({ kit, src, alt = '', size = 120, className = '' }) => {
+const LiveKitFrame: React.FC<Props> = ({ kit, src, alt = '', size = 120, className = '', ownerId = null }) => {
   const small = size < 48;
+  const school = useSchool(kit === 'aquarium' && !small ? ownerId : null);
   return (
     <div className={`lkf lkf--${kit} ${small ? 'lkf--sm' : ''} ${className}`} style={{ width: size, height: size }}>
       <span className="lkf-photo">
@@ -145,9 +202,7 @@ const LiveKitFrame: React.FC<Props> = ({ kit, src, alt = '', size = 120, classNa
           <span className="lkf-glare" aria-hidden />
           {!small && (
             <span className="lkf-swim" aria-hidden>
-              <svg viewBox={`0 0 ${CLOWN.w} ${CLOWN.h}`} className="lkf-fish" shapeRendering="crispEdges">
-                <Pixels rows={CLOWN.cells} w={CLOWN.w} />
-              </svg>
+              <Swimmer school={school} />
               <span className="lkf-trail lkf-trail--a" />
               <span className="lkf-trail lkf-trail--b" />
             </span>

@@ -18,9 +18,11 @@ interface FlipFrameProps {
   alt?: string;
   size: number;
   className?: string;
+  // 11/12/2026: de quem é a foto (a moldura do Aquário mostra os peixes dele)
+  ownerId?: string | null;
 }
 
-export const FlipFrame: React.FC<FlipFrameProps> = ({ frameId, src, alt = '', size, className = '' }) => {
+export const FlipFrame: React.FC<FlipFrameProps> = ({ frameId, src, alt = '', size, className = '', ownerId = null }) => {
   const frame = frames[frameId as FrameId];
   if (frame && 'component' in frame && frame.component === 'LiveKitFrame') {
     const fallback = (
@@ -30,7 +32,7 @@ export const FlipFrame: React.FC<FlipFrameProps> = ({ frameId, src, alt = '', si
     );
     return (
       <Suspense fallback={fallback}>
-        <LiveKitFrame kit={frame.id as 'aquarium' | 'swamp'} src={src} alt={alt} size={size} className={className} />
+        <LiveKitFrame kit={frame.id as 'aquarium' | 'swamp'} src={src} alt={alt} size={size} className={className} ownerId={ownerId} />
       </Suspense>
     );
   }

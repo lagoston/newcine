@@ -418,7 +418,7 @@ export default function Community() {
             {/* Sem anel em volta: a moldura da pessoa já é o contorno do
                 avatar (um anel na cor da info virava uma segunda borda). */}
             <span className="relative shrink-0 rounded-full">
-              <UserAvatar user={{ ...profile, is_premium: premium }} size={72} />
+              <UserAvatar user={{ ...profile, is_premium: premium }} size={72} ownerId={profile.id} />
               {decoration && <AvatarSeasonalAccessory eventId={decoration} size={72} />}
             </span>
             {session?.user?.id && <div className="mt-11">{friendButton(profile)}</div>}

@@ -5,6 +5,7 @@
   "ack_cobra_kit_drops",
   "add_feed_comment",
   "aquarium_collect",
+  "aquarium_feed",
   "block_user",
   "cache_movie_genres",
   "can_send_indication",

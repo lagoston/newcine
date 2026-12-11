@@ -72,6 +72,8 @@ export interface AquariumScene extends LiveScene {
   // os enfeites comprados com pipoca, a sujeira do vidro (0 limpo, 1, 2) e,
   // de quem trouxe um amigo, o Zima Blue limpando a areia (11/12/2026)
   setTank(tank: { decor: string[]; dirty: number; zima?: boolean }): void;
+  // 11/12/2026: alguém deu comida: os flocos caem da superfície e os peixes vão comer
+  dropFood(now: number): void;
 }
 
 // ---------------------------------------------------------------------------
@@ -139,7 +141,7 @@ interface Fish {
   dir: 0 | 1;
   tx: number;
   ty: number;
-  mode: 'home' | 'nestle' | 'roam' | 'flee';
+  mode: 'home' | 'nestle' | 'roam' | 'flee' | 'eat';
   until: number;
   floatX: number;
   dyingAt: number;
@@ -200,6 +202,10 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
   let decor: string[] = [];
   let dirty = 0;
   let zima = false;
+  // 11/12/2026 (Bruno: "O módulo de alimentar os peixes [...] nem animação
+  // tem"): os flocos de comida, caindo devagar da superfície até a areia
+  const flakes: { x: number; y: number; vy: number; ph: number; c: string; land: number }[] = [];
+  const FLAKE = ['#e8b33c', '#c8763a', '#f2d27a', '#a85a2a'];
   const bubbles: Bubble[] = [];
   const ripples: { x: number; y: number; at: number }[] = [];
   const pops: Pop[] = [];
@@ -483,6 +489,16 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     const top = swimTop();
     const bottom = swimBottom();
     const night = lamp < 0.5;
+    // com comida na água, quase todo peixe vai atrás do floco mais perto
+    if (flakes.length && r() < 0.9) {
+      let best = flakes[0];
+      for (const fl of flakes) if (Math.hypot(fl.x - f.x, fl.y - f.y) < Math.hypot(best.x - f.x, best.y - f.y)) best = fl;
+      f.mode = 'eat';
+      f.tx = best.x;
+      f.ty = clamp(best.y, top, bottom);
+      f.until = now + 700 + r() * 500;
+      return;
+    }
     if (f.species === 'clown') {
       const roll = r();
       if (roll < 0.18) {
@@ -538,6 +554,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     let max = SWIM[f.species].speed;
     if (f.mode === 'nestle') max = 5;
     if (f.mode === 'flee') max = 32;
+    if (f.mode === 'eat') max *= 1.7;
     if (night) max *= 0.45;
     if (f.frail) max *= 0.5;
     if (f.young) max *= 0.85;
@@ -554,6 +571,16 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     f.vy += Math.sin(now * 0.004 + f.gen * 3) * 0.06;
     f.x = clamp(f.x + (f.vx * dt) / 1000, 6, W - 6);
     f.y = clamp(f.y + (f.vy * dt) / 1000, swimTop(), swimBottom() + (f.mode === 'nestle' ? 3 : 0));
+    // a boca alcança o floco: comeu
+    if (f.mode === 'eat') {
+      for (let i = flakes.length - 1; i >= 0; i -= 1) {
+        if (Math.abs(flakes[i].x - f.x) < 4 && Math.abs(flakes[i].y - f.y) < 3) {
+          flakes.splice(i, 1);
+          f.until = now;
+          break;
+        }
+      }
+    }
     if (f.vx > 1.2) f.dir = 0;
     else if (f.vx < -1.2) f.dir = 1;
   }
@@ -724,6 +751,15 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     }
   }
 
+  function drawFlakes(ctx: Ctx, now: number) {
+    for (const fl of flakes) {
+      // o que pousou na areia some aos poucos (piscando)
+      if (fl.land && (now - fl.land) % 400 < 120 && now - fl.land > 2500) continue;
+      ctx.fillStyle = fl.c;
+      ctx.fillRect(Math.round(fl.x), Math.round(fl.y), 1, 1);
+    }
+  }
+
   function drawBubbles(ctx: Ctx) {
     for (const b of bubbles) {
       const x = Math.round(b.x);
@@ -809,8 +845,9 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
   function drawDirt(ctx: Ctx) {
     if (dirty <= 0) return;
     const r = rng(hashSeed(`limo:${seed}`));
-    const n = dirty > 1 ? Math.round((W * H) / 70) : Math.round((W * H) / 190);
-    ctx.fillStyle = rgba('#3f7a2c', dirty > 1 ? 0.5 : 0.4);
+    // 11/12/2026: o limo leve (1) ficava quase invisível; agora ele se vê
+    const n = dirty > 1 ? Math.round((W * H) / 70) : Math.round((W * H) / 120);
+    ctx.fillStyle = rgba('#3f7a2c', dirty > 1 ? 0.5 : 0.45);
     for (let i = 0; i < n; i += 1) {
       // mais limo perto das bordas e do fundo
       const edge = r() < 0.6;
@@ -837,6 +874,14 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       }
     },
     setFish,
+    dropFood(now) {
+      // um punhado espalhado pelo meio do vidro
+      const cx = W * (0.3 + Math.random() * 0.4);
+      for (let i = 0; i < 16; i += 1) {
+        flakes.push({ x: clamp(cx + (Math.random() - 0.5) * W * 0.4, 3, W - 3), y: surfaceY + 1 + Math.random() * 2, vy: 4 + Math.random() * 4, ph: Math.random() * 6, c: FLAKE[i % FLAKE.length], land: 0 });
+      }
+      for (const f of fish.values()) if (f.status === 'alive' && !f.bagAt) f.until = now;
+    },
     setTank(tank) {
       decor = tank.decor;
       dirty = tank.dirty;
@@ -866,6 +911,15 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
         b.y -= (b.vy * dt) / 1000;
         b.x += Math.sin(now * 0.006 + b.ph) * 0.12;
         if (b.y < surfaceY + 1) bubbles.splice(i, 1);
+      }
+      for (let i = flakes.length - 1; i >= 0; i -= 1) {
+        const fl = flakes[i];
+        const floor = floorAt(fl.x) - 1;
+        if (fl.y < floor) {
+          fl.y = Math.min(floor, fl.y + (fl.vy * dt) / 1000);
+          fl.x = clamp(fl.x + Math.sin(now * 0.003 + fl.ph) * 0.05, 2, W - 2);
+        } else if (!fl.land) fl.land = now;
+        if (fl.land && now - fl.land > 4000) flakes.splice(i, 1);
       }
       for (const [sp, f] of fish) {
         const net = f.net;
@@ -906,6 +960,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       drawAnemone(ctx, now, true);
       for (const f of swimming) if (f.mode !== 'nestle' && f.species === 'clown') drawFish(ctx, f, now);
       drawWeeds(ctx, now, true);
+      drawFlakes(ctx, now);
       drawBubbles(ctx);
       for (const f of list) if ((f.status !== 'alive' || f.bagAt) && !f.net) drawFish(ctx, f, now);
       if (lamp < 1) {

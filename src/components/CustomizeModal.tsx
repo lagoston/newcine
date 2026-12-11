@@ -83,7 +83,7 @@ const getUnlockTagInfo = (requiredTagName: string | null | undefined): UnlockTag
 };
 
 const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { session, isPremium } = useAuth();
   // Conta Diretor (16/11/2026): tudo destrancado na tela; o banco libera igual
   // (is_cosmetic_unlocked), sem gravar posse.
@@ -250,8 +250,9 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   // a ficha especial; até lá fica trancado com a faixa "Kit da Cobra".
   const lockState = (item: { isPremium: boolean; requiredTag?: string | null; kit?: string }, grantKey?: string) => {
     // 11/12/2026: o Aquário e o Pântano saíram do Jackpot; vão se comprar com pipoca (a Pipoqueira).
-    // Enquanto o jogo está só com a Conta Diretor, a faixa deles diz "em breve" (customize.kit.popcorn).
-    const kit = item.kit === 'aquarium' || item.kit === 'enchanted-swamp' ? ('pop' as const) : Boolean(item.kit);
+    // Com o jogo aberto (11/12, madrugada), o do Aquário diz "pipocas" (customize.kit.popcorn); o do
+    // Pântano, fora de serviço na banca, segue "em breve".
+    const kit = item.kit === 'aquarium' ? ('pop' as const) : item.kit === 'enchanted-swamp' ? ('soon' as const) : Boolean(item.kit);
     if (isDirector || (grantKey && grants.has(grantKey))) {
       return { isPremiumLocked: false, unlockInfo: null, progress: 0, required: 0, tagMet: true, isLocked: false, kit };
     }
@@ -329,10 +330,20 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   );
 
   // Faixa dos kits da Cobra: de onde vem (trancado) ou que já é seu.
-  const kitStrip = (owned: boolean, pop = false) => (
+  const kitStrip = (owned: boolean, from: boolean | 'pop' | 'soon' = true) => (
     <span className="flex items-center justify-center gap-1.5 text-[11px] leading-tight" style={{ color: owned ? '#D9F99D' : MIST }}>
       {owned ? <Unlock className="w-3 h-3 shrink-0" aria-hidden /> : <Lock className="w-3 h-3 shrink-0" aria-hidden />}
-      <span className="truncate">{owned ? t('customize.kit.owned') : t(pop ? 'customize.kit.popcorn' : 'customize.kit.locked')}</span>
+      <span className="truncate">
+        {owned
+          ? t('customize.kit.owned')
+          : from === 'pop'
+            ? t('customize.kit.popcorn')
+            : from === 'soon'
+              ? i18n.language?.startsWith('pt')
+                ? 'Kit da Cobra · em breve'
+                : 'Cobra kit · coming soon'
+              : t('customize.kit.locked')}
+      </span>
     </span>
   );
 
@@ -394,7 +405,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
                     {frame.name}
                   </span>
                   {!state.isPremiumLocked && state.unlockInfo && unlockStrip(state.unlockInfo, state.progress, state.required, state.tagMet)}
-                  {state.kit && kitStrip(!state.isLocked, state.kit === 'pop')}
+                  {state.kit && kitStrip(!state.isLocked, state.kit)}
                   {selected && !isLockedNow && selectedBadge}
                   {state.isLocked && <span className="absolute top-2 right-2 z-20">{state.isPremiumLocked ? premiumChip : lockChip}</span>}
                 </button>
@@ -456,7 +467,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
                 {!state.isPremiumLocked && state.unlockInfo && (
                   <span className="px-1.5">{unlockStrip(state.unlockInfo, state.progress, state.required, state.tagMet)}</span>
                 )}
-                {state.kit && <span className="px-1.5">{kitStrip(!state.isLocked, state.kit === 'pop')}</span>}
+                {state.kit && <span className="px-1.5">{kitStrip(!state.isLocked, state.kit)}</span>}
                 {selected && !isLockedNow && selectedBadge}
                 {state.isLocked && <span className="absolute top-4 right-4 z-20">{state.isPremiumLocked ? premiumChip : lockChip}</span>}
               </button>
@@ -551,7 +562,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
           <div className="relative z-10 flex items-end gap-3 px-4 pb-2.5">
             <span className="-mt-7 shrink-0 rounded-full" style={{ boxShadow: `0 0 0 4px ${VELVET}` }}>
               {frameUsesComponent(selectedFrame, isPremium || isDirector || grants.has(`frame:${selectedFrame}`)) && frozenAvatarUrl ? (
-                <FlipFrame frameId={selectedFrame} src={frozenAvatarUrl} alt="" size={56} />
+                <FlipFrame frameId={selectedFrame} src={frozenAvatarUrl} alt="" size={56} ownerId={session?.user?.id ?? null} />
               ) : (
                 <span className={`block w-14 h-14 rounded-full overflow-hidden ${frameClass}`} style={{ background: NIGHT }}>
                   {frozenAvatarUrl ? <img src={frozenAvatarUrl} alt="" className="w-full h-full object-cover" /> : avatarPlaceholder('w-6 h-6')}

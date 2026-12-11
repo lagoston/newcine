@@ -29,6 +29,8 @@ interface UserAvatarProps {
   // Moldura parada (sem animação). Por padrão, parada nos avatares pequenos
   // (listas) e viva nos grandes; passe true/false para decidir na mão.
   still?: boolean;
+  // 11/12/2026: de quem é a foto (a moldura do Aquário mostra os peixes dele)
+  ownerId?: string | null;
 }
 
 // 18/11/2026 (Reborn, bateria A6): até este tamanho o avatar é "de lista" e a
@@ -40,7 +42,7 @@ interface UserAvatarProps {
 // aplica as mesmas regras de "reduzir movimento" (ver lib/motion.ts).
 const STILL_UP_TO = 44;
 
-const UserAvatar: React.FC<UserAvatarProps> = ({ user, size, className = '', plain = false, still }) => {
+const UserAvatar: React.FC<UserAvatarProps> = ({ user, size, className = '', plain = false, still, ownerId = null }) => {
   const [failed, setFailed] = useState(false);
   const premium = isAvatarUserPremium(user);
   const frameId = user.avatar_frame || undefined;
@@ -49,7 +51,7 @@ const UserAvatar: React.FC<UserAvatarProps> = ({ user, size, className = '', pla
 
   // Molduras com segunda face (Motoqueiro e os kits da Cobra, 11/11/2026).
   if (!plain && src && frameId && frameUsesComponent(frameId, premium)) {
-    return <FlipFrame frameId={frameId} src={src} alt="" size={size} className={`shrink-0 ${calm} ${className}`} />;
+    return <FlipFrame frameId={frameId} src={src} alt="" size={size} className={`shrink-0 ${calm} ${className}`} ownerId={ownerId} />;
   }
   const raw = plain ? '' : getFrameClass(frameId, premium);
   const frame = !raw || raw === 'ring-0' ? 'ring-2 ring-white/15' : raw;

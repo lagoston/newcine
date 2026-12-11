@@ -156,7 +156,7 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
   const avatar = (
     <>
       {!avatarBusy && avatarUrl && avatarFrame && frameUsesComponent(avatarFrame, isPremium) ? (
-        <FlipFrame frameId={avatarFrame} src={avatarUrl} alt={username} size={120} />
+        <FlipFrame frameId={avatarFrame} src={avatarUrl} alt={username} size={120} ownerId={ownerId} />
       ) : (
         <div className={`w-[120px] h-[120px] rounded-full overflow-hidden ${frameClass}`} style={{ background: NIGHT }}>
           {avatarBusy ? (

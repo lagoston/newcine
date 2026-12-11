@@ -698,6 +698,23 @@
   color: #8a1a25;
   font-weight: 700;
 }
+/* 11/12/2026: o aviso da fome (o risco de não alimentar) */
+.pop-hunger {
+  margin: 6px 0 0;
+  padding: 6px 9px;
+  border: 3px solid var(--ink);
+  background: var(--butter);
+  font-size: 14px;
+  font-weight: 700;
+  clip-path: var(--notch);
+}
+.pop-hunger.is-danger {
+  background: #f2b6ae;
+  color: #5e0f18;
+}
+.pop-fedby {
+  margin: 4px 0 0;
+}
 .pop-fishlist {
   display: grid;
   gap: 9px;

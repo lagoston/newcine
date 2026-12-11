@@ -144,9 +144,89 @@
   35%, 60% { opacity: 0.9; }
 }
 
+/* ---------------------------------------------------------------------
+   Dar comida pelo banner (11/12/2026). Pedido do Bruno: "Coloque um botão
+   de alimentar no banner do usuário. Outro usuário pode alimentar os peixes
+   dele através." Uma plaquinha de pixel num canto livre da capa: no celular,
+   em cima à direita (embaixo fica a foto, no meio, e a engrenagem desce para
+   fora da capa); no cartão largo, embaixo à direita (a engrenagem sobe para o
+   canto de cima e a foto fica embaixo à esquerda). Só aparece
+   quando o aquário ainda não comeu hoje; com peixe com fome, fica vermelha e
+   balança de vez em quando.
+   --------------------------------------------------------------------- */
+.lb-feed {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px 4px 8px;
+  border: 2px solid #f3e7c9;
+  border-bottom-width: 4px;
+  background: rgba(16, 32, 52, 0.88);
+  color: #f3e7c9;
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-ligatures: none;
+  cursor: pointer;
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px), calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px);
+  -webkit-tap-highlight-color: transparent;
+}
+@container idcard (min-width: 540px) {
+  .lb-feed {
+    top: auto;
+    bottom: 8px;
+  }
+}
+.lb-feed:hover {
+  background: rgba(24, 48, 76, 0.94);
+}
+.lb-feed:focus-visible {
+  outline: 2px dashed #fff4d6;
+  outline-offset: -6px;
+}
+.lb-feed[disabled] {
+  opacity: 0.7;
+  cursor: wait;
+}
+.lb-feed.is-hungry {
+  border-color: #ffb4a8;
+  background: rgba(120, 24, 36, 0.9);
+  animation: lb-feed-nudge 4s steps(1) infinite;
+}
+@keyframes lb-feed-nudge {
+  0%, 88%, 100% { transform: translate3d(0, 0, 0); }
+  90% { transform: translate3d(-2px, 0, 0); }
+  92% { transform: translate3d(2px, 0, 0); }
+  94% { transform: translate3d(-2px, 0, 0); }
+  96% { transform: translate3d(2px, 0, 0); }
+}
+/* os três flocos de comida, em pixel */
+.lb-feed-flakes {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+.lb-feed-flakes i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #e8b33c;
+}
+.lb-feed-flakes i:nth-child(1) { left: 0; top: 2px; }
+.lb-feed-flakes i:nth-child(2) { left: 6px; top: 0; background: #c8763a; }
+.lb-feed-flakes i:nth-child(3) { left: 4px; top: 7px; background: #f2d27a; }
+
 @media (prefers-reduced-motion: reduce) {
   .lb-caustic,
   .lb-mist,
+  .lb-feed.is-hungry,
   .lb-fly {
     animation: none;
   }

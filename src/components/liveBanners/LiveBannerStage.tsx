@@ -2,11 +2,13 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../lib/auth';
 import { notifyJackpotChipsChanged } from '../../lib/flyingChip';
 import { JACKPOT_TOAST_STYLE } from '../posterJackpot/jackpotToast';
 import { pxFor, spHour, type Ctx, type LiveScene } from './kit';
 import { createAquarium, type AquariumScene, type FishState } from './aquarium';
 import { createSwamp, type SwampScene, type SwampState } from './swamp';
+import { loadAquarium } from './aquariumData';
 import '../../styles/liveBanners.css';
 
 // O palco dos banners vivos (03/12/2026): o canvas da cena, o laço de quadros,
@@ -33,6 +35,8 @@ export interface TankFeed {
   dirty: number;
   // 11/12/2026: o Zima Blue limpa este aquário (o dono trouxe um amigo)
   zima?: boolean;
+  // 11/12/2026: muda a cada comida dada no modal (a cena solta os flocos)
+  food?: number;
 }
 
 interface Props {
@@ -83,6 +87,12 @@ const COPY = {
     gone: 'O encanto passou.',
     signIn: 'Entre na sua conta para isso.',
     generic: 'Não deu agora. Tente de novo.',
+    feed: 'Dar comida',
+    feedHungry: 'Com fome · Dar comida',
+    feedAria: 'Dar comida aos peixes deste aquário',
+    fedOwn: 'Comida servida: barriga cheia por 7 dias.',
+    fedOther: 'Você deu comida aos peixes. Obrigado!',
+    fedAlready: 'Eles já comeram hoje.',
   },
   en: {
     clown: 'Net the fish',
@@ -96,6 +106,12 @@ const COPY = {
     gone: 'The spell has passed.',
     signIn: 'Sign in to do that.',
     generic: "Couldn't do it now. Try again.",
+    feed: 'Feed',
+    feedHungry: 'Hungry · Feed',
+    feedAria: 'Feed the fish in this tank',
+    fedOwn: 'Food served: full bellies for 7 days.',
+    fedOther: 'You fed the fish. Thank you!',
+    fedAlready: 'They already ate today.',
   },
 };
 
@@ -122,6 +138,13 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
   const busyRef = useRef(false);
   const canActRef = useRef(false);
   const [targetIds, setTargetIds] = useState<string[]>([]);
+  // 11/12/2026 (Bruno: "Coloque um botão de alimentar no banner do usuário.
+  // Outro usuário pode alimentar os peixes dele através"): o botão aparece
+  // quando quem olha tem conta, há peixe vivo e o aquário não comeu hoje
+  const [feedable, setFeedable] = useState<{ hungry: number } | null>(null);
+  const [feeding, setFeeding] = useState(false);
+  const { session } = useAuth();
+  const viewerId = session?.user?.id ?? null;
   const reduce = useReducedMotion();
   const frozen = still || reduce;
   const isLive = live && !!ownerId && !tank;
@@ -181,6 +204,15 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
     (scene as AquariumScene).setTank({ decor: tank.decor, dirty: tank.dirty, zima: tank.zima });
     if (frozen) paintOnce();
   }, [tank, banner, ownerId, isLive, fed, frozen, paintOnce]);
+
+  // a comida dada no modal: os flocos caem (não na primeira montagem)
+  const food = tank?.food ?? 0;
+  const lastFood = useRef(food);
+  useEffect(() => {
+    if (food === lastFood.current) return;
+    lastFood.current = food;
+    if (banner === 'aquarium' && !frozen) (sceneRef.current as AquariumScene | null)?.dropFood(performance.now());
+  }, [food, banner, frozen]);
 
   // o tamanho: o canvas em pixels da cena, esticado sem suavizar
   useEffect(() => {
@@ -254,14 +286,16 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
   }, [frozen, paintOnce, syncTargets]);
 
   // o estado de verdade do dono
-  const load = useCallback(async () => {
-    if (!isLive) return;
+  // (11/12/2026: o aquário vem de aquariumData.ts, a mesma cópia da moldura)
+  const load = useCallback(async (fresh = false) => {
+    if (!isLive || !ownerId) return;
     try {
-      const { data, error } =
-        banner === 'aquarium' ? await supabase.rpc('get_aquarium', { p_owner: ownerId }) : await supabase.rpc('get_kit_swamp', { p_owner: ownerId });
+      const reply =
+        banner === 'aquarium' ? { data: await loadAquarium(ownerId, fresh), error: null } : await supabase.rpc('get_kit_swamp', { p_owner: ownerId });
+      const { data, error } = reply;
       const scene = sceneRef.current;
-      if (error || !scene) throw error;
-      const ok = !!data?.ok;
+      if (error || !scene || !data) throw error ?? new Error('sem resposta');
+      const ok = !!data.ok;
       if (banner === 'aquarium') {
         // 11/12/2026: os peixes, os enfeites e a sujeira de verdade (get_aquarium);
         // antes eram os dois peixes do kit (get_kit_aquarium, que segue no banco
@@ -271,6 +305,8 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
         const real = ok && data.tank !== false;
         (scene as AquariumScene).setFish(real ? feedFish(data as TankFeed) : DECOR_FISH);
         if (real) (scene as AquariumScene).setTank({ decor: (data.decor as string[]) ?? [], dirty: Number(data.dirty) || 0, zima: data.zima === true });
+        const feedNow = real && !!data.can_feed && !data.feed_at;
+        setFeedable(feedNow ? { hungry: Number(data.hungry) || 0 } : null);
       } else {
         canActRef.current = ok && !!data.can_kiss;
         const s: SwampState = ok ? { prince: !!data.prince, glint: !!data.glint, kissed: !!data.kissed } : { prince: false, glint: false, kissed: false };
@@ -326,6 +362,7 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
         if (frozen) paintOnce();
         if (ok) {
           const msg = data.prize === 'legend' ? c.gotLegend : data.prize === 'special' ? c.gotTang : c.gotClown;
+          if (banner === 'aquarium') void loadAquarium(ownerId as string, true);
           window.setTimeout(() => toast.success(msg, { style: JACKPOT_TOAST_STYLE, id: 'live-banner', duration: 4200 }), 700);
           notifyJackpotChipsChanged(typeof data.tickets === 'number' ? { tickets: data.tickets } : {});
         } else {
@@ -348,11 +385,38 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
         toast(c.generic, { style: JACKPOT_TOAST_STYLE, id: 'live-banner' });
       } finally {
         busyRef.current = false;
-        window.setTimeout(load, 2200);
+        window.setTimeout(() => load(true), 2200);
       }
     },
     [banner, ownerId, c, frozen, paintOnce, load],
   );
+
+  // dar comida pelo banner (o dono ou qualquer pessoa com conta)
+  const feed = useCallback(async () => {
+    if (!ownerId || feeding) return;
+    if (!viewerId) {
+      toast(c.signIn, { style: JACKPOT_TOAST_STYLE, id: 'live-banner' });
+      return;
+    }
+    setFeeding(true);
+    try {
+      const { data, error } = await supabase.rpc('aquarium_feed', { p_owner: ownerId });
+      if (error) throw error;
+      if (data?.ok) {
+        if (!frozen) (sceneRef.current as AquariumScene | null)?.dropFood(performance.now());
+        setFeedable(null);
+        toast.success(viewerId === ownerId ? c.fedOwn : c.fedOther, { style: JACKPOT_TOAST_STYLE, id: 'live-banner', duration: 4200 });
+      } else {
+        toast(data?.error === 'full' ? c.fedAlready : data?.error === 'not_authenticated' ? c.signIn : c.generic, { style: JACKPOT_TOAST_STYLE, id: 'live-banner' });
+      }
+    } catch (err) {
+      console.error('Banner vivo (comida):', err);
+      toast(c.generic, { style: JACKPOT_TOAST_STYLE, id: 'live-banner' });
+    } finally {
+      setFeeding(false);
+      window.setTimeout(() => load(true), 1500);
+    }
+  }, [ownerId, feeding, viewerId, c, frozen, load]);
 
   // tocar na água: a onda e o susto de quem está perto
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -386,6 +450,16 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
             onClick={() => act(id)}
           />
         ))}
+      {isLive && banner === 'aquarium' && feedable && (
+        <button type="button" className={`lb-feed ${feedable.hungry > 0 ? 'is-hungry' : ''}`} aria-label={c.feedAria} aria-busy={feeding || undefined} disabled={feeding} onClick={feed}>
+          <span className="lb-feed-flakes" aria-hidden>
+            <i />
+            <i />
+            <i />
+          </span>
+          {feedable.hungry > 0 ? c.feedHungry : c.feed}
+        </button>
+      )}
     </div>
   );
 };

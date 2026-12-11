@@ -172,7 +172,8 @@ export interface PersonaWorld {
   items: string[];
   // 11/12/2026 (a Pipoqueira): o aquário e o robô do estúdio, os peixes vivos
   // (as espécies), os enfeites, o limo do vidro e os saquinhos prontos
-  pop?: { tank: boolean; robot: boolean; fish: string[]; dead: number; decor: string[]; dirty: number; ready: number } | null;
+  // 11/12/2026: hungry = peixes vivos que passaram dos 7 dias sem comer (o balão em cima do aquário)
+  pop?: { tank: boolean; robot: boolean; fish: string[]; dead: number; decor: string[]; dirty: number; ready: number; hungry?: number } | null;
   // os bichinhos: em que nota (a contagem de títulos avaliados) cada um
   // chegou, isto é, a 200ª da curadoria do oráculo dele (null = ainda não)
   pets: Record<PetId, number | null>;

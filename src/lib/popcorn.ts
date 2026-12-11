@@ -63,6 +63,13 @@ export interface Tank {
   dirty: number;
   // o peixe no balde, esperando a decisão
   pending: string | null;
+  // 11/12/2026: a comida. feed_at = quando dá para alimentar de novo (null = agora);
+  // hungry = peixes que passaram dos 7 dias e perdem vida; fed_by = quem (outra
+  // pessoa, pelo banner do perfil) deu a última comida
+  feed_at?: string | null;
+  hungry?: number;
+  fed_by?: string | null;
+  fed_by_at?: string | null;
 }
 
 export interface PopcornState {
@@ -184,6 +191,12 @@ export async function cleanTank(): Promise<{ bait: number; state: PopcornState }
 
 export async function feedTank(): Promise<{ fed: number; state: PopcornState }> {
   return unwrap(await supabase.rpc('popcorn_tank_feed'));
+}
+
+// Alimentar os peixes de alguém pelo banner do perfil (11/12/2026): qualquer
+// pessoa com conta, uma vez por dia por aquário, sem ganhar nada.
+export async function feedAquarium(owner: string): Promise<{ fed: number; feed_at: string }> {
+  return unwrap(await supabase.rpc('aquarium_feed', { p_owner: owner }));
 }
 
 export async function fetchLake(): Promise<Lake> {

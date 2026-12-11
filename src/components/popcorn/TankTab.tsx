@@ -45,24 +45,39 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   const tank = state.tank;
   const [busy, setBusy] = useState<string | null>(null);
   const [armed, setArmed] = useState<number | null>(null);
-  const [scrub, setScrub] = useState<number[] | null>(null);
   const disarm = useRef<number>();
   useEffect(() => () => window.clearTimeout(disarm.current), []);
   const waitClean = tank?.clean_at ? Date.parse(tank.clean_at) - clock() : 0;
-  useSecond(waitClean > 0);
+  const waitFeed = tank?.feed_at ? Date.parse(tank.feed_at) - clock() : 0;
+  useSecond(waitClean > 0 || waitFeed > 0);
 
+  // 11/12/2026 (Bruno: "ao clicar em sujar o vidro ele dá uma pequena sujada
+  // nas bordas, mas só ao clicar em limpar que spawna a sujeira"): o limo
+  // aparece no vidro assim que dá para limpar (quatro manchas; seis com o
+  // vidro muito sujo). Esfregar é tocar nelas; não há mais o botão antes.
+  const cleanable = !!tank && !tank.zima && !tank.clean_at;
+  const spots = cleanable ? ALGAE.slice(0, (tank?.dirty ?? 0) >= 2 ? 6 : 4).map((_, i) => i) : [];
+  const [wiped, setWiped] = useState<number[]>([]);
+  useEffect(() => {
+    if (!cleanable) setWiped([]);
+  }, [cleanable]);
+  const left = spots.filter((i) => !wiped.includes(i));
+
+  // cada comida dada aqui solta os flocos na cena
+  const [food, setFood] = useState(0);
   const feed = useMemo<TankFeed | null>(
-    () => (tank ? { fish: tank.fish.map((f) => ({ id: f.id, sp: f.sp, hp: f.hp, dead: f.dead })), decor: tank.decor, dirty: scrub ? 2 : tank.dirty, zima: !!tank.zima } : null),
-    [tank, scrub],
+    () => (tank ? { fish: tank.fish.map((f) => ({ id: f.id, sp: f.sp, hp: f.hp, dead: f.dead })), decor: tank.decor, dirty: tank.dirty, zima: !!tank.zima, food } : null),
+    [tank, food],
   );
 
-  // o vidro ficou limpável com o modal aberto: o botão volta sozinho
+  // o vidro (ou a comida) ficou liberado com o modal aberto: pergunta ao banco de novo
   const asked = useRef<string | null>(null);
   useEffect(() => {
-    if (!tank?.clean_at || waitClean > 0 || asked.current === tank.clean_at) return;
-    asked.current = tank.clean_at;
+    const at = waitClean <= 0 && tank?.clean_at ? tank.clean_at : waitFeed <= 0 && tank?.feed_at ? tank.feed_at : null;
+    if (!at || asked.current === at) return;
+    asked.current = at;
     reload();
-  }, [tank?.clean_at, waitClean, reload]);
+  }, [tank?.clean_at, tank?.feed_at, waitClean, waitFeed, reload]);
 
   if (!tank || !feed) {
     return (
@@ -78,6 +93,10 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
 
   const alive = tank.fish.filter((f) => !f.dead);
   const fedDays = alive.length ? Math.min(...alive.map((f) => 7 - (clock() - Date.parse(f.fed_at)) / DAY)) : 7;
+  // a fome: quantos já perdem vida e quanto falta para o primeiro morrer
+  const hungry = tank.hungry ?? alive.filter((f) => f.hp < 100).length;
+  const dieIn = fedDays + 3;
+  const days = (d: number) => (d < 1 ? t.lessThanDay : plural(t.days, Math.floor(d)));
 
   const finishClean = async () => {
     setBusy('clean');
@@ -86,17 +105,16 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
       apply(out.state, { studio: true });
       say(out.bait > 0 ? t.cleanDone : t.cleanDoneFull);
     } catch (error) {
+      setWiped([]);
       onFail(error, c, apply);
     } finally {
-      setScrub(null);
       setBusy(null);
     }
   };
   const wipe = (id: number) => {
-    if (!scrub || busy) return;
-    const rest = scrub.filter((x) => x !== id);
-    setScrub(rest);
-    if (rest.length === 0) void finishClean();
+    if (!cleanable || busy === 'clean' || wiped.includes(id)) return;
+    setWiped((now) => [...now, id]);
+    if (left.length === 1) void finishClean();
   };
 
   const invite = async () => {
@@ -105,14 +123,16 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
     setBusy(null);
   };
 
+  // 11/12/2026: comida uma vez por dia (antes dava para tocar sem fim, sem efeito)
   const giveFood = async () => {
     setBusy('feed');
     try {
       const out = await feedTank();
       apply(out.state, { studio: true });
+      setFood((n) => n + 1);
       say(t.fed);
     } catch (error) {
-      onFail(error, c, apply);
+      onFail(error, c, apply, { full: t.fedAlready, no_fish: t.noFish });
     } finally {
       setBusy(null);
     }
@@ -157,12 +177,12 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   return (
     <>
       <section className="pop-stage pop-stage--tank">
-        <div className={`pop-glass ${scrub ? 'is-scrubbing' : ''}`}>
+        <div className={`pop-glass ${left.length ? 'is-scrubbing' : ''}`}>
           <LiveBannerStage banner="aquarium" ownerId={userId} tank={feed} />
-          {scrub ? (
+          {left.length ? (
             <div className="pop-algae" role="group" aria-label={t.scrub}>
               {ALGAE.map(([x, y], i) =>
-                scrub.includes(i) ? (
+                left.includes(i) ? (
                   <button
                     key={i}
                     type="button"
@@ -177,7 +197,14 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
             </div>
           ) : null}
         </div>
-        {scrub ? <p className="pop-clock">{t.scrub}</p> : null}
+        {left.length ? (
+          <p className="pop-clock">
+            {t.scrub}{' '}
+            <span className="pop-btn-count">
+              +1 <Bait />
+            </span>
+          </p>
+        ) : null}
         <div className="pop-tank-bar">
           <span className="pop-chipline">
             {fill(t.count, { n: tank.fish.length, cap: tank.cap })}
@@ -194,17 +221,16 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
               <span className="pop-wait">
                 {t.cleanIn} <b>{fmtClock(waitClean)}</b>
               </span>
+            ) : null}
+            {alive.length === 0 ? null : waitFeed > 0 ? (
+              <span className="pop-wait">
+                {t.feedIn} <b>{fmtClock(waitFeed)}</b>
+              </span>
             ) : (
-              <Btn tone="water" small disabled={!!scrub} busy={busy === 'clean'} onClick={() => setScrub(ALGAE.map((_, i) => i))}>
-                {t.clean}
-                <span className="pop-btn-count">
-                  +1 <Bait />
-                </span>
+              <Btn tone={hungry > 0 ? 'red' : 'butter'} small busy={busy === 'feed'} onClick={giveFood}>
+                {t.feed}
               </Btn>
             )}
-            <Btn tone="butter" small disabled={alive.length === 0} busy={busy === 'feed'} onClick={giveFood}>
-              {t.feed}
-            </Btn>
           </div>
         </div>
         {alive.length ? (
@@ -212,6 +238,17 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
             {t.food}: {fedDays > 0 ? plural(t.foodFull, Math.ceil(fedDays)) : t.foodLow}
           </p>
         ) : null}
+        {/* 11/12/2026 (Bruno: "será que o usuário sabe o risco de não alimentá-los?") */}
+        {alive.length && hungry > 0 ? (
+          <p className="pop-hunger is-danger" role="status">
+            {plural(t.hungry, hungry, { d: days(dieIn) })}
+          </p>
+        ) : alive.length && fedDays <= 2 ? (
+          <p className="pop-hunger" role="status">
+            {fill(t.low, { d: days(fedDays) })}
+          </p>
+        ) : null}
+        {tank.fed_by ? <p className="pop-fine pop-fedby">{fill(t.fedBy, { name: tank.fed_by })}</p> : null}
       </section>
 
       {tank.pending ? (
