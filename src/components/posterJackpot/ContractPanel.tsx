@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { AlertTriangle, Check, ChevronRight, Eraser, Loader2, Lock, PenLine, RotateCcw, Wand2 } from 'lucide-react';
+import { AlertTriangle, Check, ChevronRight, Eraser, Loader2, Lock, PenLine, RotateCcw } from 'lucide-react';
 import OracleSheet from '../OracleSheet';
 import PosterArt from './PosterArt';
 import { RarityGem } from './CollectorMark';
@@ -746,28 +746,7 @@ const ContractPanel: React.FC<{
     setPicked((prev) => [...prev, key]);
   };
 
-  // "Escolher por mim": completa com os livres, não equipados e fora de
-  // troca — os sem efeito primeiro (os com efeito valem mais na coleção; quem
-  // quer gastar efeito para subir a chance escolhe à mão).
-  const autoFill = () => {
-    setJustSigned(false);
-    const room = size - pickedPosters.length;
-    if (room <= 0) return;
-    const spare = eligible.filter((p) => !p.equipped && !p.in_trade && !pickedSet.has(keyOf(p)));
-    // 11/12/2026: os repetidos entram antes de tudo (a versão fica na coleção).
-    const ordered = [
-      ...spare.filter((p) => p.copy > 0 && p.effect === 'none'),
-      ...spare.filter((p) => p.copy > 0 && p.effect !== 'none'),
-      ...spare.filter((p) => p.copy === 0 && p.effect === 'none'),
-      ...spare.filter((p) => p.copy === 0 && p.effect !== 'none'),
-    ];
-    if (!ordered.length) {
-      toast(t('jackpot.contract.autoNone'), { id: 'pj-contract-auto', style: JACKPOT_TOAST_STYLE });
-      return;
-    }
-    setPicked([...pickedPosters.map(keyOf), ...ordered.slice(0, room).map(keyOf)]);
-  };
-
+  // 11/12/2026 (pedido do Bruno): o "Escolher por mim" saiu da mesa.
   const clearAll = () => {
     setPicked([]);
     setJustSigned(false);
@@ -1161,16 +1140,6 @@ const ContractPanel: React.FC<{
               </p>
             </div>
             <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={autoFill}
-                disabled={phase !== 'idle' || full || eligible.length === 0}
-                className={`inline-flex items-center gap-1.5 h-11 px-3.5 rounded-full text-[13px] font-semibold transition hover:bg-white/10 disabled:opacity-45 disabled:hover:bg-transparent ${FOCUS_RING}`}
-                style={{ color: '#FFE8A3', boxShadow: 'inset 0 0 0 1.5px rgba(244,196,84,0.7)' }}
-              >
-                <Wand2 className="w-4 h-4" aria-hidden />
-                {t('jackpot.contract.auto')}
-              </button>
               <button
                 type="button"
                 onClick={clearAll}
