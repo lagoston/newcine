@@ -180,8 +180,9 @@ export function useStudioDoors(options: {
         : { label: t('studio.spots.terrorVia', { name: ownerUsername ?? '' }), to: roomPath(TERROR_CLUB, ownerUsername ?? null), onClick: onLeave };
     }
     // 11/12/2026: a pipoqueira (com o número de saquinhos prontos) e o robô
-    // abrem o modal da Pipoqueira; o aquário abre o dele. Só no estúdio da própria pessoa
-    if (isOwn) {
+    // abrem o modal da Pipoqueira; o aquário abre o dele. Só no estúdio da própria
+    // pessoa, e só para quem o jogo está aberto (world.pop; hoje, a Conta Diretor)
+    if (isOwn && world?.pop) {
       const toPopcorn = (tab?: 'tank') => () => {
         pokeItem(tab ? 'fishtank' : 'robot');
         overlays.open('popcorn', { tab });

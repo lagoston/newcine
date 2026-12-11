@@ -445,10 +445,13 @@ const drawArmchair: Draw = (k, ctx, x, y, env) => {
 };
 
 // ----- A pipoqueira (nível 5).
-// 11/12/2026: a pipoqueira agora chega com o estúdio (é o jogo novo, para
-// todos); no nível 6, onde ela chegava, o carrinho vira dourado.
+// 11/12/2026: para quem joga a Pipoqueira (world.pop) ela chega com o estúdio
+// e, no nível 6, onde chegava, o carrinho vira dourado. Para os outros
+// continua como era: vermelha, no nível 6. (10/12/2026, 22h07, Bruno: "remova
+// para todos os usuários, deixe só para o diretor enquanto fazemos ajustes":
+// o banco só manda `pop` para quem o jogo está aberto.)
 const drawPopcorn: Draw = (k, ctx, x, y, env) => {
-  k.box(ctx, x, y, 0, 0.8, 0.8, 9, env.st.stage > 6 ? GOLD : '#B3202E');
+  k.box(ctx, x, y, 0, 0.8, 0.8, 9, env.world.pop && env.st.stage > 6 ? GOLD : '#B3202E');
   k.box(ctx, x + 0.05, y + 0.05, 9, 0.7, 0.7, 7, '#F6E7A8');
   const pp = k.iso(x + 0.4, y + 0.4, 16);
   k.px(ctx, pp[0] - 5, pp[1] - 1, PAPER, 10, 1);
@@ -781,7 +784,7 @@ const ITEMS: ItemDef[] = [
   { id: 'armchair', w: 1.2, d: 1.3, h: 16, home: 6, owned: (env) => levelOf(env) >= 2, draw: drawArmchair },
   // 30/11/2026: a planta passou para o nível 5 e a pipoqueira para o 6 (lib/personaWorld.ts, FURNITURE)
   { id: 'plant', w: 0.7, d: 0.7, h: 17, home: 7, owned: (env) => levelOf(env) >= 5, draw: drawPlant, pad: 3 },
-  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= 1, draw: drawPopcorn, spot: 'popcorn', pad: 2 },
+  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= (env.world.pop || env.world.preview ? 1 : 6), draw: drawPopcorn, spot: 'popcorn', pad: 2 },
   // 11/12/2026 (a Pipoqueira): o aquário comprado com pipoca e o robô de quem
   // trouxe um amigo. Só existem na sala depois que o desenho chega (popArt.ts).
   ...(['fishtank', 'robot'] as const).map(

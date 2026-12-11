@@ -249,7 +249,8 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   // Cobra. Kit (11/11/2026) não pede Premium nem tag: só sai na roleta, com
   // a ficha especial; até lá fica trancado com a faixa "Kit da Cobra".
   const lockState = (item: { isPremium: boolean; requiredTag?: string | null; kit?: string }, grantKey?: string) => {
-    // 11/12/2026: o Aquário e o Pântano saíram do Jackpot; agora se compram com pipoca (a Pipoqueira)
+    // 11/12/2026: o Aquário e o Pântano saíram do Jackpot; vão se comprar com pipoca (a Pipoqueira).
+    // Enquanto o jogo está só com a Conta Diretor, a faixa deles diz "em breve" (customize.kit.popcorn).
     const kit = item.kit === 'aquarium' || item.kit === 'enchanted-swamp' ? ('pop' as const) : Boolean(item.kit);
     if (isDirector || (grantKey && grants.has(grantKey))) {
       return { isPremiumLocked: false, unlockInfo: null, progress: 0, required: 0, tagMet: true, isLocked: false, kit };

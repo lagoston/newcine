@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import OracleSheet from '../OracleSheet';
 import { useAuth } from '../../lib/auth';
 import { overlays } from '../../overlays';
-import { fetchPopcorn, gameOf, popcornChanged, type PopGame, type PopcornState, type PopTab } from '../../lib/popcorn';
+import { PopcornError, fetchPopcorn, gameOf, popcornChanged, type PopGame, type PopcornState, type PopTab } from '../../lib/popcorn';
 import { popCopy } from './copy';
 import { Bag, Bait, Chip } from './art';
 import { Btn, type TabProps } from './ui';
@@ -60,6 +60,8 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
   // o que mudou e a sala (ou o saldo de fichas) precisa saber ao fechar
   const dirty = useRef({ studio: false, chips: false });
 
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const stamp = useRef('');
   const take = useCallback((next: PopcornState) => {
     // só uma resposta nova do banco acerta o relógio (um estado remendado aqui repete o `now` antigo)
@@ -86,6 +88,11 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
     fetchPopcorn()
       .then(take)
       .catch((error) => {
+        // o jogo não está aberto para esta pessoa: o modal sai
+        if (error instanceof PopcornError && error.code === 'closed') {
+          onCloseRef.current();
+          return;
+        }
         console.error('Pipoqueira:', error);
         setFailed(true);
       });

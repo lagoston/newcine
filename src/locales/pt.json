@@ -1550,7 +1550,7 @@
     "kit": {
       "owned": "Kit da Cobra · é seu",
       "locked": "Kit da Cobra · ficha especial",
-      "popcorn": "Kit da Cobra · pipocas"
+      "popcorn": "Kit da Cobra · em breve"
     }
   },
   "reviews": {
@@ -4465,7 +4465,7 @@
       "armchair": "a poltrona",
       "rug": "o tapete",
       "lamp": "o abajur",
-      "popcorn": "a pipoqueira dourada",
+      "popcorn": "a pipoqueira",
       "curtain": "a cortina da tela",
       "bigScreen": "a tela grande",
       "marquee": "o letreiro de lâmpadas",
