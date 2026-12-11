@@ -34,6 +34,22 @@ export function fmtClock(ms: number): string {
   return `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
+// 11/12/2026 (Bruno: "o 'comida de novo em' timer fica indo para cima e para
+// baixo"): na Pixelify o "1" é mais estreito que os outros números, então o
+// relógio mudava de largura a cada segundo e a linha do aquário quebrava e
+// desquebrava. Cada número agora tem a mesma largura e o relógio fica parado.
+export const Clock: React.FC<{ ms: number }> = ({ ms }) => (
+  <b className="pop-clock-time" aria-label={fmtClock(ms)}>
+    {fmtClock(ms)
+      .split('')
+      .map((ch, i) => (
+        <span key={i} className={ch === ':' ? undefined : 'pop-clock-digit'} aria-hidden="true">
+          {ch}
+        </span>
+      ))}
+  </b>
+);
+
 // um render por segundo enquanto houver relógio na tela
 export function useSecond(active: boolean): void {
   const [, setTick] = useState(0);

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { claimMission, harvestPopcorn } from '../../lib/popcorn';
 import { fill, plural } from './copy';
 import { Bag, Cart, Robot, burstUrl } from './art';
-import { Btn, FilmLink, fmtClock, inviteFriend, onFail, say, useInvitePoster, useSecond, type TabProps } from './ui';
+import { Btn, Clock, FilmLink, inviteFriend, onFail, say, useInvitePoster, useSecond, type TabProps } from './ui';
 import TestPanel from './TestPanel';
 
 // A aba da Pipoqueira (11/12/2026): a bandeja, as missões e o robô.
@@ -99,7 +99,7 @@ const MachineTab: React.FC<TabProps> = ({ c, isPt, state, clock, apply, reload }
         </div>
         {cooking ? (
           <p className="pop-clock">
-            {m.next} <b>{fmtClock(left)}</b>
+            {m.next} <Clock ms={left} />
           </p>
         ) : (
           <p className="pop-clock is-full">{m.full}</p>

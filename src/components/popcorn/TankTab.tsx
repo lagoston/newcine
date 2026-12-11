@@ -4,7 +4,7 @@ import { GROW_AT, cleanTank, collectDead, feedTank, sellFish, sizeChip, sizeOf, 
 import { fill, plural } from './copy';
 import { Bait, FishSprite, ShopSprite, Worth, Zima, algaeUrl, listScale } from './art';
 import { GUARDS, SPECIES } from './species';
-import { Btn, FilmLink, Life, fmtClock, inviteFriend, onFail, say, useInvitePoster, useSecond, type TabProps } from './ui';
+import { Btn, Clock, FilmLink, Life, inviteFriend, onFail, say, useInvitePoster, useSecond, type TabProps } from './ui';
 import TestPanel from './TestPanel';
 
 // O aquário da pessoa (11/12/2026).
@@ -231,16 +231,16 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
           <div className="pop-tank-actions">
             {tank.zima ? (
               <span className="pop-wait">
-                {t.zimaNext} <b>{fmtClock(waitClean)}</b>
+                {t.zimaNext} <Clock ms={waitClean} />
               </span>
             ) : waitClean > 0 ? (
               <span className="pop-wait">
-                {t.cleanIn} <b>{fmtClock(waitClean)}</b>
+                {t.cleanIn} <Clock ms={waitClean} />
               </span>
             ) : null}
             {alive.length === 0 ? null : waitFeed > 0 ? (
               <span className="pop-wait">
-                {t.feedIn} <b>{fmtClock(waitFeed)}</b>
+                {t.feedIn} <Clock ms={waitFeed} />
               </span>
             ) : (
               <Btn tone={hungry > 0 ? 'red' : 'butter'} small busy={busy === 'feed'} onClick={giveFood}>

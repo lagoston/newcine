@@ -685,6 +685,16 @@
 }
 .pop-wait {
   font-size: 14px;
+  white-space: nowrap;
+}
+/* 11/12/2026: o relógio com largura fixa (cada número ocupa o mesmo espaço) */
+.pop-clock-time {
+  white-space: nowrap;
+}
+.pop-clock-digit {
+  display: inline-block;
+  width: 1ch;
+  text-align: center;
 }
 .pop-wait b {
   padding: 1px 6px;
