@@ -1283,6 +1283,132 @@
   border-top: 3px solid var(--ink);
 }
 
+/* 11/12/2026: o ataque do tubarão (no lugar do balde). O peixe nada para a
+   direita, o tubarão vem de trás e fecha a boca nele; sobem as bolhas e fica a
+   ficha comum. Uma vez só (1,6 s); com "reduzir movimento", a cena parada. */
+.pop-attack {
+  text-align: center;
+  background: #fde7e4;
+}
+.pop-attack .pop-h {
+  margin-top: 4px;
+  color: var(--red);
+}
+.pop-attack p {
+  margin: 4px 0 8px;
+}
+.pop-attack .pop-fine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.pop-attack-scene {
+  position: relative;
+  height: 76px;
+  margin: 0 auto;
+  max-width: 280px;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  background: linear-gradient(#5fb2d6, #2e6f99);
+  clip-path: var(--notch);
+}
+.pop-attack-prey,
+.pop-attack-shark,
+.pop-attack-chip,
+.pop-attack-bubbles {
+  position: absolute;
+  top: 50%;
+}
+.pop-attack-prey {
+  left: 58%;
+  transform: translateY(-50%);
+  animation: pop-attack-prey 1.6s steps(8) both;
+}
+.pop-attack-shark {
+  left: 46%;
+  transform: translateY(-50%);
+  animation: pop-attack-shark 1.6s steps(10) both;
+}
+.pop-attack-chip {
+  left: 80%;
+  transform: translateY(-50%);
+  animation: pop-attack-chip 1.6s steps(6) both;
+}
+.pop-attack-bubbles {
+  left: 64%;
+  width: 18px;
+  height: 30px;
+  transform: translateY(-80%);
+  background:
+    radial-gradient(circle at 30% 80%, #fff 0 2px, transparent 3px),
+    radial-gradient(circle at 70% 45%, #fff 0 3px, transparent 4px),
+    radial-gradient(circle at 40% 12%, #fff 0 2px, transparent 3px);
+  animation: pop-attack-bubbles 1.6s steps(6) both;
+}
+@keyframes pop-attack-prey {
+  0% {
+    left: 40%;
+    opacity: 1;
+  }
+  55% {
+    left: 60%;
+    opacity: 1;
+  }
+  62%,
+  100% {
+    left: 62%;
+    opacity: 0;
+  }
+}
+@keyframes pop-attack-shark {
+  0% {
+    left: -40%;
+  }
+  60% {
+    left: 40%;
+  }
+  100% {
+    left: 46%;
+  }
+}
+@keyframes pop-attack-bubbles {
+  0%,
+  58% {
+    opacity: 0;
+    transform: translateY(-40%);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+}
+@keyframes pop-attack-chip {
+  0%,
+  70% {
+    opacity: 0;
+    transform: translateY(-20%) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-attack-prey,
+  .pop-attack-shark,
+  .pop-attack-chip,
+  .pop-attack-bubbles {
+    animation: none;
+  }
+  .pop-attack-prey {
+    opacity: 0;
+  }
+}
+
 /* o painel de teste da Conta Diretor: tracejado, para não parecer parte do jogo */
 .pop-test {
   border-style: dashed;

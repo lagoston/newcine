@@ -62,6 +62,10 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
   const [bucket, setBucket] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [after, setAfter] = useState<string | null>(null);
+  // 11/12/2026 (Bruno: "o tubarão [...] comeu um peixe dourado [...] porém nada
+  // ocorreu, nenhum aviso, nenhuma animação, o peixe simplesmente sumiu"): a
+  // cena do ataque, no lugar do balde, até a pessoa fechar
+  const [attack, setAttack] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(() => () => void (alive.current = false), []);
 
@@ -70,6 +74,7 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
     setResult(null);
     setPick(null);
     setAfter(null);
+    setAttack(null);
     fetchLake()
       .then((next) => {
         if (!alive.current) return;
@@ -149,6 +154,7 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
 
   const cast = async () => {
     if (pick === null || casting) return;
+    setAttack(null);
     setCasting(true);
     try {
       // a boia fica um instante na água antes da resposta aparecer
@@ -180,6 +186,10 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
       const name = info ? (isPt ? info.pt : info.en) : out.species;
       apply(out.state, { studio: true, chips: out.outcome !== 'kept' });
       setBucket(null);
+      if (out.outcome === 'eaten') {
+        setAttack(out.species);
+        say(fill(l.eaten, { name }));
+      }
       // só peixe comum corre risco com o tubarão: é dele o "escapou e virou amigo"
       const kept = info?.rarity === 'common' && out.state.tank?.fish.some((f) => f.sp === out.species && f.friend);
       setAfter(out.outcome === 'eaten' ? fill(l.eaten, { name }) : out.outcome === 'sold' ? fill(l.sold, { chip: c.chip[out.prize ?? 'common'] }) : fill(shark && kept ? l.friend : l.kept, { name }));
@@ -265,6 +275,31 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
           )}
         </div>
       </section>
+
+      {attack ? (
+        <section className="pop-card pop-attack" role="status">
+          <div className="pop-attack-scene" aria-hidden>
+            <span className="pop-attack-prey">
+              <FishSprite species={attack} scale={4} />
+            </span>
+            <span className="pop-attack-shark">
+              <FishSprite species="shark" scale={4} />
+            </span>
+            <span className="pop-attack-bubbles" />
+            <span className="pop-attack-chip">
+              <Chip kind="common" scale={3} />
+            </span>
+          </div>
+          <h3 className="pop-h">{l.attack}</h3>
+          <p>{fill(l.attackLine, { name: (isPt ? SPECIES[attack]?.pt : SPECIES[attack]?.en) ?? attack })}</p>
+          <p className="pop-fine">
+            <Chip kind="common" /> {l.attackLeft}
+          </p>
+          <Btn tone="cream" small onClick={() => setAttack(null)}>
+            {l.attackOk}
+          </Btn>
+        </section>
+      ) : null}
 
       {bucket && bucketInfo ? (
         <section className={`pop-card pop-catch pop-fish--${bucketInfo.rarity}`}>
