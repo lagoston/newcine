@@ -23,6 +23,8 @@ export interface TabProps {
   go: (tab: PopTab) => void;
   // 11/12/2026: abre o Guia de Pesca por cima da aba (para quem o comprou)
   openGuide: () => void;
+  // 11/12/2026: abre a escolha da cidade (a Passagem da Banca da Cobra)
+  openTravel: () => void;
 }
 
 // 05:12:40

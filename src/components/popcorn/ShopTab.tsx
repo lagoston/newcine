@@ -24,7 +24,7 @@ import { Btn, FilmLink, onFail, say, type TabProps } from './ui';
 // o kit que cada item veste no perfil
 const KIT_OF: Record<string, string> = { 'kit-aquarium': 'aquarium', 'kit-swamp': 'swamp' };
 
-const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide }) => {
+const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide, openTravel }) => {
   const s = c.shop;
   const [busy, setBusy] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
@@ -126,6 +126,11 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide }) =
                 <span className="pop-stamp pop-stamp--closed">{s.outOfOrder}</span>
               ) : need ? (
                 <span className="pop-fine pop-need">{fill(s.needs, { item: nameOf(need) })}</span>
+              ) : item.kind === 'ticket' ? (
+                // a Passagem: escolhe o destino e paga lá (a primeira cidade é de graça)
+                <Btn tone="water" small onClick={openTravel}>
+                  {s.travel}
+                </Btn>
               ) : missing > 0 ? (
                 <span className="pop-fine pop-need">{fill(s.missing, { n: missing })}</span>
               ) : (

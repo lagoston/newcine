@@ -30,8 +30,9 @@ export interface Mission {
 
 export interface ShopItem {
   id: string;
-  // 11/12/2026: 'guide' = o Guia de Pesca (compra uma vez); 'chip' = a ficha comum (quantas quiser)
-  kind: 'studio' | 'kit' | 'decor' | 'guide' | 'chip';
+  // 11/12/2026: 'guide' = o Guia de Pesca (compra uma vez); 'chip' = a ficha comum (quantas quiser);
+  // 'ticket' = a Passagem (troca a cidade do lago; gasta em travelTo, não em buyItem)
+  kind: 'studio' | 'kit' | 'decor' | 'guide' | 'chip' | 'ticket';
   price: number;
   open: boolean;
   requires: string | null;
@@ -85,6 +86,8 @@ export interface PopcornState {
   zima?: boolean;
   // só a Conta Diretor: o painel de teste aparece
   tester?: boolean;
+  // 11/12/2026: a cidade onde a pessoa pesca (null = ainda não escolheu)
+  city?: string | null;
   missions: Mission[];
   resets_at: string;
   chips: Record<ChipKind, number>;
@@ -110,6 +113,23 @@ export interface Weather extends WeatherBlock {
   pressure: 'falling' | 'rising' | 'steady';
   bite: number;
   next: WeatherBlock[];
+  // 11/12/2026: 'met' = o tempo de verdade da cidade (MET Norway); 'sim' = o
+  // simulado (sem cidade, ou enquanto o de verdade não chega: pending)
+  source?: 'met' | 'sim';
+  tz?: string;
+  city?: string;
+  pending?: boolean;
+}
+
+// Uma cidade onde se pesca (11/12/2026).
+export interface City {
+  id: string;
+  name_pt: string;
+  name_en: string;
+  place_pt: string;
+  place_en: string;
+  region: 'br' | 'world';
+  tz: string;
 }
 
 export type Sign = 'ripple' | 'glint' | 'shadow' | null;
@@ -118,6 +138,8 @@ export type Tile = { k: 'junk'; v: 'boot' | 'weeds' | 'can' } | { k: 'chip'; v: 
 export interface Lake {
   ok: true;
   weather: Weather;
+  // a cidade da pessoa (null = ainda não escolheu: o lago pede a escolha)
+  city?: City | null;
   board: { id: number; signs: Sign[] };
   bait: number;
   pending: string | null;
@@ -240,6 +262,23 @@ export interface GuideSpecies {
 }
 export async function fetchGuide(): Promise<GuideSpecies[]> {
   return unwrap<{ species: GuideSpecies[] }>(await supabase.rpc('get_fishing_guide')).species;
+}
+
+// As cidades onde se pesca e a Passagem (11/12/2026): a primeira é de graça;
+// trocar gasta uma Passagem (o preço da Banca da Cobra).
+export interface CityList {
+  current: string | null;
+  free: boolean;
+  price: number;
+  open: boolean;
+  popcorn: number;
+  cities: City[];
+}
+export async function fetchCities(): Promise<CityList> {
+  return unwrap<CityList & { ok: true }>(await supabase.rpc('get_popcorn_cities'));
+}
+export async function travelTo(city: string): Promise<{ city: City; paid: number; state: PopcornState }> {
+  return unwrap(await supabase.rpc('popcorn_travel', { p_city: city }));
 }
 
 // O painel de teste, que o banco só atende para a Conta Diretor.

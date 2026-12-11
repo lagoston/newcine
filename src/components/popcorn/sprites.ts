@@ -482,6 +482,22 @@ export function guideGrid(): Grid {
   return g;
 }
 
+// A Passagem (20 × 13, 11/12/2026): o bilhete de papel da Banca da Cobra para
+// pescar em outra cidade. O canhoto picotado à direita e um aviãozinho no corpo.
+export function ticketGrid(): Grid {
+  const g = new Grid(20, 13);
+  g.box(1, 2, 18, 9, CREAM);
+  g.rect(1, 2, 18, 2, RED);
+  // o picote do canhoto
+  g.dots(INK, 14, 4, 14, 6, 14, 8, 14, 10);
+  g.rect(15, 5, 3, 1, BUTTER);
+  g.rect(15, 7, 3, 1, BUTTER);
+  // o aviãozinho (de lado, bico para a direita, asas para trás)
+  g.rect(4, 7, 8, 1, INK);
+  g.dots(INK, 9, 6, 8, 6, 8, 5, 7, 5, 9, 8, 8, 8, 8, 9, 7, 9, 4, 6, 5, 6);
+  return g;
+}
+
 // O Zima Blue (34 × 30): o limpador do aquário de quem trouxe um amigo. "Um
 // limpador automático do aquário inspirado em love death and robots". É um
 // robozinho de limpeza original (uma caixa azul baixa, de esteira, com uma

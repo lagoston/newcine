@@ -4,6 +4,7 @@ import { fill } from './copy';
 import { Bait, Bobber, Chip, FishSprite, Junk, ShopSprite, SignArt, SkyIcon, ZoneArt, weatherUrl } from './art';
 import { SPECIES, ZONES } from './species';
 import { Btn, FilmLink, onFail, say, type TabProps } from './ui';
+import CityPicker from './CityPicker';
 
 // O lago (11/12/2026): a pesca.
 //
@@ -20,15 +21,36 @@ import { Btn, FilmLink, onFail, say, type TabProps } from './ui';
 // (ondinhas = peixe, brilho = ficha, sombra = coisa grande), e nem todos. A
 // pessoa lê o boletim, escolhe uma região e gasta uma isca. Ficha cai na hora;
 // peixe vai para o balde e ela decide: aquário ou banca.
+//
+// 11/12/2026 (Bruno: "Vamos utilizar a escolha de uma cidade, API grátis
+// Norway, dando pra trocar comprando uma passagem com pipocas na banca da
+// cobra"): o tempo é o de verdade da cidade onde a pessoa pesca, hora a hora
+// (MET Norway, pelo banco). Sem cidade, o lago pede a escolha antes de abrir
+// (a primeira é de graça); trocar é com a Passagem da Banca da Cobra.
 
 // o que uma região escondia, revelada
 const Found: React.FC<{ tile: Tile }> = ({ tile }) =>
   tile.k === 'fish' ? <FishSprite species={tile.v} scale={3} className="pop-found" /> : tile.k === 'chip' ? <Chip kind={tile.v} scale={3} className="pop-found" /> : <Junk kind={tile.v} />;
 
-const hourOf = (iso: string) => `${new Date(iso).getHours()}h`;
+// a hora da previsão, no relógio da cidade do lago
+const hourOf = (iso: string, tz?: string) => {
+  if (!tz) return `${new Date(iso).getHours()}h`;
+  try {
+    return `${new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: tz }).format(new Date(iso))}h`;
+  } catch {
+    return `${new Date(iso).getHours()}h`;
+  }
+};
+const nowIn = (tz: string, lang: string) => {
+  try {
+    return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit', timeZone: tz }).format(new Date());
+  } catch {
+    return '';
+  }
+};
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGuide }) => {
+const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGuide, openTravel }) => {
   const l = c.lake;
   const hasTank = !!state.tank;
   const [lake, setLake] = useState<Lake | null>(null);
@@ -63,6 +85,14 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
   useEffect(() => {
     if (hasTank) look();
   }, [hasTank, look]);
+  // o tempo de verdade da cidade ainda não tinha chegado: olha de novo (uma vez)
+  const retried = useRef(false);
+  useEffect(() => {
+    if (!lake?.weather.pending || retried.current || result || bucket) return undefined;
+    retried.current = true;
+    const timer = window.setTimeout(look, 3000);
+    return () => window.clearTimeout(timer);
+  }, [lake, result, bucket, look]);
 
   if (!hasTank) {
     return (
@@ -94,7 +124,24 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
     );
   }
 
+  // sem cidade: a escolha (de graça) antes do lago
+  if (lake.city === null) {
+    return (
+      <CityPicker
+        c={c}
+        isPt={isPt}
+        apply={apply}
+        onDone={() => {
+          retried.current = false;
+          look();
+        }}
+      />
+    );
+  }
+
   const w = lake.weather;
+  const city = lake.city ?? null;
+  const cityName = city ? (isPt ? city.name_pt : city.name_en) : '';
   const bait = result ? result.bait : (state.tank?.bait ?? lake.bait);
   const room = result ? result.room : lake.room;
   const shark = result ? result.shark : lake.shark;
@@ -148,6 +195,17 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
 
   return (
     <>
+      {city ? (
+        <div className="pop-where">
+          <span>
+            {fill(l.city, { city: cityName })} <b>{nowIn(city.tz, isPt ? 'pt-BR' : 'en')}</b>
+          </span>
+          {/* atalho para a Passagem da Banca da Cobra, sem sair do aquário */}
+          <Btn tone="cream" small onClick={openTravel}>
+            {l.change}
+          </Btn>
+        </div>
+      ) : null}
       <section className="pop-card pop-bulletin">
         <SkyIcon sky={w.sky} night={night} />
         <div className="pop-bulletin-main">
@@ -168,7 +226,7 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
         <ul className="pop-forecast" aria-label={l.later}>
           {w.next.map((block: WeatherBlock) => (
             <li key={block.from} title={l.sky[block.sky]}>
-              <span>{hourOf(block.from)}</span>
+              <span>{hourOf(block.from, w.tz)}</span>
               <SkyIcon sky={block.sky} night={block.period === 'night'} />
             </li>
           ))}
@@ -178,6 +236,22 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
             <li key={tip}>{tip}</li>
           ))}
         </ul>
+        {/* 11/12/2026: de onde vem o tempo (os dados da MET são CC BY 4.0: crédito, licença e "adaptado") */}
+        {city && w.source === 'met' ? (
+          <p className="pop-fine pop-credit">
+            {l.real}{' '}
+            <a href="https://www.met.no/en" target="_blank" rel="noreferrer">
+              MET Norway
+            </a>{' '}
+            (
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+            ), {l.adapted}
+          </p>
+        ) : city ? (
+          <p className="pop-fine pop-credit">{fill(l.sim, { city: cityName })}</p>
+        ) : null}
         {/* 11/12/2026: o Guia de Pesca (comprado na Banca da Cobra) abre daqui, onde é usado */}
         <div className="pop-bulletin-guide">
           {state.shop.some((item) => item.id === 'guide' && item.owned) ? (

@@ -12,6 +12,7 @@ import ShopTab from './ShopTab';
 import TankTab from './TankTab';
 import LakeTab from './LakeTab';
 import GuideView from './GuideView';
+import CityPicker from './CityPicker';
 import '../../styles/pixelSheet.css';
 import '../../styles/popcorn.css';
 
@@ -57,9 +58,12 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
   // qual dos dois modais este é (não muda enquanto ele vive)
   const [game] = useState<PopGame>(() => gameOf(initialTab));
   const [tab, setTab] = useState<PopTab>(initialTab ?? 'machine');
-  // 11/12/2026: o Guia de Pesca abre por cima da aba, nos dois modais (comprado na banca, usado no lago)
-  const [guide, setGuide] = useState(false);
-  const openGuide = useCallback(() => setGuide(true), []);
+  // 11/12/2026: o Guia de Pesca e a Passagem (a escolha da cidade) abrem por
+  // cima da aba (o guia nos dois modais; a passagem, da Banca da Cobra)
+  const [over, setOver] = useState<'guide' | 'travel' | null>(null);
+  const guide = over !== null;
+  const openGuide = useCallback(() => setOver('guide'), []);
+  const openTravel = useCallback(() => setOver('travel'), []);
   // a diferença entre o relógio do banco e o do aparelho
   const skew = useRef(0);
   // o que mudou e a sala (ou o saldo de fichas) precisa saber ao fechar
@@ -117,7 +121,7 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
   // uma aba daqui troca; uma do outro modal fecha este e abre aquele
   const go = useCallback(
     (next: PopTab) => {
-      setGuide(false);
+      setOver(null);
       if (gameOf(next) === game) {
         setTab(next);
         return;
@@ -129,10 +133,10 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
   );
 
   const tank = state?.tank ?? null;
-  const props: TabProps | null = state && userId ? { c, isPt, state, userId, clock, apply, reload, go, openGuide } : null;
+  const props: TabProps | null = state && userId ? { c, isPt, state, userId, clock, apply, reload, go, openGuide, openTravel } : null;
 
   return (
-    <OracleSheet open={open} onClose={onClose} title={c.titles[game]} size="lg" skin="pixel" bodyClassName={`pop-root pop-root--${game}`} contentKey={guide ? 'guide' : tab}>
+    <OracleSheet open={open} onClose={onClose} title={c.titles[game]} size="lg" skin="pixel" bodyClassName={`pop-root pop-root--${game}`} contentKey={over ?? tab}>
       <div className="pop-top">
         <div className="pop-tabs" role="tablist" aria-label={c.titles[game]}>
           {TABS[game].map((id) => (
@@ -164,8 +168,11 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
         ) : null}
       </div>
 
-      {props && guide ? (
-        <GuideView c={c} isPt={isPt} onBack={() => setGuide(false)} />
+      {props && over === 'guide' ? (
+        <GuideView c={c} isPt={isPt} onBack={() => setOver(null)} />
+      ) : props && over === 'travel' ? (
+        // a viagem comprada na banca: depois dela, o lago da cidade nova
+        <CityPicker c={c} isPt={isPt} apply={apply} onBack={() => setOver(null)} onDone={() => go('lake')} />
       ) : props ? (
         <div className="pop-tabpanel" role="tabpanel" key={tab}>
           {tab === 'machine' ? <MachineTab {...props} /> : tab === 'shop' ? <ShopTab {...props} /> : tab === 'tank' ? <TankTab {...props} /> : <LakeTab {...props} />}

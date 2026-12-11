@@ -31,7 +31,7 @@ export const LEGAL = {
   site: 'cineoracle.com',
 };
 
-const UPDATED = { pt: '10 de dezembro de 2026', en: 'December 10, 2026' };
+const UPDATED = { pt: '11 de dezembro de 2026', en: 'December 11, 2026' };
 
 const pt: Record<LegalDocId, LegalDoc> = {
   privacy: {
@@ -93,6 +93,7 @@ const pt: Record<LegalDocId, LegalDoc> = {
             'DeepSeek: gera os textos do Oráculo. Recebe notas e trechos de resenhas, sem nome nem e-mail. Os servidores ficam na China;',
             'Stripe: pagamentos do Premium no site (EUA). Os dados do cartão são enviados direto ao Stripe;',
             'Resend: envio de e-mails (EUA);',
+            'MET Norway (Instituto de Meteorologia da Noruega): a previsão do tempo do lago da Pipoqueira. Nosso servidor pede o tempo da cidade que você escolheu para pescar; o seu aparelho não fala com eles e nenhum dado pessoal é enviado;',
             'TMDB (The Movie Database): catálogo de filmes e séries e as imagens dos pôsteres. Não enviamos dados pessoais, mas o seu aparelho baixa as imagens dos servidores do TMDB, que recebem o seu IP como qualquer site;',
             'Stremio, só se você criar o add-on do CineOracle: o endereço do add-on leva uma chave que dá acesso às suas fileiras (watchlist, biblioteca, listas e previsões) a quem tiver o endereço. Você pode trocar ou desligar a chave a qualquer momento.',
           ],
@@ -316,6 +317,12 @@ const pt: Record<LegalDocId, LegalDoc> = {
         ],
       },
       {
+        h: 'Previsão do tempo',
+        blocks: [
+          'O tempo do lago da Pipoqueira usa dados da MET Norway (api.met.no), sob a licença CC BY 4.0 (creativecommons.org/licenses/by/4.0). Os dados foram adaptados: a previsão de cada hora vira um dos seis céus do jogo.',
+        ],
+      },
+      {
         h: 'Contato',
         blocks: [`${LEGAL.controller} · ${LEGAL.email}`],
       },
@@ -383,6 +390,7 @@ const en: Record<LegalDocId, LegalDoc> = {
             'DeepSeek: generates Oracle texts. It receives ratings and review excerpts, without names or emails. Its servers are in China;',
             'Stripe: Premium payments on the website (USA). Card data goes straight to Stripe;',
             'Resend: email delivery (USA);',
+            'MET Norway (Norwegian Meteorological Institute): the weather forecast for the Popcorn Cart lake. Our server asks for the weather of the city you chose to fish in; your device does not contact them and no personal data is sent;',
             'TMDB (The Movie Database): the film and TV catalog and poster images. We send no personal data, but your device downloads images from TMDB’s servers, which receive your IP like any website;',
             'Stremio, only if you create the CineOracle add-on: the add-on address carries a key that gives access to your rows (watchlist, library, lists and predictions) to anyone who has the address. You can change or turn off the key at any time.',
           ],
@@ -603,6 +611,12 @@ const en: Record<LegalDocId, LegalDoc> = {
           'This product uses the TMDB API but is not endorsed or certified by TMDB.',
           'Where-to-watch data is provided by JustWatch.',
           'Posters, images, names and trademarks of films and shows belong to their owners.',
+        ],
+      },
+      {
+        h: 'Weather forecast',
+        blocks: [
+          'The Popcorn Cart lake weather uses data from MET Norway (api.met.no), under the CC BY 4.0 license (creativecommons.org/licenses/by/4.0). The data has been adapted: each hour’s forecast becomes one of the game’s six skies.',
         ],
       },
       {

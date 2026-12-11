@@ -4,7 +4,7 @@ import { decorSprite } from '../liveBanners/decorArt';
 import { chipSprite } from '../liveBanners/kit';
 import type { Sky } from '../../lib/popcorn';
 import { Grid, INK, sprite, type Sprite } from './pixel';
-import { algaeGrid, bagGrid, baitGrid, bobberGrid, burstCanvas, cartGrid, cobraGrid, guideGrid, junkGrid, kernelGrid, robotGrid, signGrid, skyGrid, weatherGrid, zimaGrid, zoneGrid } from './sprites';
+import { algaeGrid, bagGrid, baitGrid, bobberGrid, burstCanvas, cartGrid, cobraGrid, guideGrid, junkGrid, kernelGrid, robotGrid, signGrid, skyGrid, ticketGrid, weatherGrid, zimaGrid, zoneGrid } from './sprites';
 import type { Zone } from './species';
 
 // Os desenhos do modal da Pipoqueira e do Aquário, como peças do React (11/12/2026).
@@ -212,6 +212,7 @@ function stripCanvas(kind: 'aquarium' | 'swamp'): HTMLCanvasElement {
 const SHOP_ART: Record<string, () => HTMLCanvasElement | Grid | null> = {
   tank: () => rowsGrid(TANK),
   guide: guideGrid,
+  ticket: ticketGrid,
   'chip-common': () => chipSprite('chip'),
   outhouse: () => rowsGrid(OUTHOUSE),
   'kit-aquarium': () => stripCanvas('aquarium'),

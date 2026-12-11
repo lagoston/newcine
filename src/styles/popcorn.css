@@ -1187,6 +1187,102 @@
   margin-top: 6px;
 }
 
+/* 11/12/2026: a cidade do lago (o tempo de verdade) e a Passagem */
+.pop-where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+  font-size: 15px;
+}
+.pop-where b {
+  margin-left: 4px;
+  padding: 0 5px;
+  background: var(--ink);
+  color: var(--butter);
+}
+.pop-credit {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+}
+/* links no meio da frase (a regra global de toque faz de todo link um bloco de 44 px) */
+.pop-credit a {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pop-search {
+  display: block;
+  margin-top: 10px;
+}
+.pop-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  background: #fffdf4;
+  color: var(--ink);
+  font: inherit;
+  clip-path: var(--notch);
+}
+.pop-cities {
+  margin-top: 10px;
+}
+.pop-city-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pop-city {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  background: var(--paper);
+  text-align: left;
+  clip-path: var(--notch);
+}
+.pop-city.is-on {
+  background: var(--butter);
+}
+.pop-city.is-here {
+  background: #e6f2d8;
+  cursor: default;
+}
+.pop-city-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pop-city-time {
+  flex: none;
+  padding: 0 5px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 14px;
+}
+/* o botão de viajar fica no pé, à mão, enquanto a lista rola */
+.pop-travel-go {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  margin: 10px -12px 0;
+  padding: 10px 12px;
+  background: var(--cream);
+  border-top: 3px solid var(--ink);
+}
+
 /* o painel de teste da Conta Diretor: tracejado, para não parecer parte do jogo */
 .pop-test {
   border-style: dashed;
