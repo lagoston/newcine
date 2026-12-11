@@ -2,7 +2,7 @@ import { NIGHT, PAPER, MIST, INK, PIXEL_FONT_STACK } from './oracleTheme';
 import { MOOD_BY_LETTER, showLetter } from './moods';
 import { worldState, type PersonaWorld } from './personaWorld';
 import { SANS_STACK, ensureCanvasFonts, loadBrandMark, drawBrandMark, roundRectPath, wrapLines, fitFont, drawGlow, drawStarDust, canvasToBlob } from './storyCanvas';
-import { drawMoth, drawRoom, mothSpec, paintFrame, RH, RW } from '../components/personaWorld/draw';
+import { drawMoth, drawRoom, mothSpec, paintFrame, roomSize } from '../components/personaWorld/draw';
 import { loadSceneImages } from '../components/personaWorld/sceneImages';
 import type { StudioExtras } from '../components/personaWorld/studio';
 
@@ -124,6 +124,9 @@ export async function drawStudioCard(input: StudioCardInput): Promise<HTMLCanvas
   const [mark, images] = await Promise.all([loadBrandMark(), loadSceneImages(world, st.stage)]);
 
   // ---- o estúdio e a mariposa, em pixels ----
+  // 11/12/2026: o estúdio maior (nível 9) é maior; no story ele fica em 4× (5× passaria da largura)
+  const { w: RW, h: RH } = roomSize(st);
+  const sceneK = RW * SCENE_K <= W - 120 ? SCENE_K : SCENE_K - 1;
   const room = offscreen(RW, RH);
   const roomCtx = room.getContext('2d');
   if (roomCtx) drawRoom(roomCtx, st, world, images, extras);
@@ -145,8 +148,8 @@ export async function drawStudioCard(input: StudioCardInput): Promise<HTMLCanvas
   ctx.textBaseline = 'middle';
 
   // ---- as medidas (o bloco inteiro fica centrado entre as zonas seguras) ----
-  const sceneW = RW * SCENE_K;
-  const sceneH = RH * SCENE_K;
+  const sceneW = RW * sceneK;
+  const sceneH = RH * sceneK;
   const mothW = mothBox.w * mothK;
   const mothH = mothBox.h * mothK;
   const TEXT_MAX = W - 160 - mothW - 44;

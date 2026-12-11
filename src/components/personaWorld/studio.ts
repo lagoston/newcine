@@ -90,6 +90,8 @@ export interface Kit {
   moodColor: (letter: string | null | undefined) => string;
   // o tamanho do canvas da cena
   size: [number, number];
+  // 11/12/2026: os ladrilhos do chão (9 × 6; 11 × 7 no estúdio maior)
+  floor: [number, number];
 }
 
 export interface StudioExtras {
@@ -166,12 +168,29 @@ export const PLACES: Place[] = [
   { x: 6.4, y: 5.0 },
   { x: 7.75, y: 5.0 },
   { x: 0.65, y: 0.65, corner: true },
+  // 11/12/2026 (Bruno: "500 estúdio maior"): os nove lugares do chão que o
+  // estúdio maior ganha (nível 9): a coluna nova da direita, do fundo à
+  // frente, e a fileira nova da frente. Vêm depois do canto para os números
+  // de antes não mudarem (o arranjo salvo guarda o número do lugar; o banco
+  // aceita até 31). Na sala pequena eles não existem (placesOf).
+  { x: 9.15, y: 0.8, wall: true },
+  { x: 9.15, y: 2.2 },
+  { x: 9.15, y: 3.6 },
+  { x: 9.15, y: 5.0 },
+  { x: 3.6, y: 6.35 },
+  { x: 5.0, y: 6.35 },
+  { x: 6.4, y: 6.35 },
+  { x: 7.75, y: 6.35 },
+  { x: 9.15, y: 6.35 },
 ];
-// o chão da sala, em ladrilhos (o mesmo de draw.ts: NX × NY)
-const ROOM_X = 9;
-const ROOM_Y = 6;
 // o lugar do canto (o de costume do abajur)
-export const CORNER_PLACE = PLACES.length - 1;
+export const CORNER_PLACE = 13;
+// 11/12/2026: o estúdio maior chega no nível 9 (estágio 10); draw.ts aumenta a sala
+export const BIG_ROOM_LEVEL = 9;
+export const isBigRoom = (stage: number): boolean => stage - 1 >= BIG_ROOM_LEVEL;
+// os lugares que a sala tem: os 14 de sempre; no estúdio maior, mais nove
+const SMALL_PLACES = PLACES.slice(0, CORNER_PLACE + 1);
+export const placesOf = (stage: number): Place[] => (isBigRoom(stage) ? PLACES : SMALL_PLACES);
 // no canto, o objeto fica no máximo a esta distância das paredes (é onde o abajur sempre esteve)
 const CORNER_GAP = 0.35;
 // o quadrado de fita que marca um lugar vazio
@@ -575,7 +594,7 @@ const lampFloor = (k: Kit, ctx: Ctx, cx: number, cy: number) => {
     const b = (py + 0.5 - origin[1]) / hh;
     const u = (a + b) / 2;
     const v = (b - a) / 2;
-    return u >= 0 && v >= 0 && u <= ROOM_X && v <= ROOM_Y;
+    return u >= 0 && v >= 0 && u <= k.floor[0] && v <= k.floor[1];
   };
   const pool = (rx: number, ry: number, alpha: number) => {
     ctx.fillStyle = `rgba(${LAMP_LIGHT},${alpha})`;
@@ -874,6 +893,8 @@ export interface StudioLayout {
   owned: ItemId[];
   // os guardados no inventário
   stored: ItemId[];
+  // os lugares do chão desta sala (11/12/2026: mais nove no estúdio maior)
+  places: Place[];
   // os lugares vazios
   empty: number[];
   // o que identifica este arranjo (para guardar brilhos e rotas)
@@ -904,21 +925,21 @@ const KEEP_CLEAR = [4, 5];
 // se a pessoa puser): sem isso, numa sala cheia, o toca-discos ou um móvel de
 // humor sem lugar tomava o canto e empurrava o abajur para a frente da máquina
 // do Jackpot, mudando a sala de quem nunca arrumou nada (visto na bancada).
-export function resolvePlaces(all: ItemId[], saved: Record<string, number>, stored: readonly string[] = []): Partial<Record<ItemId, number>> {
+export function resolvePlaces(all: ItemId[], saved: Record<string, number>, stored: readonly string[] = [], places: readonly Place[] = SMALL_PLACES): Partial<Record<ItemId, number>> {
   const at: Partial<Record<ItemId, number>> = {};
   const taken = new Set<number>();
   // os guardados (17/11/2026) não ocupam lugar
   const owned = all.filter((id) => !(stored.includes(id) && canStore(id)));
   owned.forEach((id) => {
     const place = saved[id];
-    if (place === undefined || place >= PLACES.length || taken.has(place)) return;
+    if (place === undefined || place >= places.length || taken.has(place)) return;
     at[id] = place;
     taken.add(place);
   });
   owned.forEach((id) => {
     if (at[id] !== undefined) return;
     const home = PLACES[HOME[id]];
-    const order = PLACES.map((place, index) => ({ index, far: Math.hypot(place.x - home.x, place.y - home.y) })).sort((a, b) => a.far - b.far || a.index - b.index);
+    const order = places.map((place, index) => ({ index, far: Math.hypot(place.x - home.x, place.y - home.y) })).sort((a, b) => a.far - b.far || a.index - b.index);
     const free = order.find(
       (option) =>
         !taken.has(option.index) &&
@@ -961,7 +982,8 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
   const owned = ITEMS.filter((item) => item.owned(env)).map((item) => sized(item, env));
   const movable = owned.filter((item) => item.home !== undefined).map((item) => item.id as ItemId);
   const stored = movable.filter((id) => world.stored.includes(id) && canStore(id));
-  const at = resolvePlaces(movable, world.layout, stored);
+  const places = placesOf(st.stage);
+  const at = resolvePlaces(movable, world.layout, stored, places);
   const solids: Solid[] = [];
   owned.forEach((def) => {
     let place: number | null = null;
@@ -984,7 +1006,7 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
         fw = def.d;
         fd = def.w;
       }
-      const spot = PLACES[index];
+      const spot = places[index];
       x = spot.x - fw / 2;
       y = spot.wall ? WALL_GAP : spot.y - fd / 2;
       if (spot.corner) {
@@ -1003,7 +1025,8 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
     at,
     owned: movable,
     stored,
-    empty: PLACES.map((_, index) => index).filter((index) => !taken.has(index)),
+    places,
+    empty: places.map((_, index) => index).filter((index) => !taken.has(index)),
     key: `${variant}|${solids.map((solid) => `${solid.id}${solid.place ?? 'f'}${solid.turned ? 't' : ''}`).join(',')}|${hasPet(world, 'frog') ? 'frog' : ''}`,
     env,
   };
@@ -1074,7 +1097,7 @@ export interface Arranging {
 // seu ambiente". Fora do Arrumar, o chão fica limpo (antes os lugares vazios
 // ficavam sempre à vista, bem apagados).
 export function drawLounge(k: Kit, ctx: Ctx, layout: StudioLayout, arranging: Arranging | null = null) {
-  PLACES.forEach((place, index) => {
+  layout.places.forEach((place, index) => {
     if (!arranging) return;
     const free = layout.empty.includes(index);
     const mine = arranging.picked !== null && layout.at[arranging.picked] === index;
@@ -1201,7 +1224,7 @@ const frogRoutes = new Map<string, FrogRoute>();
 function frogRoute(layout: StudioLayout): FrogRoute {
   const hit = frogRoutes.get(layout.key);
   if (hit) return hit;
-  const nodes: [number, number][] = FROG_SPOTS.concat(layout.empty.map((index) => [PLACES[index].x, PLACES[index].y] as [number, number]));
+  const nodes: [number, number][] = FROG_SPOTS.concat(layout.empty.map((index) => [layout.places[index].x, layout.places[index].y] as [number, number]));
   const near = nodes.map((a, i) => nodes.map((b, j) => (i !== j && Math.hypot(a[0] - b[0], a[1] - b[1]) <= FROG_REACH ? j : -1)).filter((j) => j >= 0));
   // o sorteio, sempre igual para o mesmo arranjo
   let seed = 2166136261;
@@ -1342,7 +1365,7 @@ export function arrangeTargets(k: Kit, layout: StudioLayout): ArrangeTargets {
   const half = PLACE_SIZE / 2;
   return {
     items: layout.solids.filter((solid) => solid.place !== null).map((solid) => ({ id: solid.id as ItemId, rect: solid.rect })),
-    places: PLACES.map((place, index) => ({ index, rect: rectOf(k, place.x - half, place.y - half, PLACE_SIZE, PLACE_SIZE, 0, 0), free: layout.empty.includes(index) })),
+    places: layout.places.map((place, index) => ({ index, rect: rectOf(k, place.x - half, place.y - half, PLACE_SIZE, PLACE_SIZE, 0, 0), free: layout.empty.includes(index) })),
   };
 }
 
@@ -1391,7 +1414,7 @@ export function pickAt(k: Kit, layout: StudioLayout, px: number, py: number): { 
   const fx = (dx / hw + dy / hh) / 2;
   const fy = (dy / hh - dx / hw) / 2;
   const half = PLACE_SIZE / 2;
-  const place = PLACES.findIndex((spot) => Math.abs(fx - spot.x) <= half && Math.abs(fy - spot.y) <= half);
+  const place = layout.places.findIndex((spot) => Math.abs(fx - spot.x) <= half && Math.abs(fy - spot.y) <= half);
   return place >= 0 ? { place } : null;
 }
 

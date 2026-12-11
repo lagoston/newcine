@@ -9,7 +9,7 @@ import { levelText, worldState, type PersonaWorld } from '../../lib/personaWorld
 import { FOCUS_RING, MIST, NIGHT, PAPER, PIXEL, withAlpha } from '../../lib/oracleTheme';
 import { useCalm } from '../../lib/motion';
 import { PersonaScene } from './PersonaScene';
-import { GOLD, RH, RW } from './draw';
+import { GOLD, roomSize, sceneScale } from './draw';
 import type { StudioDoors } from './useStudioDoors';
 
 // O cartão do estúdio: a versão reduzida do "Sua Persona", a mesma na home e
@@ -49,15 +49,17 @@ const DEFAULT_TINTS = ['#A78BFA', '#F0ABFC', '#38BDF8'];
 // A escala da cena e o desenho do cartão (lado a lado no computador).
 // `roomy`: o cartão não precisa caber na primeira tela (o do perfil, que fica
 // mais abaixo na página): a cena vai a 3× sempre que a largura deixa.
-function useCardLayout(ref: React.RefObject<HTMLDivElement>, roomy: boolean): { side: boolean; k: number } {
+// 11/12/2026: `RW` é a largura da sala (a do estúdio maior é maior; draw.ts).
+function useCardLayout(ref: React.RefObject<HTMLDivElement>, roomy: boolean, RW: number): { side: boolean; k: number } {
   const compute = useCallback(
     (width: number) => {
       const side = window.matchMedia('(min-width: 1024px)').matches;
       if (side) return { side, k: width - 32 - RW * 3 >= 190 && (roomy || window.innerHeight >= 780) ? 3 : 2 };
-      // de 316 a 359 px a cena de 2× passa um pouco da borda (só as pontas das paredes são cortadas)
-      return { side, k: width >= RW * 3 ? 3 : width + 44 >= RW * 2 ? 2 : 1 };
+      // de 316 a 359 px a cena de 2× passa um pouco da borda (só as pontas das
+      // paredes são cortadas); onde nem isso cabe, a escala que enche a largura
+      return { side, k: sceneScale(width, RW, 3) };
     },
-    [roomy],
+    [roomy, RW],
   );
   // antes da primeira medida: um palpite pela largura da janela
   const [layout, setLayout] = useState(() => compute(window.innerWidth >= 1024 ? (Math.min(window.innerWidth, 1152) - 64) * 0.72 : window.innerWidth - 16));
@@ -99,11 +101,12 @@ interface StudioCardProps {
 const StudioCard: React.FC<StudioCardProps> = ({ world, failed, onRetry, doors, onOpen, isOwn, ownerName = null, roomy = false }) => {
   const { t, i18n } = useTranslation();
   const cardRef = useRef<HTMLDivElement>(null);
-  const { side, k } = useCardLayout(cardRef, roomy);
+  const st = useMemo(() => (world ? worldState(world) : null), [world]);
+  const { w: RW, h: RH } = roomSize(st ?? { stage: 0 });
+  const { side, k } = useCardLayout(cardRef, roomy, RW);
   const calm = useCalm();
 
   const persona = world?.persona ?? null;
-  const st = useMemo(() => (world ? worldState(world) : null), [world]);
   const hasPersona = Boolean(persona?.code && persona.persona);
   // 30/11/2026: as letras na ordem da pessoa (da prateleira mais forte para a mais fraca)
   const order = useMemo(() => personaOrder(persona), [persona]);

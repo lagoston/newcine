@@ -9,6 +9,7 @@ import {
   drawLounge,
   frogHome,
   hasPet,
+  isBigRoom,
   itemPortrait,
   looksKey,
   loungeSpots,
@@ -83,18 +84,65 @@ export const fmtRating = (rating: number): string => (Number.isInteger(rating) ?
 // 6 × 6 para 9 × 6 ladrilhos, para caber a sala de estar (studio.ts): a
 // máquina do Jackpot, a mesa de pôquer, a estante do guia e os
 // lugares marcados no chão. A parte do cinema não saiu do lugar.
-export const RW = 180;
-export const RH = 158;
-const CX = 72;
+//
+// 11/12/2026 (Bruno: "500 estúdio maior"): no nível 9 o chão passa de 9 × 6
+// para 11 × 7 ladrilhos (duas colunas a mais para a direita e uma fileira a
+// mais na frente), e a cena cresce de 180 × 158 para 216 × 176 pixels. O canto
+// de trás da sala (x = 0, y = 0) é o mesmo: a estante, a tela, os pôsteres e
+// os móveis ficam onde estavam; a sala ganha chão, parede e lugares novos
+// (studio.ts). As medidas abaixo são as da sala que está sendo desenhada:
+// cada função daqui que desenha ou mede (drawRoom, paintFrame, studioSpots...)
+// acerta a sala antes (setRoom), e o desenho todo é síncrono.
 const OY = 62;
 const HW = 12;
 const HH = 6;
-// ladrilhos ao longo da parede da direita (x) e da parede da esquerda (y)
-const NX = 9;
-const NY = 6;
-const WALL_R = NX * HW;
-const WALL_L = NY * HW;
 const WALL = 56;
+export interface RoomSize {
+  // o tamanho da cena em pixels
+  w: number;
+  h: number;
+  // ladrilhos ao longo da parede da direita (x) e da parede da esquerda (y)
+  nx: number;
+  ny: number;
+  // onde fica, na cena, o canto de trás da sala
+  cx: number;
+}
+const roomOfTiles = (nx: number, ny: number): RoomSize => ({ w: (nx + ny) * HW, h: OY + (nx + ny) * HH + 6, nx, ny, cx: ny * HW });
+const SMALL_ROOM = roomOfTiles(9, 6);
+const BIG_ROOM = roomOfTiles(11, 7);
+// a sala de quem está neste estágio (o estúdio maior chega no nível 9)
+export const roomSize = (st: Pick<WorldState, 'stage'>): RoomSize => (isBigRoom(st.stage) ? BIG_ROOM : SMALL_ROOM);
+// A escala da cena numa largura (em px de CSS). Inteira sempre que dá (o
+// pixel fica do mesmo tamanho). De 316 a 359 px a cena de 180 px ainda fica em
+// 2× (as pontas das paredes passam da borda e são cortadas). Fora isso, onde
+// caberia só 1× e a tela tem pixels de sobra (celular, 2× ou 3×), a escala
+// quebrada que enche a largura: cada pixel da cena vira 3 ou 4 da tela, e a
+// diferença não se vê (11/12/2026, para o estúdio maior caber no celular).
+export const sceneScale = (width: number, roomW: number, max: number): number => {
+  const whole = Math.floor(width / roomW);
+  if (whole >= 2) return Math.min(max, whole);
+  if (width + 44 >= roomW * 2) return Math.min(max, 2);
+  const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
+  const fit = Math.floor((width / roomW) * 100) / 100;
+  return fit > 1 && fit * dpr >= 2.5 ? fit : 1;
+};
+let RW = SMALL_ROOM.w;
+let RH = SMALL_ROOM.h;
+let CX = SMALL_ROOM.cx;
+let NX = SMALL_ROOM.nx;
+let NY = SMALL_ROOM.ny;
+let WALL_R = NX * HW;
+let WALL_L = NY * HW;
+const setRoom = (st: Pick<WorldState, 'stage'>) => {
+  const room = roomSize(st);
+  RW = room.w;
+  RH = room.h;
+  CX = room.cx;
+  NX = room.nx;
+  NY = room.ny;
+  WALL_R = NX * HW;
+  WALL_L = NY * HW;
+};
 const EDGE = '#150E26';
 
 // ---------- cor ----------
@@ -197,7 +245,23 @@ const box = (ctx: Ctx, x: number, y: number, z: number, w: number, d: number, h:
 };
 
 // As ferramentas daqui, para o desenho da sala de estar (studio.ts).
-const KIT: Kit = { iso, box, poly, px, mix, dark, light, moodColor, size: [RW, RH] };
+// 11/12/2026: o tamanho e o chão são os da sala que está sendo desenhada (setRoom)
+const KIT: Kit = {
+  iso,
+  box,
+  poly,
+  px,
+  mix,
+  dark,
+  light,
+  moodColor,
+  get size(): [number, number] {
+    return [RW, RH];
+  },
+  get floor(): [number, number] {
+    return [NX, NY];
+  },
+};
 // a prévia dos móveis dos humores (a bancada dos desenhistas) desenha um objeto sozinho com elas
 export const STUDIO_KIT: Kit = KIT;
 
@@ -378,6 +442,7 @@ const miniPoster = (ctx: Ctx, side: Side, u: number, v: number, seed: string) =>
 // ---------- a cabine (a parte parada) ----------
 // `arranging`: a pessoa está arrumando o estúdio (os lugares do chão acendem).
 export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: SceneImages = NO_IMAGES, extras: StudioExtras = NO_EXTRAS, arranging: Arranging | null = null) {
+  setRoom(st);
   const t1 = st.hasTrio ? moodColor(st.trio[0]) : '#6B5FA0';
   const t2 = st.hasTrio ? moodColor(st.trio[1]) : '#5A5390';
   const t3 = st.hasTrio ? moodColor(st.trio[2]) : '#8B7FC0';
@@ -565,6 +630,7 @@ const creatureBox = (st: WorldState, world: PersonaWorld): Omit<Spot, 'kind'> =>
 // tela, os quadros da parede e a mariposa (ou o ovo, ou a lagarta). A ordem é
 // a de trás para a frente: onde dois retângulos se cruzam, vale o último.
 export function studioSpots(world: PersonaWorld, st: WorldState, extras: StudioExtras = NO_EXTRAS): Spot[] {
+  setRoom(st);
   const spots: Spot[] = [{ kind: 'shelves', ...wallBox('R', 5, 3, 61, 46) }];
   const screen = screenRect(st.stage);
   spots.push({ kind: 'screen', ...wallBox('L', screen.u - 1, screen.v - 1, screen.w + 2, screen.h + 2) });
@@ -583,6 +649,7 @@ export function studioSpots(world: PersonaWorld, st: WorldState, extras: StudioE
 
 // O retângulo de um objeto (ou do sapo) na cena; o guia recorta o desenho dele dali.
 export function studioItemRect(world: PersonaWorld, st: WorldState, extras: StudioExtras, id: ItemId | 'frog'): Rect | null {
+  setRoom(st);
   const layout = studioLayout(KIT, world, st, extras);
   if (id === 'frog') return hasPet(world, 'frog') ? frogHome(KIT, layout) : null;
   return solidRect(layout, id);
@@ -590,6 +657,7 @@ export function studioItemRect(world: PersonaWorld, st: WorldState, extras: Stud
 
 // Arrumando o estúdio: o objeto ou o lugar do chão que está no ponto tocado (em pixels da cena).
 export function studioPick(world: PersonaWorld, st: WorldState, extras: StudioExtras, x: number, y: number): { item: ItemId } | { place: number } | null {
+  setRoom(st);
   return pickAt(KIT, studioLayout(KIT, world, st, extras), x, y);
 }
 
@@ -601,6 +669,7 @@ export function studioArrange(
   st: WorldState,
   extras: StudioExtras = NO_EXTRAS,
 ): ArrangeTargets & { at: Partial<Record<ItemId, number>>; owned: ItemId[]; stored: ItemId[] } {
+  setRoom(st);
   const layout = studioLayout(KIT, world, st, extras);
   return { ...arrangeTargets(KIT, layout), at: layout.at, owned: layout.owned, stored: layout.stored };
 }
@@ -613,6 +682,7 @@ export interface Portrait {
 }
 const portraits = new Map<string, Portrait | null>();
 export function studioPortrait(world: PersonaWorld, st: WorldState, extras: StudioExtras, id: ItemId, turned: boolean): Portrait | null {
+  setRoom(st);
   const layout = studioLayout(KIT, world, st, extras);
   const key = `${id}|${turned ? 1 : 0}|${layout.env.tints.join('')}|${looksKey(world)}`;
   if (!portraits.has(key)) {
@@ -626,6 +696,7 @@ export function studioPortrait(world: PersonaWorld, st: WorldState, extras: Stud
 // O desenho de um objeto sozinho, em canvas (17/11/2026: o cartão e o guia
 // dos móveis dos humores). Desenha mesmo um objeto que a pessoa ainda não tem.
 export function studioItemArt(world: PersonaWorld, st: WorldState, extras: StudioExtras, id: ItemId): HTMLCanvasElement | null {
+  setRoom(st);
   return itemPortrait(KIT, studioLayout(KIT, world, st, extras), id, false);
 }
 
@@ -637,8 +708,8 @@ const screenGlow = (stage: number): Glow =>
     const pad = stage >= STAGE_CURTAIN ? 2 : 1;
     wallRect(ctx, 'L', r.u - pad, r.v - pad, r.w + pad * 2, r.h + pad * 2, '#fff');
   });
-const postersGlow = (count: number): Glow => glowOf(`posters:${count}`, RW, RH, (ctx) => POSTER_SLOTS.slice(0, count).forEach(([u, v]) => wallRect(ctx, 'L', u, v, 9, 13, '#fff')));
-const rifleGlow = (): Glow => glowOf('rifle', RW, RH, (ctx) => drawRifle(ctx, '#fff'));
+const postersGlow = (count: number): Glow => glowOf(`posters:${count}:${RW}`, RW, RH, (ctx) => POSTER_SLOTS.slice(0, count).forEach(([u, v]) => wallRect(ctx, 'L', u, v, 9, 13, '#fff')));
+const rifleGlow = (): Glow => glowOf(`rifle:${RW}`, RW, RH, (ctx) => drawRifle(ctx, '#fff'));
 const NO_GLOW: ReadonlySet<SpotKind> = new Set();
 
 // o facho do projetor (por cima da mobília, por baixo da mariposa)
@@ -1001,6 +1072,7 @@ export function paintFrame(
   // a pessoa está arrumando o estúdio: brilha o que pode mudar de lugar
   arranging: Arranging | null = null,
 ): Pt {
+  setRoom(st);
   ctx.clearRect(0, 0, RW, RH);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(room, 0, 0);

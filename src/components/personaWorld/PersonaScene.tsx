@@ -3,7 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import type { PersonaWorld, WorldState } from '../../lib/personaWorld';
 import { FOCUS_RING, NIGHT, PAPER } from '../../lib/oracleTheme';
-import { drawRoom, mothSpec, paintFrame, studioArrange, studioPick, studioSpots, NO_IMAGES, RH, RW, type SceneImages } from './draw';
+import { drawRoom, mothSpec, paintFrame, roomSize, sceneScale, studioArrange, studioPick, studioSpots, NO_IMAGES, type SceneImages } from './draw';
 import { useFestArtReady } from './festArtSlot';
 import { loadSceneImages, sceneImagesKey } from './sceneImages';
 import { NO_EXTRAS, type ItemId, type SpotKind, type StudioExtras } from './studio';
@@ -63,13 +63,8 @@ function useIntegerScale(ref: React.RefObject<HTMLElement>, width: number, scale
     }
     const el = ref.current;
     if (!el) return;
-    // De 316 a 359 px de largura (celulares estreitos) a cena de 180 px ainda
-    // fica em 2×: as pontas das paredes passam um pouco da borda e são
-    // cortadas. Sem isso ela cairia para 1× (metade do tamanho).
-    const measure = () => {
-      const fit = Math.floor(el.clientWidth / width);
-      setK(Math.max(1, Math.min(maxScale, fit === 1 && el.clientWidth + 44 >= width * 2 ? 2 : fit)));
-    };
+    // a regra (2× nos celulares estreitos, a escala quebrada onde só caberia 1×) está em sceneScale
+    const measure = () => setK(sceneScale(el.clientWidth, width, maxScale));
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(measure);
@@ -150,6 +145,8 @@ export const PersonaScene: React.FC<{
   const roomRef = useRef<HTMLCanvasElement | null>(null);
   const tickRef = useRef(0);
   const reduceMotion = useReducedMotion();
+  // 11/12/2026: a sala do estúdio maior (nível 9) é maior que a de antes (draw.ts)
+  const { w: RW, h: RH } = roomSize(state);
   const k = useIntegerScale(wrapRef, RW, scale, maxScale);
   const images = useSceneImages(world, state.stage);
   const spec = useMemo(() => mothSpec(state, world), [state, world]);
@@ -189,7 +186,7 @@ export const PersonaScene: React.FC<{
     paint();
     if (still) return;
     return runFrames(canvas, tickRef, paint);
-  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, treeGift, glowKey, arranging, picked, carrying, festReady]);
+  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, treeGift, glowKey, arranging, picked, carrying, festReady, RW, RH]);
 
   // os objetos tocáveis: um botão (ou link) de verdade por cima de cada um,
   // para o teclado e o leitor de tela também chegarem neles

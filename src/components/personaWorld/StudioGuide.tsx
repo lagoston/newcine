@@ -13,7 +13,7 @@ import { FOCUS_RING, INK, MIST, PAPER, PIXEL } from '../../lib/oracleTheme';
 import PersonasModal from '../PersonasModal';
 import { LayerScope, useLayerEntry } from '../../overlays';
 import { PersonaCard } from '../PersonaBits';
-import { drawLarva, drawMoth, drawRoom, filmTones, GOLD, mothSpec, NO_IMAGES, paintFrame, RH, RW, studioSpots, type FilmSize, type MothSpec } from './draw';
+import { drawLarva, drawMoth, drawRoom, filmTones, GOLD, mothSpec, NO_IMAGES, paintFrame, roomSize, studioSpots, type FilmSize, type MothSpec } from './draw';
 import { LEVEL_ITEMS, MOVABLE, NO_EXTRAS, type ItemId, type StudioExtras } from './studio';
 import { TRAIL_PAGES, furnitureName } from './levelNames';
 import '../../styles/studioGuide.css';
@@ -244,7 +244,9 @@ const catalogRoom = (world: PersonaWorld, keep: readonly ItemId[] = []): Persona
   turn: {},
   stored: MOVABLE.filter((id) => !keep.includes(id)),
 });
+// 11/12/2026: do nível 9 em diante a sala é a do estúdio maior (draw.ts)
 const roomOf = (st: WorldState, world: PersonaWorld, extras: StudioExtras): HTMLCanvasElement => {
+  const { w: RW, h: RH } = roomSize(st);
   const canvas = canvasOf(RW, RH);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (ctx) drawRoom(ctx, st, world, NO_IMAGES, extras);
@@ -254,6 +256,8 @@ const roomOf = (st: WorldState, world: PersonaWorld, extras: StudioExtras): HTML
 // Recorta um pedaço da sala em volta de um ponto. Com `lit` (o que acendeu),
 // o resto fica na penumbra, com um halo curto em volta do que acendeu.
 function crop(source: HTMLCanvasElement, cx: number, cy: number, w: number, h: number, lit?: Uint8Array): HTMLCanvasElement {
+  const RW = source.width;
+  const RH = source.height;
   const x0 = clamp(Math.round(cx - w / 2), 0, RW - w);
   const y0 = clamp(Math.round(cy - h / 2), 0, RH - h);
   const out = canvasOf(w, h);
@@ -283,6 +287,8 @@ function crop(source: HTMLCanvasElement, cx: number, cy: number, w: number, h: n
 
 // O que mudou entre duas salas (o objeto que chegou) e o meio do que mudou.
 function whatChanged(now: HTMLCanvasElement, before: HTMLCanvasElement): { lit: Uint8Array; cx: number; cy: number } | null {
+  const RW = now.width;
+  const RH = now.height;
   const a = now.getContext('2d')?.getImageData(0, 0, RW, RH).data;
   const b = before.getContext('2d')?.getImageData(0, 0, RW, RH).data;
   if (!a || !b) return null;
@@ -347,7 +353,9 @@ function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
     }
     // a estante dos filmes, sem nenhum objeto que a pessoa tenha posto na frente
     // (e sem a máquina do Jackpot, que mora na frente do canto de baixo da estante)
-    if (key === 'shelves') return crop(roomOf(st, catalogRoom(world), { ...extras, jackpot: 'off' }), 112, 50, SHELVES.w, SHELVES.h);
+    // no estúdio maior a sala toda anda para a direita na cena (shift)
+    const shift = roomSize(st).cx - roomSize({ stage: 0 }).cx;
+    if (key === 'shelves') return crop(roomOf(st, catalogRoom(world), { ...extras, jackpot: 'off' }), 112 + shift, 50, SHELVES.w, SHELVES.h);
     // a largura do recorte: ":n" no fim da chave pede o estreito
     const wide = key.endsWith(':n') ? NARROW : STEP.w;
     const base = key.replace(/:n$/, '');
@@ -358,17 +366,38 @@ function makeArt(data: GuideData): (key: string) => HTMLCanvasElement {
       // Veste o conjunto de cartas do dono, como no estúdio.
       const full: StudioExtras = { ...extras, poker: true };
       const shown = catalogRoom(world, ['table']);
-      const scene = canvasOf(RW, RH);
+      const scene = canvasOf(roomSize(st).w, roomSize(st).h);
       const ctx = scene.getContext('2d', { willReadFrequently: true });
       if (ctx) paintFrame(ctx, roomOf(st, shown, full), st, shown, data.spec, 0, true, full);
       const spot = studioSpots(shown, st, full).find((entry) => entry.kind === 'poker');
-      return spot ? crop(scene, spot.x + spot.w / 2, spot.y + spot.h / 2 - 1, wide, STEP.h) : crop(scene, 120, 100, wide, STEP.h);
+      return spot ? crop(scene, spot.x + spot.w / 2, spot.y + spot.h / 2 - 1, wide, STEP.h) : crop(scene, 120 + shift, 100, wide, STEP.h);
     }
     // um nível: a sala com ele e sem ele; o objeto que chegou fica aceso
     const stage = Number(base);
     const now = levelRoom(stage);
-    const changed = whatChanged(now, levelRoom(stage - 1));
-    return changed ? crop(now, changed.cx, changed.cy, wide, STEP.h, changed.lit) : crop(now, 72, 80, wide, STEP.h);
+    const before = levelRoom(stage - 1);
+    if (before.width !== now.width) {
+      // 11/12/2026: o estúdio maior. A sala de antes, posta no mesmo canto de
+      // trás da sala nova, acende o que ela ganhou (o chão e a parede novos);
+      // o quadrinho é a sala inteira em miniatura, com a parte de antes na
+      // penumbra (um recorte não mostraria que ela cresceu).
+      const small = canvasOf(now.width, now.height);
+      small.getContext('2d')?.drawImage(before, roomSize({ stage }).cx - roomSize({ stage: stage - 1 }).cx, 0);
+      const grown = whatChanged(now, small);
+      const whole = crop(now, now.width / 2, now.height / 2, now.width, now.height, grown?.lit);
+      const out = canvasOf(wide, STEP.h);
+      const ctx = out.getContext('2d');
+      if (!ctx) return out;
+      ctx.fillStyle = `rgb(${SHADE.join(',')})`;
+      ctx.fillRect(0, 0, wide, STEP.h);
+      const k = Math.min(wide / whole.width, STEP.h / whole.height);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(whole, Math.round((wide - whole.width * k) / 2), Math.round((STEP.h - whole.height * k) / 2), Math.round(whole.width * k), Math.round(whole.height * k));
+      return out;
+    }
+    const changed = whatChanged(now, before);
+    return changed ? crop(now, changed.cx, changed.cy, wide, STEP.h, changed.lit) : crop(now, 72 + shift, 80, wide, STEP.h);
   };
   return (key) => {
     const hit = made.get(key);

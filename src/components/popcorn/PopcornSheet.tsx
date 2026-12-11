@@ -147,22 +147,27 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
             </button>
           ))}
         </div>
-        {state ? (
+        {/* 11/12/2026 (Bruno: "Remova os símbolos de pipoca e fichas do modal de
+            pesca, essas 'moedas' nem podem ser utilizados lá"): no Aquário, a
+            barra mostra só a isca, que é o que se gasta no lago. Pipocas e
+            fichas ficam no modal da Pipoqueira. */}
+        {state && game === 'popcorn' ? (
           <div className="pop-purse" aria-live="polite">
             <span className="pop-purse-item" title={c.popcorn}>
               <Bag /> <b>{state.popcorn}</b> <span className="sr-only">{c.popcorn}</span>
             </span>
-            {tank && game === 'aquarium' ? (
-              <span className="pop-purse-item" title={c.bait}>
-                <Bait /> <b>{tank.bait}</b> <span className="sr-only">{c.bait}</span>
-              </span>
-            ) : null}
             <span className="pop-purse-item pop-purse-chips">
               {(['common', 'special', 'legend'] as const).map((kind) => (
                 <span key={kind} title={c.chip[kind]}>
                   <Chip kind={kind} /> <b>{state.chips[kind]}</b> <span className="sr-only">{c.chip[kind]}</span>
                 </span>
               ))}
+            </span>
+          </div>
+        ) : state && tank ? (
+          <div className="pop-purse" aria-live="polite">
+            <span className="pop-purse-item" title={c.bait}>
+              <Bait /> <b>{tank.bait}</b> <span className="sr-only">{c.bait}</span>
             </span>
           </div>
         ) : null}
