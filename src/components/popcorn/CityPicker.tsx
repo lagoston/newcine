@@ -10,9 +10,9 @@ import { Btn, onFail, say, type TabProps } from './ui';
 // cidade, API grátis Norway, dando pra trocar comprando uma passagem com
 // pipocas na banca da cobra".
 //
-// A lista das cidades (as capitais do Brasil, Fernando de Noronha e algumas do
-// mundo), cada uma com a hora de lá agora: pescar em Tóquio é pescar de
-// madrugada quando aqui é tarde. A primeira escolha é de graça (o lago pede
+// A lista dos lugares (desde 11/12/2026, pedido do Bruno: lugares famosos de
+// pesca no Brasil e no mundo no lugar das capitais), cada um com a hora de lá
+// agora: pescar em Yaizu é pescar de madrugada quando aqui é tarde. A primeira escolha é de graça (o lago pede
 // antes de abrir); depois, trocar gasta uma Passagem, que se compra aqui mesmo,
 // vinda da Banca da Cobra. Tocar numa cidade a marca; o botão de baixo confirma.
 
