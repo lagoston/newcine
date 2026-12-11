@@ -5,7 +5,7 @@ import { MOOD_ITEMS, hasMoodItem, isMoodItem, type MoodItemId } from './moodItem
 import { TERROR_PORTAL, TERROR_SIZE, drawTerrorPortal, paintTerrorPortal, terrorLevelOf } from './terrorPortal';
 import { CHRISTMAS_TREE, TREE_SIZE, drawStudioTree, paintStudioTree, treeLevelOf } from './christmasTree';
 import { TERROR_TAG, TREE_TAG } from './festLevel';
-import { drawableFestLevel } from './festArtSlot';
+import { drawableFestLevel, popArt } from './festArtSlot';
 import { COBRA_TURNTABLE, TURNTABLE, drawTurntable, hasCobraItem, paintTurntable } from './cobraItems';
 
 // O estúdio (14/11/2026): os objetos da sala, os lugares do chão e os bichinhos.
@@ -107,7 +107,8 @@ export const NO_EXTRAS: StudioExtras = { jackpot: 'on', poker: false };
 // as outras são do cinema (draw.ts).
 // 17/11/2026: cada móvel de humor é tocável com o próprio nome (abre o cartão dele).
 // e (17/11/2026) os móveis da Cobra: o toca-discos e o rifle de parede (este em draw.ts).
-export type SpotKind = 'jackpot' | 'poker' | 'book' | 'terror' | 'posters' | 'screen' | 'moth' | 'shelves' | 'turntable' | 'rifle' | 'tree' | MoodItemId;
+// 11/12/2026: a pipoqueira, o aquário e o robô (abrem o modal da Pipoqueira)
+export type SpotKind = 'jackpot' | 'poker' | 'book' | 'terror' | 'posters' | 'screen' | 'moth' | 'shelves' | 'turntable' | 'rifle' | 'tree' | 'popcorn' | 'fishtank' | 'robot' | MoodItemId;
 export interface Rect {
   x: number;
   y: number;
@@ -180,7 +181,7 @@ const WALL_GAP = 0.12;
 // 30/11/2026: saiu a caixa do Arquivo (Bruno: "Remova o item caixa do arquivo,
 // que não é ganho por progressão de estúdio nem por nada"). Um arranjo salvo
 // que ainda cite 'archive' é ignorado (resolvePlaces só olha o que a pessoa tem).
-export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | 'lamp' | MoodItemId;
+export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | 'lamp' | 'fishtank' | 'robot' | MoodItemId;
 type SolidId = ItemId | 'projector';
 
 // O que os desenhos precisam saber de quem é o estúdio.
@@ -444,8 +445,10 @@ const drawArmchair: Draw = (k, ctx, x, y, env) => {
 };
 
 // ----- A pipoqueira (nível 5).
-const drawPopcorn: Draw = (k, ctx, x, y) => {
-  k.box(ctx, x, y, 0, 0.8, 0.8, 9, '#B3202E');
+// 11/12/2026: a pipoqueira agora chega com o estúdio (é o jogo novo, para
+// todos); no nível 6, onde ela chegava, o carrinho vira dourado.
+const drawPopcorn: Draw = (k, ctx, x, y, env) => {
+  k.box(ctx, x, y, 0, 0.8, 0.8, 9, env.st.stage > 6 ? GOLD : '#B3202E');
   k.box(ctx, x + 0.05, y + 0.05, 9, 0.7, 0.7, 7, '#F6E7A8');
   const pp = k.iso(x + 0.4, y + 0.4, 16);
   k.px(ctx, pp[0] - 5, pp[1] - 1, PAPER, 10, 1);
@@ -778,7 +781,23 @@ const ITEMS: ItemDef[] = [
   { id: 'armchair', w: 1.2, d: 1.3, h: 16, home: 6, owned: (env) => levelOf(env) >= 2, draw: drawArmchair },
   // 30/11/2026: a planta passou para o nível 5 e a pipoqueira para o 6 (lib/personaWorld.ts, FURNITURE)
   { id: 'plant', w: 0.7, d: 0.7, h: 17, home: 7, owned: (env) => levelOf(env) >= 5, draw: drawPlant, pad: 3 },
-  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= 6, draw: drawPopcorn },
+  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= 1, draw: drawPopcorn, spot: 'popcorn', pad: 2 },
+  // 11/12/2026 (a Pipoqueira): o aquário comprado com pipoca e o robô de quem
+  // trouxe um amigo. Só existem na sala depois que o desenho chega (popArt.ts).
+  ...(['fishtank', 'robot'] as const).map(
+    (id): ItemDef => ({
+      id,
+      w: id === 'robot' ? 0.6 : 1.4,
+      d: id === 'robot' ? 0.6 : 0.7,
+      h: id === 'robot' ? 18 : 22,
+      home: id === 'robot' ? 11 : 9,
+      owned: (env) => Boolean((env.world.preview || env.world.pop?.[id === 'robot' ? 'robot' : 'tank']) && popArt()),
+      draw: (k, ctx, x, y, env) => popArt()?.draw(id, k, ctx, x, y, env),
+      paint: (k, ctx, x, y, env, tick, still) => popArt()?.paint(id, k, ctx, x, y, env, tick, still),
+      spot: id,
+      pad: 2,
+    }),
+  ),
   { id: 'chair', w: 0.8, d: 0.8, h: 14, home: 9, owned: (env) => levelOf(env) >= 8, draw: drawChair },
   { id: 'fox', ...FOX, h: 14, home: 12, owned: (env) => hasPet(env.world, 'fox'), draw: drawFox, paint: paintFox, pad: 2 },
   { id: 'tank', ...TANK, h: TANK.h + 2, home: 3, owned: (env) => hasPet(env.world, 'snake'), draw: drawTank, paint: paintTank },
@@ -919,7 +938,8 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
   // 30/11/2026: e o conjunto de cartas e as cores dos bichinhos do dono (saiu a caixa do Arquivo)
   // 01/12/2026: e o nível da árvore e do portal que dá para desenhar agora (o
   // desenho e o brilho mudam com ele; o II e o III chegam sob demanda)
-  const variant = `${st.stage}|${looksKey(world)}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}|${drawableFestLevel(world, TREE_TAG)}${drawableFestLevel(world, TERROR_TAG)}`;
+  // 11/12/2026: e o aquário e o robô da Pipoqueira, quando o desenho deles chega (com os peixes de agora)
+  const variant = `${st.stage}|${looksKey(world)}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}|${drawableFestLevel(world, TREE_TAG)}${drawableFestLevel(world, TERROR_TAG)}|${(world.preview || world.pop?.tank || world.pop?.robot) && popArt() ? JSON.stringify(world.pop) : ''}`;
   let byVariant = layouts.get(world);
   if (!byVariant) {
     byVariant = new Map();

@@ -148,6 +148,9 @@ export interface PersonaWorld {
   // 17/11/2026 (noite): os móveis do estúdio que a Cobra deu no pôquer (ids
   // de poker_items: 'studio-rifle', 'studio-turntable')
   items: string[];
+  // 11/12/2026 (a Pipoqueira): o aquário e o robô do estúdio, os peixes vivos
+  // (as espécies), os enfeites, o limo do vidro e os saquinhos prontos
+  pop?: { tank: boolean; robot: boolean; fish: string[]; dead: number; decor: string[]; dirty: number; ready: number } | null;
   // os bichinhos: em que nota (a contagem de títulos avaliados) cada um
   // chegou, isto é, a 200ª da curadoria do oráculo dele (null = ainda não)
   pets: Record<PetId, number | null>;
@@ -327,6 +330,7 @@ export function parsePersonaWorld(data: unknown): PersonaWorld | null {
     oracle: { bogart: num(oracle.bogart), fincher: num(oracle.fincher), cypher: num(oracle.cypher) },
     picks,
     items: Array.isArray(raw.items) ? (raw.items as unknown[]).filter((item): item is string => typeof item === 'string') : [],
+    pop: raw.pop && typeof raw.pop === 'object' ? (raw.pop as PersonaWorld['pop']) : null,
     pets: { frog: petAt(pets.frog), fox: petAt(pets.fox), snake: petAt(pets.snake) },
     cardStyle: strOrNull(raw.card_style),
   };

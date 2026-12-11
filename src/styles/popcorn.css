@@ -1,0 +1,1161 @@
+/* Os modais da Pipoqueira e do Aquário (11/12/2026).
+   Pedido do Bruno (10/12/2026): "rubber hose cuphead misturado com habbo, é a
+   nova estética desse modal" e, vendo a primeira versão (21h09): "apenas quero
+   a textura da arte coerente com o todo".
+
+   Como virou tela: o CONCEITO é o desenho animado dos anos 30 (a Cobra de
+   bigode e chapéu-coco, a pipoqueira de olho de fatia de torta, as luvas
+   brancas, o cartão de título com raios, o balanço "de dois em dois"); a
+   TEXTURA é pixel, a mesma dos peixes e do estúdio. Por isso nada aqui é liso:
+   sem cantos arredondados (o canto perde um ponto, em degrau), sem sombra
+   borrada, sem degradê, fio de 3 px (um ponto do desenho) e a letra de pixel
+   em tudo. Os desenhos são imagens pequenas ampliadas sem suavizar (art.tsx).
+
+   Toda animação infinita mexe só em transform e opacity, e para com
+   "reduzir movimento" (o bloco no fim). Este arquivo só baixa com o modal. */
+
+.pop-root {
+  --ink: #1b1420;
+  --cream: #f3e7c9;
+  --paper: #fbf3dc;
+  --red: #c8202f;
+  --butter: #f4c454;
+  --water: #2f86c8;
+  --moss: #4f8a44;
+  --pink: #e9a6a0;
+  /* quantos pixels da tela vale um ponto dos personagens */
+  --pop-px: 3px;
+  /* o canto em degrau: um quadradinho de 3 px a menos em cada ponta */
+  --notch: polygon(
+    3px 0,
+    calc(100% - 3px) 0,
+    calc(100% - 3px) 3px,
+    100% 3px,
+    100% calc(100% - 3px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 3px) 100%,
+    3px 100%,
+    3px calc(100% - 3px),
+    0 calc(100% - 3px),
+    0 3px,
+    3px 3px
+  );
+  min-height: 100%;
+  padding: 0 12px 20px;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, monospace;
+  font-size: 15px;
+  line-height: 1.35;
+  /* na Pixelify o "fi" ligado vira um "A" (ficha, filme): sem ligaduras, como no resto do site */
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'liga' 0,
+    'clig' 0;
+}
+/* o Aquário é outro modal: o mesmo traço, com o papel puxado para a água */
+.pop-root--aquarium {
+  --cream: #d6ebee;
+  --paper: #eef7f7;
+}
+.pop-root button {
+  font: inherit;
+  color: inherit;
+}
+/* o foco fica por dentro: o canto em degrau cortaria um anel de fora */
+.pop-root :focus-visible {
+  outline: 3px dashed var(--ink);
+  outline-offset: -7px;
+}
+.pop-pixel,
+.pop-actor img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.pop-pixel {
+  display: block;
+  flex: none;
+  max-width: none;
+}
+.pop-h {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.pop-fine {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: #4a3d47;
+}
+.pop-rule {
+  margin-top: 12px;
+  text-align: center;
+}
+.pop-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+/* -------------------------------------------------------- os personagens */
+/* dois quadros empilhados; o CSS mostra um de cada vez */
+.pop-actor {
+  position: relative;
+  display: block;
+  flex: none;
+  width: calc(var(--w) * var(--pop-px));
+  height: calc(var(--h) * var(--pop-px));
+}
+.pop-actor img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.pop-actor .pop-f0 {
+  animation: pop-frame-a var(--pop-ms, 0.8s) steps(1) infinite;
+}
+.pop-actor .pop-f1 {
+  opacity: 0;
+  animation: pop-frame-b var(--pop-ms, 0.8s) steps(1) infinite;
+}
+.pop-cart.is-cooking {
+  --pop-ms: 0.44s;
+}
+.pop-cobra {
+  --pop-ms: 1.3s;
+}
+.pop-robot.is-off {
+  filter: grayscale(0.85);
+  opacity: 0.75;
+}
+.pop-robot.is-off img {
+  animation: none;
+}
+
+/* ---------------------------------------------------------------- o topo */
+.pop-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 0 -12px 12px;
+  padding: 8px 12px 0;
+  background: var(--ink);
+}
+.pop-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+}
+.pop-tab {
+  position: relative;
+  min-height: 44px;
+  padding: 8px 2px 6px;
+  border: 0;
+  background: #3a2f45;
+  color: var(--cream) !important;
+  font-size: 16px;
+  font-weight: 600;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% 100%, 0 100%, 0 6px, 3px 6px, 3px 3px, 6px 3px);
+}
+.pop-tab.is-on {
+  background: var(--cream);
+  color: var(--ink) !important;
+}
+.pop-dot {
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  width: 9px;
+  height: 9px;
+  border: 3px solid var(--ink);
+  background: var(--butter);
+}
+.pop-purse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0 -12px;
+  padding: 7px 12px;
+  background: var(--cream);
+  border-bottom: 3px solid var(--ink);
+}
+.pop-purse-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 18px;
+}
+.pop-purse-item b {
+  font-weight: 700;
+}
+.pop-purse-chips {
+  gap: 10px;
+  margin-left: auto;
+}
+.pop-purse-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pop-bag.is-empty {
+  opacity: 0.35;
+}
+
+/* ------------------------------------------------------------- os botões */
+.pop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 18px;
+  border: 3px solid var(--ink);
+  border-bottom-width: 7px;
+  background: var(--red);
+  color: #fffdf4 !important;
+  font-size: 17px;
+  font-weight: 700;
+  clip-path: var(--notch);
+  cursor: pointer;
+}
+.pop-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 4px;
+}
+.pop-btn:disabled {
+  border-color: #6f6472;
+  background: #cfc3a6;
+  color: #6f6472 !important;
+  cursor: default;
+}
+.pop-btn.is-busy {
+  opacity: 0.7;
+}
+.pop-btn--red:focus-visible,
+.pop-btn--water:focus-visible {
+  outline-color: #fffdf4;
+}
+.pop-btn--butter {
+  background: var(--butter);
+  color: var(--ink) !important;
+}
+.pop-btn--cream {
+  background: #fffdf4;
+  color: var(--ink) !important;
+}
+.pop-btn--water {
+  background: var(--water);
+}
+.pop-btn--small {
+  min-height: 40px;
+  padding: 4px 12px;
+  border-bottom-width: 6px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.pop-btn-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  background: rgba(27, 20, 32, 0.22);
+}
+.pop-stamp {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 3px dashed var(--moss);
+  color: #2c5a3a;
+  font-weight: 700;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pop-stamp--closed {
+  border-color: var(--red);
+  color: #8a1a25;
+  font-size: 12.5px;
+}
+
+/* ------------------------------------------------------ o palco e o cartão */
+.pop-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 16px;
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  background: var(--paper);
+  clip-path: var(--notch);
+}
+/* o cartão de título: os raios saindo de trás da pipoqueira (uma imagem de pixel) */
+.pop-stage--machine {
+  background-color: #f8d57e;
+  background-size: cover;
+  background-position: center;
+  image-rendering: pixelated;
+}
+.pop-card {
+  margin-top: 12px;
+  padding: 12px;
+  border: 3px solid var(--ink);
+  border-bottom-width: 6px;
+  background: var(--paper);
+  clip-path: var(--notch);
+}
+.pop-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 40px 16px;
+  text-align: center;
+  font-size: 17px;
+}
+.pop-empty p {
+  margin: 0;
+  max-width: 30ch;
+}
+.pop-empty--small {
+  padding: 20px 16px;
+}
+.pop-loading {
+  animation: pop-hop 0.6s steps(2) infinite;
+}
+.pop-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 3px solid var(--ink);
+  background: var(--butter);
+  font-weight: 700;
+  text-align: left;
+  clip-path: var(--notch);
+}
+
+/* ------------------------------------------------------------ a pipoqueira */
+.pop-bulbs {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+}
+.pop-bulbs i {
+  width: 9px;
+  height: 9px;
+  border: 3px solid var(--ink);
+  background: #fffdf4;
+  animation: pop-blink 1s steps(2) infinite;
+}
+.pop-bulbs i:nth-child(even) {
+  background: var(--red);
+  animation-delay: 0.5s;
+}
+.pop-actors {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+}
+.pop-tray {
+  display: flex;
+  gap: 9px;
+  padding: 9px 12px 6px;
+  border: 3px solid var(--ink);
+  background: #fffdf4;
+  clip-path: var(--notch);
+}
+.pop-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 51px;
+  overflow: hidden;
+}
+.pop-slot .pop-bag {
+  position: relative;
+  z-index: 1;
+}
+.pop-slot.is-ready .pop-bag {
+  animation: pop-hop 0.8s steps(2) infinite;
+}
+.pop-slot.is-cooking .pop-bag {
+  opacity: 0.6;
+}
+/* o saquinho que está enchendo: a manteiga sobe por trás */
+.pop-slot-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--butter);
+  opacity: 0.55;
+  transform-origin: 50% 100%;
+}
+.pop-clock {
+  margin: 0;
+  font-size: 17px;
+  text-align: center;
+}
+.pop-clock b {
+  display: inline-block;
+  min-width: 8ch;
+  padding: 1px 8px;
+  background: var(--ink);
+  color: var(--butter);
+  font-size: 20px;
+  letter-spacing: 0.04em;
+}
+.pop-stage--machine .pop-clock,
+.pop-stage--machine > .pop-fine {
+  padding: 2px 8px;
+  background: #fffdf4;
+  border: 3px solid var(--ink);
+  color: var(--ink);
+}
+.pop-harvest {
+  min-width: 190px;
+}
+.pop-missions {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pop-mission {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 0;
+  border-top: 3px dashed rgba(27, 20, 32, 0.3);
+}
+.pop-mission-what {
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+}
+.pop-mission-count {
+  font-size: 13px;
+  color: #6f6472;
+}
+.pop-mission.is-done .pop-mission-count {
+  color: #2c5a3a;
+  font-weight: 700;
+}
+.pop-mission.is-claimed .pop-mission-what {
+  opacity: 0.55;
+}
+.pop-card--robot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pop-card--robot .pop-actor {
+  --pop-px: 2px;
+}
+.pop-card--robot .pop-btn {
+  margin-top: 8px;
+}
+.pop-card--robot.is-on {
+  background: #e6f2d8;
+}
+
+/* -------------------------------------------------------------- a banca */
+.pop-stage--shop {
+  padding: 0;
+  gap: 0;
+  background: #f6dba0;
+}
+/* o toldo de listras */
+.pop-awning {
+  width: 100%;
+  height: 33px;
+  background: repeating-linear-gradient(90deg, var(--red) 0 24px, #fffdf4 24px 48px);
+  border-bottom: 3px solid var(--ink);
+}
+.pop-dealer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 9px 0;
+}
+.pop-bubble {
+  position: relative;
+  align-self: center;
+  max-width: 17ch;
+  margin: 0 0 30px;
+  padding: 9px 12px;
+  border: 3px solid var(--ink);
+  background: #fffdf4;
+  font-size: 16px;
+  font-weight: 600;
+}
+/* o rabicho do balão: dois degraus */
+.pop-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  bottom: 12px;
+  width: 6px;
+  height: 9px;
+  background: var(--ink);
+  box-shadow:
+    -6px 3px 0 -0px var(--ink),
+    3px 0 0 0 #fffdf4;
+}
+.pop-counter {
+  width: 100%;
+  height: 27px;
+  border-top: 3px solid var(--ink);
+  background: repeating-linear-gradient(90deg, #9a6a3a 0 45px, #7d5230 45px 48px);
+}
+.pop-goods {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pop-good,
+.pop-fish {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  border-bottom-width: 6px;
+  background: var(--paper);
+  clip-path: var(--notch);
+}
+.pop-good.is-owned {
+  background: #e6f2d8;
+}
+.pop-good.is-closed {
+  background: #e2d8bf;
+}
+/* a casa do catálogo: o quadriculado claro atrás do desenho */
+.pop-good-art,
+.pop-fish-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 72px;
+  border: 3px solid var(--ink);
+  background: repeating-conic-gradient(#fffdf4 0 25%, #f1e6c6 0 50%) 0 0 / 18px 18px;
+  overflow: hidden;
+}
+.pop-good.is-closed .pop-good-art .pop-pixel {
+  filter: grayscale(0.8);
+  opacity: 0.7;
+}
+.pop-good-text,
+.pop-fish-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.pop-good-name {
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.pop-good-buy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  max-width: 132px;
+  text-align: right;
+}
+.pop-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.pop-need {
+  color: #8a1a25;
+  font-weight: 600;
+}
+.pop-goods--decor {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+.pop-goods--decor .pop-good {
+  grid-template-columns: 1fr;
+  justify-items: stretch;
+  text-align: left;
+}
+.pop-goods--decor .pop-good-buy {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  max-width: none;
+}
+.pop-film {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  text-align: left;
+  color: #4a3d47 !important;
+}
+.pop-film:focus-visible {
+  outline-offset: 1px;
+}
+.pop-film-title {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------- o aquário */
+.pop-stage--tank {
+  padding: 9px;
+  align-items: stretch;
+}
+.pop-glass {
+  position: relative;
+  height: clamp(150px, 42vw, 210px);
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  background: var(--water);
+}
+.pop-algae {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  touch-action: none;
+}
+.pop-algae-spot {
+  position: absolute;
+  width: 60px;
+  height: 52px;
+  margin: -26px 0 0 -30px;
+  padding: 0;
+  border: 0;
+  background: transparent center / 60px 52px no-repeat;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+.pop-tank-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pop-chipline {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.pop-chipline-bait {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pop-tank-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pop-wait {
+  font-size: 14px;
+}
+.pop-wait b {
+  padding: 1px 6px;
+  background: var(--ink);
+  color: var(--butter);
+}
+.pop-food {
+  margin: 0;
+}
+.pop-food.is-low {
+  color: #8a1a25;
+  font-weight: 700;
+}
+.pop-fishlist {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pop-fish {
+  grid-template-columns: 72px minmax(0, 1fr);
+  border-left-width: 9px;
+}
+/* o botão de vender (ou recolher) fica embaixo do texto, na mesma coluna */
+.pop-fish .pop-good-buy {
+  grid-column: 2;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  max-width: none;
+}
+.pop-fish--common {
+  border-left-color: #8c8798;
+}
+.pop-fish--rare {
+  border-left-color: var(--water);
+}
+.pop-fish--epic {
+  border-left-color: #b23aae;
+}
+.pop-fish--legendary {
+  border-left-color: #f2b705;
+}
+.pop-fish.is-dead .pop-fish-art .pop-pixel {
+  filter: grayscale(1);
+  transform: scaleY(-1);
+  opacity: 0.7;
+}
+.pop-fish-art,
+.pop-catch-art {
+  background: #58a8e0;
+}
+.pop-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pop-rarity {
+  padding: 0 6px;
+  border: 3px solid var(--ink);
+  background: #d9d5de;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.pop-rarity--rare {
+  background: #a9d3f2;
+}
+.pop-rarity--epic {
+  background: #e3b0e6;
+}
+.pop-rarity--legendary {
+  background: var(--butter);
+}
+.pop-rarity--friend {
+  background: #cfe8c0;
+}
+.pop-life,
+.pop-bite-bar {
+  display: block;
+  height: 12px;
+  border: 3px solid var(--ink);
+  background: #fffdf4;
+  overflow: hidden;
+}
+.pop-life {
+  width: 84px;
+}
+.pop-life > span,
+.pop-bite-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--moss);
+}
+.pop-life.is-low > span {
+  background: var(--red);
+}
+
+/* ---------------------------------------------------------------- o lago */
+.pop-bulletin {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  margin-top: 0;
+}
+.pop-bite {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 13.5px;
+}
+.pop-bite-bar {
+  flex: 1;
+  max-width: 130px;
+}
+.pop-bite-bar > span {
+  background: var(--water);
+}
+.pop-forecast {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pop-forecast li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  color: #4a3d47;
+}
+.pop-tips {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  padding: 6px 0 0;
+  border-top: 3px dashed rgba(27, 20, 32, 0.3);
+  list-style: none;
+  font-size: 14px;
+}
+.pop-catch {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: center;
+  border-left-width: 9px;
+}
+.pop-catch-art {
+  display: grid;
+  place-items: center;
+  min-width: 96px;
+  min-height: 84px;
+  padding: 9px;
+  border: 3px solid var(--ink);
+}
+.pop-catch-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+.pop-catch-buttons {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pop-catch-buttons .pop-btn {
+  flex: 1 1 150px;
+}
+.pop-warn {
+  color: #8a1a25;
+  font-weight: 700;
+}
+.pop-stage--lake {
+  margin-top: 12px;
+  padding: 9px;
+  align-items: stretch;
+  background: #cfe0a8;
+}
+.pop-stage--lake > .pop-btn {
+  align-self: center;
+}
+.pop-lake {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 3px solid var(--ink);
+  overflow: hidden;
+  background: #2f7cb8;
+}
+.pop-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  aspect-ratio: 1 / 0.84;
+  min-height: 87px;
+  padding: 0 2px 3px;
+  border: 0;
+  border-right: 3px dashed rgba(27, 20, 32, 0.28);
+  border-bottom: 3px dashed rgba(27, 20, 32, 0.28);
+  background: #3a8cc4;
+  overflow: hidden;
+  cursor: pointer;
+}
+.pop-tile:nth-child(3n) {
+  border-right: 0;
+}
+.pop-tile:nth-child(n + 7) {
+  border-bottom: 0;
+}
+.pop-tile:disabled {
+  cursor: default;
+}
+.pop-tile--shallow,
+.pop-tile--cove,
+.pop-tile--island {
+  background: #5fb4e6;
+}
+.pop-tile--reeds,
+.pop-tile--spring {
+  background: #459fd4;
+}
+.pop-tile--open {
+  background: #2f7cb8;
+}
+.pop-tile--deep {
+  background: #1c5f96;
+}
+.pop-zone-art {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  margin-left: -39px;
+  opacity: 0.92;
+}
+.pop-tile-name {
+  position: relative;
+  z-index: 3;
+  max-width: 100%;
+  padding: 0 5px;
+  border: 3px solid var(--ink);
+  background: #fffdf4;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pop-tile.is-mine {
+  box-shadow: inset 0 0 0 6px var(--butter);
+}
+.pop-tile.is-mine .pop-tile-name {
+  background: var(--butter);
+}
+/* revelado: o nome do que havia pode ter duas linhas */
+.pop-tile.is-open .pop-tile-name {
+  font-size: 11.5px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal;
+}
+.pop-tile.is-open:not(.is-mine) .pop-zone-art {
+  opacity: 0.35;
+}
+/* os sinais da superfície: ondinhas, brilho, sombra (dois quadros cada) */
+.pop-sign {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  z-index: 1;
+  margin-left: calc(var(--w) * var(--pop-px) / -2);
+}
+.pop-sign--ripple {
+  --pop-ms: 1s;
+}
+.pop-sign--glint {
+  --pop-ms: 0.7s;
+}
+.pop-sign--shadow {
+  --pop-ms: 1.8s;
+}
+.pop-bobber {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  z-index: 3;
+  margin-left: -10px;
+  animation: pop-hop 0.5s steps(2) infinite;
+}
+.pop-tile-found {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  height: 50%;
+}
+/* o tempo por cima da água: a cor da hora e o que cai do céu (um ladrilho de pixel que anda) */
+.pop-weather {
+  position: absolute;
+  inset: 0;
+  /* por cima dos sinais (a neblina esconde), por baixo dos nomes e do que foi achado */
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+}
+.pop-lake.is-revealed .pop-weather {
+  opacity: 0.45;
+}
+.pop-lake.is-night .pop-weather {
+  background: rgba(14, 18, 52, 0.42);
+}
+.pop-lake.is-dawn .pop-weather {
+  background: rgba(255, 176, 96, 0.2);
+}
+.pop-lake.is-dusk .pop-weather {
+  background: rgba(238, 108, 84, 0.22);
+}
+.pop-weather::before,
+.pop-weather::after {
+  content: '';
+  position: absolute;
+  inset: -48px;
+}
+.pop-weather::before {
+  background: var(--pop-sky, none) 0 0 / 48px 48px;
+  image-rendering: pixelated;
+}
+.pop-lake.is-drizzle .pop-weather::before {
+  animation: pop-fall 0.8s steps(8) infinite;
+}
+.pop-lake.is-storm .pop-weather::before {
+  animation: pop-fall 0.36s steps(4) infinite;
+}
+.pop-lake.is-wind .pop-weather::before {
+  animation: pop-blow 0.6s steps(8) infinite;
+}
+.pop-lake.is-fog .pop-weather::before {
+  animation: pop-blow 9s steps(16) infinite;
+}
+.pop-weather::after {
+  display: none;
+}
+.pop-lake.is-storm .pop-weather::after {
+  display: block;
+  background: #fffdf4;
+  opacity: 0;
+  animation: pop-flash 5s steps(1) infinite;
+}
+.pop-lake.is-cloudy .pop-weather::after {
+  display: block;
+  background: rgba(60, 70, 90, 0.16);
+}
+.pop-lake.is-fog .pop-weather::after {
+  display: block;
+  background: rgba(255, 253, 244, 0.2);
+}
+
+/* ------------------------------------------------------------ o movimento */
+@keyframes pop-frame-a {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes pop-frame-b {
+  0%,
+  49.9% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes pop-hop {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-3px);
+  }
+}
+@keyframes pop-blink {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+@keyframes pop-fall {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(48px);
+  }
+}
+@keyframes pop-blow {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(48px);
+  }
+}
+@keyframes pop-flash {
+  0%,
+  92%,
+  96%,
+  100% {
+    opacity: 0;
+  }
+  94%,
+  98% {
+    opacity: 0.55;
+  }
+}
+
+@media (min-width: 560px) {
+  .pop-goods:not(.pop-goods--decor) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pop-fishlist {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 379px) {
+  .pop-root {
+    --pop-px: 2px;
+  }
+  .pop-good,
+  .pop-fish {
+    grid-template-columns: 66px minmax(0, 1fr);
+  }
+  .pop-good-buy {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    max-width: none;
+  }
+  .pop-tab {
+    font-size: 14px;
+  }
+  .pop-sign {
+    --pop-px: 3px;
+  }
+}
+
+/* Reduzir movimento: tudo para no primeiro quadro (o estado continua legível parado). */
+@media (prefers-reduced-motion: reduce) {
+  .pop-actor .pop-f0,
+  .pop-actor .pop-f1,
+  .pop-loading,
+  .pop-bulbs i,
+  .pop-slot.is-ready .pop-bag,
+  .pop-bobber,
+  .pop-weather::before,
+  .pop-weather::after {
+    animation: none;
+  }
+}

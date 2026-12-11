@@ -1546,7 +1546,8 @@
     "preview": "How your profile looks",
     "kit": {
       "owned": "Snake's kit · yours",
-      "locked": "Snake's kit · special chip"
+      "locked": "Snake's kit · special chip",
+      "popcorn": "Cobra kit · popcorn"
     }
   },
   "reviews": {
@@ -4302,6 +4303,8 @@
       "mood": "{{item}}",
       "turntable": "Record player",
       "rifle": "Wall rifle",
+      "popcorn": "Popcorn cart",
+      "fishtank": "Fish tank",
       "tree": "Soda can tree",
       "treeGift": "{{name}}: a gift is waiting"
     },
@@ -4328,6 +4331,8 @@
       "fort": "the blanket fort",
       "fridge": "the mini fridge",
       "turntable": "the record player",
+      "fishtank": "the fish tank",
+      "robot": "the popcorn robot",
       "tree": "the Christmas tree"
     },
     "arrange": {
@@ -4381,6 +4386,8 @@
         "fort": "Blanket fort",
         "fridge": "Mini fridge",
         "turntable": "Record player",
+        "fishtank": "Fish tank",
+        "robot": "Popcorn robot",
         "projector": "projector",
         "rug": "rug",
         "lamp": "Lamp",
@@ -4459,7 +4466,7 @@
       "armchair": "the armchair",
       "rug": "the rug",
       "lamp": "the lamp",
-      "popcorn": "the popcorn cart",
+      "popcorn": "the golden popcorn cart",
       "curtain": "the screen curtain",
       "bigScreen": "the big screen",
       "marquee": "the marquee lights",

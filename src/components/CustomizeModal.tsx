@@ -249,7 +249,8 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   // Cobra. Kit (11/11/2026) não pede Premium nem tag: só sai na roleta, com
   // a ficha especial; até lá fica trancado com a faixa "Kit da Cobra".
   const lockState = (item: { isPremium: boolean; requiredTag?: string | null; kit?: string }, grantKey?: string) => {
-    const kit = Boolean(item.kit);
+    // 11/12/2026: o Aquário e o Pântano saíram do Jackpot; agora se compram com pipoca (a Pipoqueira)
+    const kit = item.kit === 'aquarium' || item.kit === 'enchanted-swamp' ? ('pop' as const) : Boolean(item.kit);
     if (isDirector || (grantKey && grants.has(grantKey))) {
       return { isPremiumLocked: false, unlockInfo: null, progress: 0, required: 0, tagMet: true, isLocked: false, kit };
     }
@@ -327,10 +328,10 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
   );
 
   // Faixa dos kits da Cobra: de onde vem (trancado) ou que já é seu.
-  const kitStrip = (owned: boolean) => (
+  const kitStrip = (owned: boolean, pop = false) => (
     <span className="flex items-center justify-center gap-1.5 text-[11px] leading-tight" style={{ color: owned ? '#D9F99D' : MIST }}>
       {owned ? <Unlock className="w-3 h-3 shrink-0" aria-hidden /> : <Lock className="w-3 h-3 shrink-0" aria-hidden />}
-      <span className="truncate">{owned ? t('customize.kit.owned') : t('customize.kit.locked')}</span>
+      <span className="truncate">{owned ? t('customize.kit.owned') : t(pop ? 'customize.kit.popcorn' : 'customize.kit.locked')}</span>
     </span>
   );
 
@@ -392,7 +393,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
                     {frame.name}
                   </span>
                   {!state.isPremiumLocked && state.unlockInfo && unlockStrip(state.unlockInfo, state.progress, state.required, state.tagMet)}
-                  {state.kit && kitStrip(!state.isLocked)}
+                  {state.kit && kitStrip(!state.isLocked, state.kit === 'pop')}
                   {selected && !isLockedNow && selectedBadge}
                   {state.isLocked && <span className="absolute top-2 right-2 z-20">{state.isPremiumLocked ? premiumChip : lockChip}</span>}
                 </button>
@@ -454,7 +455,7 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
                 {!state.isPremiumLocked && state.unlockInfo && (
                   <span className="px-1.5">{unlockStrip(state.unlockInfo, state.progress, state.required, state.tagMet)}</span>
                 )}
-                {state.kit && <span className="px-1.5">{kitStrip(!state.isLocked)}</span>}
+                {state.kit && <span className="px-1.5">{kitStrip(!state.isLocked, state.kit === 'pop')}</span>}
                 {selected && !isLockedNow && selectedBadge}
                 {state.isLocked && <span className="absolute top-4 right-4 z-20">{state.isPremiumLocked ? premiumChip : lockChip}</span>}
               </button>

@@ -25,12 +25,37 @@ import '../../styles/liveBanners.css';
 
 export type LiveBannerId = 'aquarium' | 'swamp';
 
+// 11/12/2026 (a Pipoqueira): o aquário de verdade de alguém, como o banco
+// devolve (get_aquarium) ou como o modal da Pipoqueira já tem em mãos.
+export interface TankFeed {
+  fish: { id: number | string; sp: string; hp: number; dead: boolean }[];
+  decor: string[];
+  dirty: number;
+}
+
 interface Props {
   banner: LiveBannerId;
   ownerId?: string | null;
   live?: boolean;
   still?: boolean;
+  // o aquário já carregado por quem monta a cena (o modal da Pipoqueira):
+  // com isto a cena não consulta o banco nem vira botão
+  tank?: TankFeed | null;
 }
+
+// Os peixes do banco viram os peixes da cena. Comum e raro deixam ficha
+// comum; épico e lendário, especial (a mesma regra de aquarium_collect).
+const RICH = new Set(['wrasse', 'marlin', 'angler', 'shark', 'orca', 'whale']);
+const feedFish = (feed: TankFeed): FishState[] =>
+  feed.fish.map((f) => ({
+    id: String(f.id),
+    species: f.sp as FishState['species'],
+    gen: 1,
+    status: f.dead ? 'dead' : 'alive',
+    age_h: 999,
+    frail: !f.dead && f.hp < 45,
+    prize: RICH.has(f.sp) ? 'special' : 'chip',
+  }));
 
 const FRAME_MS = 66;
 const POLL_MS = 5 * 60 * 1000;
@@ -45,11 +70,11 @@ const DECOR_FISH: FishState[] = [
 
 const COPY = {
   pt: {
-    clown: 'Pescar o peixe-palhaço',
-    tang: 'Pescar o cirurgião-azul',
+    clown: 'Recolher o peixe',
+    tang: 'Recolher o peixe',
     prince: 'Beijar o sapo coroado',
-    gotClown: 'Você pescou o peixe-palhaço: +1 ficha comum.',
-    gotTang: 'Você pescou o cirurgião-azul: +1 ficha especial.',
+    gotClown: 'Você recolheu o peixe: +1 ficha comum.',
+    gotTang: 'Você recolheu o peixe: +1 ficha especial.',
     gotLegend: 'A coroa virou uma ficha lendária.',
     takenFish: 'Alguém pescou antes de você.',
     takenFrog: 'Alguém chegou antes de você.',
@@ -58,11 +83,11 @@ const COPY = {
     generic: 'Não deu agora. Tente de novo.',
   },
   en: {
-    clown: 'Net the clownfish',
-    tang: 'Net the blue tang',
+    clown: 'Net the fish',
+    tang: 'Net the fish',
     prince: 'Kiss the crowned frog',
-    gotClown: 'You netted the clownfish: +1 chip.',
-    gotTang: 'You netted the blue tang: +1 special chip.',
+    gotClown: 'You netted the fish: +1 chip.',
+    gotTang: 'You netted the fish: +1 special chip.',
     gotLegend: 'The crown turned into a legendary chip.',
     takenFish: 'Someone got there first.',
     takenFrog: 'Someone got there first.',
@@ -84,7 +109,7 @@ function useReducedMotion(): boolean {
   return reduce;
 }
 
-const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false, still = false }) => {
+const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false, still = false, tank = null }) => {
   const { i18n } = useTranslation();
   const c = COPY[i18n.language?.startsWith('pt') ? 'pt' : 'en'];
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -97,7 +122,8 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
   const [targetIds, setTargetIds] = useState<string[]>([]);
   const reduce = useReducedMotion();
   const frozen = still || reduce;
-  const isLive = live && !!ownerId;
+  const isLive = live && !!ownerId && !tank;
+  const fed = Boolean(tank);
 
   const paintOnce = useCallback(() => {
     const scene = sceneRef.current;
@@ -131,8 +157,9 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
   useEffect(() => {
     const seedKey = ownerId || banner;
     if (banner === 'aquarium') {
-      const scene = createAquarium({ seedKey, live: isLive, ownerKey: isLive ? ownerId : null });
-      if (!isLive) scene.setFish(DECOR_FISH);
+      // `fed`: o aquário de verdade veio de quem monta a cena (vivo, sem toque de pescar)
+      const scene = createAquarium({ seedKey, live: isLive || fed, ownerKey: isLive ? ownerId : null });
+      if (!isLive && !fed) scene.setFish(DECOR_FISH);
       sceneRef.current = scene;
     } else {
       sceneRef.current = createSwamp({ seedKey, live: isLive });
@@ -142,7 +169,16 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
       sceneRef.current.resize(cw, ch);
       paintOnce();
     }
-  }, [banner, ownerId, isLive, paintOnce]);
+  }, [banner, ownerId, isLive, fed, paintOnce]);
+
+  // o aquário entregue por quem monta a cena
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!tank || banner !== 'aquarium' || !scene) return;
+    (scene as AquariumScene).setFish(feedFish(tank));
+    (scene as AquariumScene).setTank({ decor: tank.decor, dirty: tank.dirty });
+    if (frozen) paintOnce();
+  }, [tank, banner, ownerId, isLive, fed, frozen, paintOnce]);
 
   // o tamanho: o canvas em pixels da cena, esticado sem suavizar
   useEffect(() => {
@@ -220,13 +256,19 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
     if (!isLive) return;
     try {
       const { data, error } =
-        banner === 'aquarium' ? await supabase.rpc('get_kit_aquarium', { p_owner: ownerId }) : await supabase.rpc('get_kit_swamp', { p_owner: ownerId });
+        banner === 'aquarium' ? await supabase.rpc('get_aquarium', { p_owner: ownerId }) : await supabase.rpc('get_kit_swamp', { p_owner: ownerId });
       const scene = sceneRef.current;
       if (error || !scene) throw error;
       const ok = !!data?.ok;
       if (banner === 'aquarium') {
+        // 11/12/2026: os peixes, os enfeites e a sujeira de verdade (get_aquarium);
+        // antes eram os dois peixes do kit (get_kit_aquarium, que segue no banco
+        // para o aplicativo antigo)
         canActRef.current = ok && !!data.can_collect;
-        (scene as AquariumScene).setFish(ok ? (data.fish as FishState[]) : DECOR_FISH);
+        // quem veste o banner sem ter o aquário (data.tank falso) mostra o casal de mostruário
+        const real = ok && data.tank !== false;
+        (scene as AquariumScene).setFish(real ? feedFish(data as TankFeed) : DECOR_FISH);
+        if (real) (scene as AquariumScene).setTank({ decor: (data.decor as string[]) ?? [], dirty: Number(data.dirty) || 0 });
       } else {
         canActRef.current = ok && !!data.can_kiss;
         const s: SwampState = ok ? { prince: !!data.prince, glint: !!data.glint, kissed: !!data.kissed } : { prince: false, glint: false, kissed: false };
@@ -272,7 +314,7 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
       try {
         const { data, error } =
           banner === 'aquarium'
-            ? await supabase.rpc('kit_aquarium_collect', { p_owner: ownerId, p_species: id })
+            ? await supabase.rpc('aquarium_collect', { p_owner: ownerId, p_fish: Number(id) })
             : await supabase.rpc('kit_swamp_kiss', { p_owner: ownerId });
         const ok = !error && !!data?.ok;
         // a rede chega no peixe (ou o sapo fecha os olhos) antes da resposta
@@ -323,7 +365,7 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
     if (frozen) paintOnce();
   };
 
-  const label = (id: string) => (id === 'clown' ? c.clown : id === 'tang' ? c.tang : c.prince);
+  const label = banner === 'aquarium' ? c.clown : c.prince;
 
   return (
     <div ref={wrapRef} className={`lb-stage ${isLive ? 'is-live' : ''}`} onPointerDown={onPointerDown} aria-hidden={isLive ? undefined : true}>
@@ -334,7 +376,7 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
             key={id}
             type="button"
             className="lb-target"
-            aria-label={label(id)}
+            aria-label={label}
             ref={(el) => {
               if (el) buttonsRef.current.set(id, el);
               else buttonsRef.current.delete(id);

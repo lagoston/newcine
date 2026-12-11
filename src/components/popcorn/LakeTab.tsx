@@ -1,0 +1,278 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { PopcornError, castBait, decideCatch, fetchLake, popcornChanged, sellChip, type CastResult, type Lake, type Tile, type WeatherBlock } from '../../lib/popcorn';
+import { fill } from './copy';
+import { Bait, Bobber, Chip, FishSprite, Junk, SignArt, SkyIcon, ZoneArt, weatherUrl } from './art';
+import { SPECIES, ZONES } from './species';
+import { Btn, FilmLink, onFail, say, type TabProps } from './ui';
+
+// O lago (11/12/2026): a pesca.
+//
+// Pedido do Bruno (10/12/2026): "um jogo de pesca, onde você vai usar conceitos
+// reais de clima e condições que podem variar durante o dia, ah, e região do
+// lago [...] De acordo com o clima, variam as chances de pescar uma ficha
+// comum, uma ficha especial, ou uma ficha lendária, também variam os peixes
+// que podem spawnar nas regiões do lago que o usuário escolher quase como um
+// 'campo minado' o usuário deve escolher a região com seus item, e no final as
+// outras revelam o que tinham."
+//
+// O banco decide o tempo (igual para todos, muda a cada 4 horas) e o que cada
+// uma das nove regiões esconde; para cá só vêm os SINAIS da superfície
+// (ondinhas = peixe, brilho = ficha, sombra = coisa grande), e nem todos. A
+// pessoa lê o boletim, escolhe uma região e gasta uma isca. Ficha cai na hora;
+// peixe vai para o balde e ela decide: aquário ou banca.
+
+// o que uma região escondia, revelada
+const Found: React.FC<{ tile: Tile }> = ({ tile }) =>
+  tile.k === 'fish' ? <FishSprite species={tile.v} scale={3} className="pop-found" /> : tile.k === 'chip' ? <Chip kind={tile.v} scale={3} className="pop-found" /> : <Junk kind={tile.v} />;
+
+const hourOf = (iso: string) => `${new Date(iso).getHours()}h`;
+const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go }) => {
+  const l = c.lake;
+  const hasTank = !!state.tank;
+  const [lake, setLake] = useState<Lake | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [pick, setPick] = useState<number | null>(null);
+  const [casting, setCasting] = useState(false);
+  const [result, setResult] = useState<CastResult | null>(null);
+  // o peixe no balde (acabou de fisgar, ou ficou de outra visita)
+  const [bucket, setBucket] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [after, setAfter] = useState<string | null>(null);
+  const alive = useRef(true);
+  useEffect(() => () => void (alive.current = false), []);
+
+  const look = useCallback(() => {
+    setFailed(false);
+    setResult(null);
+    setPick(null);
+    setAfter(null);
+    fetchLake()
+      .then((next) => {
+        if (!alive.current) return;
+        setLake(next);
+        setBucket(next.pending);
+      })
+      .catch((error) => {
+        if (!alive.current) return;
+        if (!(error instanceof PopcornError)) console.error('Pipoqueira (lago):', error);
+        setFailed(true);
+      });
+  }, []);
+  useEffect(() => {
+    if (hasTank) look();
+  }, [hasTank, look]);
+
+  if (!hasTank) {
+    return (
+      <div className="pop-empty">
+        <Bait scale={4} />
+        <p>{l.none}</p>
+        <Btn tone="red" onClick={() => go('shop')}>
+          {c.tank.goShop}
+        </Btn>
+      </div>
+    );
+  }
+  if (failed) {
+    return (
+      <div className="pop-empty">
+        <p>{c.error}</p>
+        <Btn tone="butter" onClick={look}>
+          {c.retry}
+        </Btn>
+      </div>
+    );
+  }
+  if (!lake) {
+    return (
+      <div className="pop-empty" role="status">
+        <Bait scale={4} className="pop-loading" />
+        <p>{c.loading}</p>
+      </div>
+    );
+  }
+
+  const w = lake.weather;
+  const bait = result ? result.bait : (state.tank?.bait ?? lake.bait);
+  const room = result ? result.room : lake.room;
+  const shark = result ? result.shark : lake.shark;
+  const tips = [l.tipSky[w.sky], w.moon === 'full' ? l.tipFull : w.moon === 'new' ? l.tipNew : w.pressure === 'falling' ? l.tipFalling : l.tipPeriod[w.period]].filter(Boolean);
+
+  const cast = async () => {
+    if (pick === null || casting) return;
+    setCasting(true);
+    try {
+      // a boia fica um instante na água antes da resposta aparecer
+      const [out] = await Promise.all([castBait(lake.board.id, pick), wait(1500)]);
+      if (!alive.current) return;
+      setResult(out);
+      if (out.pick.k === 'fish') setBucket(out.pick.v);
+      if (out.pick.k === 'chip') say(fill(l.gotChip, { chip: c.chip[out.pick.v] }));
+      // a isca foi gasta (e talvez uma ficha tenha caído): a bolsa vem do banco
+      reload();
+      if (out.pick.k === 'chip') popcornChanged(true);
+    } catch (error) {
+      if (error instanceof PopcornError && error.code === 'stale') {
+        say(l.stale);
+        look();
+      } else {
+        onFail(error, c, apply, { no_bait: l.noBait, pending: l.bucket });
+      }
+    } finally {
+      if (alive.current) setCasting(false);
+    }
+  };
+
+  const decide = async (keep: boolean) => {
+    setBusy(keep ? 'keep' : 'sell');
+    try {
+      const out = await decideCatch(keep);
+      const info = SPECIES[out.species];
+      const name = info ? (isPt ? info.pt : info.en) : out.species;
+      apply(out.state, { studio: true, chips: out.outcome !== 'kept' });
+      setBucket(null);
+      // só peixe comum corre risco com o tubarão: é dele o "escapou e virou amigo"
+      const kept = info?.rarity === 'common' && out.state.tank?.fish.some((f) => f.sp === out.species && f.friend);
+      setAfter(out.outcome === 'eaten' ? fill(l.eaten, { name }) : out.outcome === 'sold' ? fill(l.sold, { chip: c.chip[out.prize ?? 'common'] }) : fill(shark && kept ? l.friend : l.kept, { name }));
+    } catch (error) {
+      onFail(error, c, apply, { full: l.keepFull });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const bucketInfo = bucket ? SPECIES[bucket] : null;
+  const night = w.period === 'night';
+
+  return (
+    <>
+      <section className="pop-card pop-bulletin">
+        <SkyIcon sky={w.sky} night={night} />
+        <div className="pop-bulletin-main">
+          <h3 className="pop-h">
+            {l.sky[w.sky]}, {l.period[w.period].toLowerCase()}
+          </h3>
+          <p className="pop-fine">
+            {w.temp} °C, {fill(l.wind, { n: w.wind })}. {l.pressure[w.pressure]}. {l.moon[w.moon]}.
+          </p>
+          <div className="pop-bite">
+            <span>{l.bite}</span>
+            <span className="pop-bite-bar" role="img" aria-label={`${l.bite}: ${w.bite}%`}>
+              <span style={{ width: `${w.bite}%` }} />
+            </span>
+            <b>{w.bite}</b>
+          </div>
+        </div>
+        <ul className="pop-forecast" aria-label={l.later}>
+          {w.next.map((block: WeatherBlock) => (
+            <li key={block.from} title={l.sky[block.sky]}>
+              <span>{hourOf(block.from)}</span>
+              <SkyIcon sky={block.sky} night={block.period === 'night'} />
+            </li>
+          ))}
+        </ul>
+        <ul className="pop-tips">
+          {tips.map((tip) => (
+            <li key={tip}>{tip}</li>
+          ))}
+        </ul>
+      </section>
+
+      {bucket && bucketInfo ? (
+        <section className={`pop-card pop-catch pop-fish--${bucketInfo.rarity}`}>
+          <span className="pop-catch-art">
+            <FishSprite species={bucket} scale={6} />
+          </span>
+          <div className="pop-catch-text">
+            <p className="pop-fine">{result ? l.gotFish : l.bucket}</p>
+            <h3 className="pop-h">{isPt ? bucketInfo.pt : bucketInfo.en}</h3>
+            <span className={`pop-rarity pop-rarity--${bucketInfo.rarity}`}>{c.rarity[bucketInfo.rarity]}</span>
+            <FilmLink film={bucketInfo.film} isPt={isPt} label={c.film} />
+            {shark && bucketInfo.rarity === 'common' ? <p className="pop-fine pop-warn">{l.sharkWarn}</p> : null}
+          </div>
+          <div className="pop-catch-buttons">
+            <Btn tone="water" disabled={room < 1} busy={busy === 'keep'} onClick={() => decide(true)}>
+              {room < 1 ? l.keepFull : l.keep}
+            </Btn>
+            <Btn tone="cream" busy={busy === 'sell'} onClick={() => decide(false)}>
+              {fill(l.sell, { chip: c.chip[sellChip(bucketInfo.rarity)] })}
+            </Btn>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="pop-stage pop-stage--lake">
+        <div className={`pop-lake is-${w.sky} is-${w.period} ${casting ? 'is-casting' : ''} ${result ? 'is-revealed' : ''}`} style={{ '--pop-sky': weatherUrl(w.sky) } as React.CSSProperties}>
+          {ZONES.map((zone, i) => {
+            const sign = lake.board.signs[i];
+            const tile = result ? result.tiles[i] : null;
+            const mine = result ? result.region === i : pick === i;
+            const found = tile ? (tile.k === 'fish' ? ((isPt ? SPECIES[tile.v]?.pt : SPECIES[tile.v]?.en) ?? tile.v) : tile.k === 'chip' ? c.chip[tile.v] : l.junk[tile.v]) : null;
+            return (
+              <button
+                key={zone}
+                type="button"
+                className={`pop-tile pop-tile--${zone} ${mine ? 'is-mine' : ''} ${tile ? `is-open is-${tile.k}` : ''}`}
+                disabled={!!result || casting || !!bucket || bait < 1}
+                aria-pressed={!result && pick === i}
+                aria-label={`${l.zones[zone]}${tile ? `: ${found}` : sign ? `, ${l.signs[sign]}` : ''}`}
+                onClick={() => setPick(i)}
+              >
+                <ZoneArt zone={zone} />
+                {tile ? (
+                  <span className="pop-tile-found">
+                    <Found tile={tile} />
+                  </span>
+                ) : sign ? (
+                  <SignArt sign={sign} />
+                ) : null}
+                {mine && !tile ? <Bobber /> : null}
+                <span className="pop-tile-name">{tile ? found : l.zones[zone]}</span>
+              </button>
+            );
+          })}
+          <span className="pop-weather" aria-hidden />
+        </div>
+
+        {result ? (
+          <>
+            <p className="pop-clock" role="status">
+              {after ?? (result.pick.k === 'junk' ? `${l.junk[result.pick.v]}. ${l.junkLine}` : result.pick.k === 'chip' ? fill(l.gotChip, { chip: c.chip[result.pick.v] }) : l.others)}
+            </p>
+            {bucket ? null : (
+              <Btn tone="water" onClick={look}>
+                {l.again}
+              </Btn>
+            )}
+          </>
+        ) : bucket ? (
+          <p className="pop-clock">{after ?? l.bucket}</p>
+        ) : bait < 1 ? (
+          <>
+            <p className="pop-clock">{after ?? l.noBait}</p>
+            <Btn tone="water" small onClick={() => go('tank')}>
+              {c.tabs.tank}
+            </Btn>
+          </>
+        ) : (
+          <>
+            {after ? <p className="pop-clock">{after}</p> : null}
+            <Btn tone="red" disabled={pick === null} busy={casting} onClick={cast}>
+              {casting ? l.casting : pick === null ? l.pick : fill(l.cast, { zone: l.zones[ZONES[pick]] })}
+              {pick !== null && !casting ? (
+                <span className="pop-btn-count">
+                  -1 <Bait />
+                </span>
+              ) : null}
+            </Btn>
+          </>
+        )}
+        <p className="pop-fine pop-rule">{l.legend}</p>
+      </section>
+    </>
+  );
+};
+
+export default LakeTab;

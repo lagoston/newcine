@@ -95,6 +95,11 @@ const StudioDoor: React.FC<{ userId: string; username: string | null }> = ({ use
   useEffect(() => {
     load();
   }, [load]);
+  // 11/12/2026: a Pipoqueira mudou algo que a sala mostra (o aquário, os peixes, os saquinhos prontos)
+  useEffect(() => {
+    window.addEventListener('cineoracle:popcorn', load);
+    return () => window.removeEventListener('cineoracle:popcorn', load);
+  }, [load]);
 
   // 28/11/2026: uma tag de evento conquistada com a home aberta pode trazer um
   // objeto novo (a árvore de latinha do Natal): a cena é lida de novo. Só

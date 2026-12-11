@@ -1,0 +1,211 @@
+import { supabase } from './supabase';
+import { notifyJackpotChipsChanged } from './flyingChip';
+
+// A Pipoqueira: o jogo do estúdio (11/12/2026).
+//
+// Pedido do Bruno (10/12/2026): "Modal pipoqueira [...] terá um timer no estilo
+// colheita feliz, a cada 24 horas ela vai dar um saquinho de pipocas."
+//
+// Aqui ficam só os tipos e as chamadas ao banco. Todas as regras moram lá
+// (supabase/migrations/20261211000000_pipoqueira.sql): o que está pronto, o
+// que cada região do lago esconde, quanto vale cada peixe. O aplicativo só
+// desenha o que o banco devolve.
+
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+export type ChipKind = 'common' | 'special' | 'legend';
+export type PopTab = 'machine' | 'shop' | 'tank' | 'lake';
+// 10/12/2026, 21h08 (Bruno: "Popcorn e aquário devem ser modais separados"):
+// são dois modais. A Pipoqueira tem a máquina e a banca da Cobra; o Aquário
+// tem o vidro e o lago. A aba diz de qual dos dois se trata.
+export type PopGame = 'popcorn' | 'aquarium';
+export const gameOf = (tab: PopTab | undefined): PopGame => (tab === 'tank' || tab === 'lake' ? 'aquarium' : 'popcorn');
+
+export interface Mission {
+  key: 'rate1' | 'watch1' | 'rate3';
+  hours: number;
+  goal: number;
+  progress: number;
+  claimed: boolean;
+}
+
+export interface ShopItem {
+  id: string;
+  kind: 'studio' | 'kit' | 'decor';
+  price: number;
+  open: boolean;
+  requires: string | null;
+  owned: boolean;
+}
+
+export interface TankFish {
+  id: number;
+  sp: string;
+  rarity: Rarity;
+  hp: number;
+  dead: boolean;
+  friend: boolean;
+  caught_at: string;
+  fed_at: string;
+}
+
+export interface Tank {
+  cap: number;
+  fish: TankFish[];
+  decor: string[];
+  bait: number;
+  bait_cap: number;
+  cleaned_at: string | null;
+  // quando dá para limpar de novo (null = agora)
+  clean_at: string | null;
+  dirty: number;
+  // o peixe no balde, esperando a decisão
+  pending: string | null;
+}
+
+export interface PopcornState {
+  ok: true;
+  now: string;
+  popcorn: number;
+  ready: number;
+  cap: number;
+  period_s: number;
+  // quando o próximo saquinho fica pronto (null = bandeja cheia)
+  next_at: string | null;
+  robot: boolean;
+  missions: Mission[];
+  resets_at: string;
+  chips: Record<ChipKind, number>;
+  shop: ShopItem[];
+  equipped: { frame: string | null; banner: string | null } | null;
+  tank: Tank | null;
+}
+
+export type Sky = 'clear' | 'cloudy' | 'drizzle' | 'wind' | 'fog' | 'storm';
+export type Period = 'night' | 'dawn' | 'morning' | 'midday' | 'dusk';
+export type Moon = 'full' | 'new' | 'waning' | 'waxing';
+export interface WeatherBlock {
+  from: string;
+  until: string;
+  sky: Sky;
+  period: Period;
+  wind: number;
+  temp: number;
+  moon: Moon;
+}
+export interface Weather extends WeatherBlock {
+  key: string;
+  pressure: 'falling' | 'rising' | 'steady';
+  bite: number;
+  next: WeatherBlock[];
+}
+
+export type Sign = 'ripple' | 'glint' | 'shadow' | null;
+export type Tile = { k: 'junk'; v: 'boot' | 'weeds' | 'can' } | { k: 'chip'; v: ChipKind } | { k: 'fish'; v: string; r: Rarity };
+
+export interface Lake {
+  ok: true;
+  weather: Weather;
+  board: { id: number; signs: Sign[] };
+  bait: number;
+  pending: string | null;
+  room: number;
+  shark: boolean;
+}
+
+export interface CastResult {
+  ok: true;
+  region: number;
+  pick: Tile;
+  tiles: Tile[];
+  bait: number;
+  room: number;
+  shark: boolean;
+}
+
+// O banco responde { ok: false, error } quando a regra não deixa.
+export class PopcornError extends Error {
+  code: string;
+  state: PopcornState | null;
+  extra: Record<string, unknown>;
+  constructor(code: string, raw: Record<string, unknown>) {
+    super(code);
+    this.code = code;
+    this.state = raw.state && typeof raw.state === 'object' ? (raw.state as PopcornState) : null;
+    this.extra = raw;
+  }
+}
+
+type Raw = Record<string, unknown>;
+function unwrap<T>(reply: { data: unknown; error: unknown }): T {
+  if (reply.error) throw reply.error;
+  const raw = (reply.data ?? {}) as Raw;
+  if (!raw.ok) throw new PopcornError(String(raw.error || 'unknown'), raw);
+  return raw as T;
+}
+
+// O estúdio (a pipoqueira com o número, o aquário) e o saldo de fichas do
+// Jackpot mostram coisas que o jogo muda: quem os desenha escuta estes avisos.
+export const POPCORN_EVENT = 'cineoracle:popcorn';
+export function popcornChanged(chips = false) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new Event(POPCORN_EVENT));
+  if (chips) notifyJackpotChipsChanged();
+}
+
+export async function fetchPopcorn(): Promise<PopcornState> {
+  return unwrap<PopcornState>(await supabase.rpc('get_popcorn'));
+}
+
+export async function harvestPopcorn(): Promise<{ got: number; state: PopcornState }> {
+  return unwrap(await supabase.rpc('popcorn_harvest'));
+}
+
+export async function claimMission(key: string): Promise<{ hours: number; state: PopcornState }> {
+  return unwrap(await supabase.rpc('popcorn_claim_mission', { p_key: key }));
+}
+
+export async function buyItem(item: string): Promise<{ item: string; kind: ShopItem['kind']; state: PopcornState }> {
+  return unwrap(await supabase.rpc('popcorn_buy', { p_item: item }));
+}
+
+export async function equipKit(item: string): Promise<{ frame_id: string; banner_id: string }> {
+  return unwrap(await supabase.rpc('popcorn_equip_kit', { p_item: item }));
+}
+
+export async function cleanTank(): Promise<{ bait: number; state: PopcornState }> {
+  return unwrap(await supabase.rpc('popcorn_tank_clean'));
+}
+
+export async function feedTank(): Promise<{ fed: number; state: PopcornState }> {
+  return unwrap(await supabase.rpc('popcorn_tank_feed'));
+}
+
+export async function fetchLake(): Promise<Lake> {
+  return unwrap<Lake>(await supabase.rpc('popcorn_lake'));
+}
+
+export async function castBait(board: number, region: number): Promise<CastResult> {
+  return unwrap<CastResult>(await supabase.rpc('popcorn_cast', { p_board: board, p_region: region }));
+}
+
+export interface CatchResult {
+  outcome: 'kept' | 'sold' | 'eaten';
+  species: string;
+  prize: ChipKind | null;
+  state: PopcornState;
+}
+export async function decideCatch(keep: boolean): Promise<CatchResult> {
+  return unwrap<CatchResult>(await supabase.rpc('popcorn_catch', { p_keep: keep }));
+}
+
+export async function sellFish(fish: number): Promise<{ prize: ChipKind; species: string; state: PopcornState }> {
+  return unwrap(await supabase.rpc('popcorn_fish_sell', { p_fish: fish }));
+}
+
+// recolher um peixe morto do PRÓPRIO aquário (no perfil, quem toca primeiro leva)
+export async function collectDead(owner: string, fish: number): Promise<{ prize: 'chip' | 'special'; species: string }> {
+  return unwrap(await supabase.rpc('aquarium_collect', { p_owner: owner, p_fish: fish }));
+}
+
+// quanto vale um peixe vivo na banca (a mesma regra do banco, só para o rótulo)
+export const sellChip = (rarity: Rarity): ChipKind => (rarity === 'legendary' ? 'legend' : rarity === 'epic' ? 'special' : 'common');

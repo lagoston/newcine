@@ -47,11 +47,19 @@ import {
   type LiveScene,
   type LiveTarget,
 } from './kit';
-import { fishGrid, type Species } from './fish';
+import type { Species } from './fish';
+import { SWIM, anyFishGrid, type AnySpecies } from './fishMore';
+import { DECOR_AT, decorSprite } from './decorArt';
 
 export type { Species };
 export interface FishState {
-  species: Species;
+  // 11/12/2026 (a Pipoqueira): o aquário agora mostra os peixes de verdade da
+  // pessoa, de qualquer espécie do lago e vários da mesma. `id` separa um do
+  // outro (sem ele, vale a espécie, como no kit de antes); `prize` é a ficha
+  // que sobe quando alguém recolhe o peixe morto.
+  id?: string;
+  prize?: ChipKind;
+  species: AnySpecies;
   gen: number;
   status: 'alive' | 'dead' | 'away';
   age_h: number;
@@ -61,14 +69,16 @@ export interface FishState {
 
 export interface AquariumScene extends LiveScene {
   setFish(fish: FishState[]): void;
+  // os enfeites comprados com pipoca e a sujeira do vidro (0 limpo, 1, 2)
+  setTank(tank: { decor: string[]; dirty: number }): void;
 }
 
 // ---------------------------------------------------------------------------
 // Os peixes (a grade ponto a ponto mora em fish.ts)
 // ---------------------------------------------------------------------------
 
-function gridCanvas(sp: Species, young: boolean, frame: number): HTMLCanvasElement {
-  const g = fishGrid(sp, young, frame);
+function gridCanvas(sp: AnySpecies, young: boolean, frame: number): HTMLCanvasElement {
+  const g = anyFishGrid(sp, young, frame);
   const c = canvas(g.w, g.h);
   const ctx = c.getContext('2d') as Ctx;
   g.cells.forEach((col, i) => {
@@ -86,7 +96,7 @@ interface FishSprites {
   dead: HTMLCanvasElement[];
 }
 
-function makeFish(sp: Species, young: boolean): FishSprites {
+function makeFish(sp: AnySpecies, young: boolean): FishSprites {
   const right = [0, 1].map((f) => gridCanvas(sp, young, f));
   const left = right.map(flipX);
   const paleR = right.map((c) => recolor(c, fade(0.32)));
@@ -96,7 +106,7 @@ function makeFish(sp: Species, young: boolean): FishSprites {
 }
 
 let fishCache: Record<string, FishSprites> | null = null;
-function fishSprites(sp: Species, young: boolean): FishSprites {
+function fishSprites(sp: AnySpecies, young: boolean): FishSprites {
   fishCache ??= {};
   const key = `${sp}${young ? 'y' : 'a'}`;
   return (fishCache[key] ??= makeFish(sp, young));
@@ -114,7 +124,9 @@ const CHEST_PAL = { k: '#2a1608', b: '#8a5427', d: '#6b3d19', y: '#e8b33c', o: '
 // ---------------------------------------------------------------------------
 
 interface Fish {
-  species: Species;
+  key: string;
+  prize?: ChipKind;
+  species: AnySpecies;
   gen: number;
   status: 'alive' | 'dead' | 'dying';
   young: boolean;
@@ -183,7 +195,9 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     for (let i = 0; i < nCorals; i += 1) layout.corals.push({ fx: r() < 0.5 ? 0.38 + r() * 0.16 : 0.8 + r() * 0.06, size: 0.8 + r() * 0.5, hue: r() });
   }
 
-  const fish = new Map<Species, Fish>();
+  const fish = new Map<string, Fish>();
+  let decor: string[] = [];
+  let dirty = 0;
   const bubbles: Bubble[] = [];
   const ripples: { x: number; y: number; at: number }[] = [];
   const pops: Pop[] = [];
@@ -377,15 +391,15 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
   // -------------------------------------------------------------------------
   // Os peixes
   // -------------------------------------------------------------------------
-  const seenKey = (sp: Species) => (opts.ownerKey ? `cineoracle:aquario:${opts.ownerKey}:${sp}` : '');
-  function seenGen(sp: Species): number {
+  const seenKey = (sp: string) => (opts.ownerKey ? `cineoracle:aquario:${opts.ownerKey}:${sp}` : '');
+  function seenGen(sp: string): number {
     try {
       return Number(localStorage.getItem(seenKey(sp)) || 0);
     } catch {
       return Number.MAX_SAFE_INTEGER;
     }
   }
-  function markSeen(sp: Species, gen: number) {
+  function markSeen(sp: string, gen: number) {
     try {
       localStorage.setItem(seenKey(sp), String(gen));
     } catch {
@@ -393,7 +407,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     }
   }
 
-  function floatSpot(sp: Species, gen: number): number {
+  function floatSpot(sp: string, gen: number): number {
     const r = rng(hashSeed(`${seed}:${sp}:${gen}`));
     // longe do canto de cima à direita (a engrenagem do perfil mora ali)
     return W * (0.16 + r() * 0.58);
@@ -401,10 +415,13 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
 
   function spawn(state: FishState, now: number): Fish {
     const r = Math.random;
+    const key = state.id ?? state.species;
     const home = state.species === 'clown';
     const x = home ? anemoneX() + (r() - 0.5) * 16 : W * (0.2 + r() * 0.6);
     const y = home ? anemoneY() - 6 - r() * 6 : lerp(swimTop(), swimBottom(), 0.3 + r() * 0.4);
     const f: Fish = {
+      key,
+      prize: state.prize,
       species: state.species,
       gen: state.gen,
       status: state.status === 'dead' ? 'dead' : 'alive',
@@ -419,26 +436,27 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       ty: y,
       mode: home ? 'home' : 'roam',
       until: now,
-      floatX: floatSpot(state.species, state.gen),
+      floatX: floatSpot(key, state.gen),
       dyingAt: 0,
       bagAt: 0,
       net: null,
     };
-    if (opts.live && state.status === 'alive' && opts.ownerKey && seenGen(state.species) < state.gen && state.age_h < 72) {
+    if (opts.live && state.status === 'alive' && opts.ownerKey && seenGen(key) < state.gen && state.age_h < 72) {
       f.bagAt = now + 400 + r() * 600;
       f.x = clamp(W * (0.3 + r() * 0.4), 12, W - 12);
       f.y = surfaceY + 5;
     }
     if (state.status !== 'alive' || !opts.live) {
-      if (opts.ownerKey) markSeen(state.species, state.gen);
+      if (opts.ownerKey) markSeen(key, state.gen);
     }
     return f;
   }
 
   function setFish(list: FishState[]) {
     const now = performance.now();
-    for (const sp of ['clown', 'tang'] as Species[]) {
-      const st = list.find((f) => f.species === sp);
+    const keys = new Set<string>([...fish.keys(), ...list.map((f) => f.id ?? f.species)]);
+    for (const sp of keys) {
+      const st = list.find((f) => (f.id ?? f.species) === sp);
       const cur = fish.get(sp);
       if (!st || st.status === 'away') {
         if (cur && !cur.net) fish.delete(sp);
@@ -484,7 +502,9 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     } else {
       f.mode = 'roam';
       f.tx = W * (0.06 + r() * 0.88);
-      f.ty = lerp(top, bottom, night ? 0.55 + r() * 0.45 : 0.1 + r() * 0.8);
+      // cada espécie tem a sua altura (o linguado na areia, o peixe-voador em cima)
+      const [b0, b1] = SWIM[f.species].band;
+      f.ty = f.species === 'tang' ? lerp(top, bottom, night ? 0.55 + r() * 0.45 : 0.1 + r() * 0.8) : lerp(top, bottom, b0 + r() * (b1 - b0));
       f.until = now + 3000 + r() * 4000;
     }
   }
@@ -494,7 +514,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     if (f.bagAt) {
       if (now < f.bagAt + 2600) return;
       f.bagAt = 0;
-      markSeen(f.species, f.gen);
+      markSeen(f.key, f.gen);
       f.vy = 8;
     }
     if (f.status === 'dead') {
@@ -513,7 +533,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     }
     if (now > f.until || (f.mode !== 'nestle' && Math.hypot(f.tx - f.x, f.ty - f.y) < 2)) pickTarget(f, now);
     const night = lamp < 0.5;
-    let max = f.species === 'clown' ? 11 : 17;
+    let max = SWIM[f.species].speed;
     if (f.mode === 'nestle') max = 5;
     if (f.mode === 'flee') max = 32;
     if (night) max *= 0.45;
@@ -750,6 +770,38 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     }
   }
 
+  // Os enfeites comprados com pipoca: pousados na areia, cada um no seu canto
+  // (decorArt.ts), meio enterrados, atrás dos peixes.
+  function drawDecor(ctx: Ctx) {
+    for (const id of decor) {
+      const img = decorSprite(id);
+      const fx = DECOR_AT[id];
+      if (!img || fx === undefined) continue;
+      const cx = Math.round(W * fx);
+      ctx.drawImage(img, Math.round(cx - img.width / 2), floorAt(cx) - img.height + 2);
+    }
+  }
+
+  // O vidro por limpar: o limo sobe pelos cantos (1) e toma o vidro (2).
+  function drawDirt(ctx: Ctx) {
+    if (dirty <= 0) return;
+    const r = rng(hashSeed(`limo:${seed}`));
+    const n = dirty > 1 ? Math.round((W * H) / 70) : Math.round((W * H) / 190);
+    ctx.fillStyle = rgba('#3f7a2c', dirty > 1 ? 0.5 : 0.4);
+    for (let i = 0; i < n; i += 1) {
+      // mais limo perto das bordas e do fundo
+      const edge = r() < 0.6;
+      const x = edge ? (r() < 0.5 ? r() * W * 0.14 : W - r() * W * 0.14) : r() * W;
+      const y = edge ? surfaceY + 2 + r() * (H - surfaceY - 2) : H - r() * r() * (H - surfaceY);
+      const size = r() < 0.3 ? 2 : 1;
+      ctx.fillRect(Math.round(x), Math.round(y), size, size);
+    }
+    if (dirty > 1) {
+      ctx.fillStyle = rgba('#3f7a2c', 0.1);
+      ctx.fillRect(0, surfaceY + 1, W, H);
+    }
+  }
+
   const scene: AquariumScene = {
     resize(w, h) {
       W = Math.max(40, w);
@@ -758,10 +810,14 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       for (const f of fish.values()) {
         f.x = clamp(f.x, 6, W - 6);
         f.y = clamp(f.y, f.status === 'alive' ? swimTop() : surfaceY - 1, swimBottom());
-        f.floatX = floatSpot(f.species, f.gen);
+        f.floatX = floatSpot(f.key, f.gen);
       }
     },
     setFish,
+    setTank(tank) {
+      decor = tank.decor;
+      dirty = tank.dirty;
+    },
     step(dt, now) {
       if (now - lastLampCheck > 30000) {
         lastLampCheck = now;
@@ -817,6 +873,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       drawWeeds(ctx, now, false);
       drawAnemone(ctx, now, false);
       drawChest(ctx, now);
+      drawDecor(ctx);
       const list = [...fish.values()];
       const swimming = list.filter((f) => f.status === 'alive' && !f.bagAt && !f.net);
       // o peixe-palhaço escondido fica entre os tentáculos (atrás dos da frente)
@@ -835,6 +892,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       for (const f of list) drawNet(ctx, f, now);
       drawRipples(ctx, now);
       drawPops(ctx, now);
+      drawDirt(ctx);
       ctx.drawImage(glass, 0, 0);
     },
     targets(): LiveTarget[] {
@@ -843,7 +901,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       for (const f of fish.values()) {
         if (f.status !== 'dead' || f.net) continue;
         const img = spriteFor(f);
-        out.push({ id: f.species, x: f.x - img.width / 2 - 4, y: f.y - img.height / 2 - 3, w: img.width + 8, h: img.height + 8 });
+        out.push({ id: f.key, x: f.x - img.width / 2 - 4, y: f.y - img.height / 2 - 3, w: img.width + 8, h: img.height + 8 });
       }
       return out;
     },
@@ -863,18 +921,18 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       }
     },
     begin(id, now) {
-      const f = fish.get(id as Species);
+      const f = fish.get(id);
       if (!f || f.status !== 'dead') return;
       f.net = { at: now, phase: 'down', phaseAt: now, carry: false };
     },
     finish(id, ok, now) {
-      const f = fish.get(id as Species);
+      const f = fish.get(id);
       if (!f?.net) return;
       if (ok) {
         f.net.carry = true;
         f.net.phase = 'up';
         f.net.phaseAt = now;
-        pops.push({ kind: f.species === 'clown' ? 'chip' : 'special', x: f.x, y: surfaceY + 6, at: now + 380 });
+        pops.push({ kind: f.prize ?? (f.species === 'clown' ? 'chip' : 'special'), x: f.x, y: surfaceY + 6, at: now + 380 });
       } else {
         f.net.phase = 'back';
         f.net.phaseAt = now;

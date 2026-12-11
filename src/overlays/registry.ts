@@ -45,11 +45,18 @@ export interface JackpotParams {
   onClose?: () => void;
 }
 
+// 11/12/2026: a Pipoqueira (abas machine e shop) e o Aquário (tank e lake), dois modais
+export interface PopcornParams {
+  tab?: 'machine' | 'shop' | 'tank' | 'lake';
+}
+
 export type OverlaySpec = {
   // o menu do título (MovieDetailsModal)
   title: TitleParams;
   // a gaveta do Poster Jackpot, por cima de qualquer página
   jackpot: JackpotParams;
+  // o modal da Pipoqueira
+  popcorn: PopcornParams;
 };
 export type OverlayKind = keyof OverlaySpec;
 
@@ -79,4 +86,5 @@ export const OVERLAYS: OverlayRegistry = {
     fromAddress: ([mediaType, id]) => ((mediaType === 'movie' || mediaType === 'tv') && /^\d{1,9}$/.test(id ?? '') && Number(id) > 0 ? { mediaType, id: Number(id) } : null),
   },
   jackpot: { load: () => import('./layers/JackpotLayer') },
+  popcorn: { load: () => import('./layers/PopcornLayer') },
 };

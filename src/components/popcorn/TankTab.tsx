@@ -1,0 +1,258 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import LiveBannerStage, { type TankFeed } from '../liveBanners/LiveBannerStage';
+import { cleanTank, collectDead, feedTank, sellChip, sellFish, type TankFish } from '../../lib/popcorn';
+import { fill, plural } from './copy';
+import { Bait, Chip, FishSprite, ShopSprite, algaeUrl } from './art';
+import { SPECIES } from './species';
+import { Btn, FilmLink, Life, fmtClock, onFail, say, useSecond, type TabProps } from './ui';
+
+// O aquário da pessoa (11/12/2026).
+//
+// Pedido do Bruno (10/12/2026): "quando o usuário limpar o aquário que deve ser
+// a ação permitida a cada 24 horas, ele ganha uma isca para pescar", "o usuário
+// precisa dar comida toda semana senão a vida dos peixes baixa e eles morrem",
+// "coloque um limite que achar interessante e o usuário sempre tem a opção de
+// vender peixes" e "O aquário item e banner devem refletir a realidade do
+// aquário do usuário".
+//
+// O vidro daqui é a MESMA cena do banner do perfil (liveBanners/aquarium.ts),
+// alimentada com os peixes, os enfeites e o limo de verdade. Limpar é esfregar:
+// seis manchas de limo no vidro, uma por toque.
+
+const DAY = 86400000;
+// onde o limo aparece no vidro (% da largura e da altura)
+const ALGAE: [number, number][] = [
+  [12, 30],
+  [34, 62],
+  [52, 24],
+  [70, 58],
+  [86, 32],
+  [24, 80],
+];
+
+const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, reload, go }) => {
+  const t = c.tank;
+  const tank = state.tank;
+  const [busy, setBusy] = useState<string | null>(null);
+  const [armed, setArmed] = useState<number | null>(null);
+  const [scrub, setScrub] = useState<number[] | null>(null);
+  const disarm = useRef<number>();
+  useEffect(() => () => window.clearTimeout(disarm.current), []);
+  const waitClean = tank?.clean_at ? Date.parse(tank.clean_at) - clock() : 0;
+  useSecond(waitClean > 0);
+
+  const feed = useMemo<TankFeed | null>(
+    () => (tank ? { fish: tank.fish.map((f) => ({ id: f.id, sp: f.sp, hp: f.hp, dead: f.dead })), decor: tank.decor, dirty: scrub ? 2 : tank.dirty } : null),
+    [tank, scrub],
+  );
+
+  // o vidro ficou limpável com o modal aberto: o botão volta sozinho
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!tank?.clean_at || waitClean > 0 || asked.current === tank.clean_at) return;
+    asked.current = tank.clean_at;
+    reload();
+  }, [tank?.clean_at, waitClean, reload]);
+
+  if (!tank || !feed) {
+    return (
+      <div className="pop-empty">
+        <ShopSprite item="tank" scale={6} />
+        <p>{t.none}</p>
+        <Btn tone="red" onClick={() => go('shop')}>
+          {t.goShop}
+        </Btn>
+      </div>
+    );
+  }
+
+  const alive = tank.fish.filter((f) => !f.dead);
+  const fedDays = alive.length ? Math.min(...alive.map((f) => 7 - (clock() - Date.parse(f.fed_at)) / DAY)) : 7;
+
+  const finishClean = async () => {
+    setBusy('clean');
+    try {
+      const out = await cleanTank();
+      apply(out.state, { studio: true });
+      say(out.bait > 0 ? t.cleanDone : t.cleanDoneFull);
+    } catch (error) {
+      onFail(error, c, apply);
+    } finally {
+      setScrub(null);
+      setBusy(null);
+    }
+  };
+  const wipe = (id: number) => {
+    if (!scrub || busy) return;
+    const rest = scrub.filter((x) => x !== id);
+    setScrub(rest);
+    if (rest.length === 0) void finishClean();
+  };
+
+  const giveFood = async () => {
+    setBusy('feed');
+    try {
+      const out = await feedTank();
+      apply(out.state, { studio: true });
+      say(t.fed);
+    } catch (error) {
+      onFail(error, c, apply);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sell = async (fish: TankFish) => {
+    if (armed !== fish.id) {
+      setArmed(fish.id);
+      window.clearTimeout(disarm.current);
+      disarm.current = window.setTimeout(() => setArmed(null), 4000);
+      return;
+    }
+    setArmed(null);
+    setBusy(`f${fish.id}`);
+    try {
+      const out = await sellFish(fish.id);
+      apply(out.state, { studio: true, chips: true });
+      say(fill(t.sold, { chip: c.chip[out.prize] }));
+    } catch (error) {
+      onFail(error, c, apply);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const collect = async (fish: TankFish) => {
+    setBusy(`f${fish.id}`);
+    try {
+      const out = await collectDead(userId, fish.id);
+      say(fill(t.collected, { chip: c.chip[out.prize === 'special' ? 'special' : 'common'] }));
+      // recolher não devolve o estado: busca de novo, e a sala e as fichas mudaram
+      apply({ ...state, tank: { ...tank, fish: tank.fish.filter((f) => f.id !== fish.id) } }, { studio: true, chips: true });
+      reload();
+    } catch (error) {
+      onFail(error, c, apply);
+      reload();
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <>
+      <section className="pop-stage pop-stage--tank">
+        <div className={`pop-glass ${scrub ? 'is-scrubbing' : ''}`}>
+          <LiveBannerStage banner="aquarium" ownerId={userId} tank={feed} />
+          {scrub ? (
+            <div className="pop-algae" role="group" aria-label={t.scrub}>
+              {ALGAE.map(([x, y], i) =>
+                scrub.includes(i) ? (
+                  <button
+                    key={i}
+                    type="button"
+                    className="pop-algae-spot"
+                    style={{ left: `${x}%`, top: `${y}%`, backgroundImage: algaeUrl() }}
+                    aria-label={t.scrub}
+                    onClick={() => wipe(i)}
+                    onPointerEnter={(e) => e.buttons > 0 && wipe(i)}
+                  />
+                ) : null,
+              )}
+            </div>
+          ) : null}
+        </div>
+        {scrub ? <p className="pop-clock">{t.scrub}</p> : null}
+        <div className="pop-tank-bar">
+          <span className="pop-chipline">
+            {fill(t.count, { n: tank.fish.length, cap: tank.cap })}
+            <span className="pop-chipline-bait">
+              <Bait /> {tank.bait}/{tank.bait_cap}
+            </span>
+          </span>
+          <div className="pop-tank-actions">
+            {waitClean > 0 ? (
+              <span className="pop-wait">
+                {t.cleanIn} <b>{fmtClock(waitClean)}</b>
+              </span>
+            ) : (
+              <Btn tone="water" small disabled={!!scrub} busy={busy === 'clean'} onClick={() => setScrub(ALGAE.map((_, i) => i))}>
+                {t.clean}
+                <span className="pop-btn-count">
+                  +1 <Bait />
+                </span>
+              </Btn>
+            )}
+            <Btn tone="butter" small disabled={alive.length === 0} busy={busy === 'feed'} onClick={giveFood}>
+              {t.feed}
+            </Btn>
+          </div>
+        </div>
+        {alive.length ? (
+          <p className={`pop-fine pop-food ${fedDays <= 0 ? 'is-low' : ''}`}>
+            {t.food}: {fedDays > 0 ? plural(t.foodFull, Math.ceil(fedDays)) : t.foodLow}
+          </p>
+        ) : null}
+      </section>
+
+      {tank.pending ? (
+        <button type="button" className="pop-note" onClick={() => go('lake')}>
+          <FishSprite species={tank.pending} scale={2} /> {t.pending}
+        </button>
+      ) : null}
+
+      {tank.fish.length === 0 ? (
+        <div className="pop-empty pop-empty--small">
+          <p>{t.empty}</p>
+          <Btn tone="water" small onClick={() => go('lake')}>
+            {t.goLake}
+          </Btn>
+        </div>
+      ) : (
+        <ul className="pop-fishlist">
+          {tank.fish.map((fish) => {
+            const info = SPECIES[fish.sp];
+            const chip = sellChip(fish.rarity);
+            return (
+              <li key={fish.id} className={`pop-fish pop-fish--${fish.rarity} ${fish.dead ? 'is-dead' : ''}`}>
+                <span className="pop-fish-art">
+                  <FishSprite species={fish.sp} scale={3} />
+                </span>
+                <span className="pop-fish-text">
+                  <b className="pop-good-name">{info ? (isPt ? info.pt : info.en) : fish.sp}</b>
+                  <span className="pop-tags">
+                    <span className={`pop-rarity pop-rarity--${fish.rarity}`}>{c.rarity[fish.rarity]}</span>
+                    {fish.friend && fish.rarity === 'common' ? <span className="pop-rarity pop-rarity--friend">{t.friend}</span> : null}
+                  </span>
+                  {fish.dead ? <span className="pop-fine">{t.dead}</span> : <Life hp={fish.hp} label={t.hp} />}
+                  {info ? <FilmLink film={info.film} isPt={isPt} label={c.film} /> : null}
+                </span>
+                <span className="pop-good-buy">
+                  {fish.dead ? (
+                    <Btn tone="cream" small busy={busy === `f${fish.id}`} onClick={() => collect(fish)}>
+                      {t.collect}
+                    </Btn>
+                  ) : (
+                    <Btn tone={armed === fish.id ? 'butter' : 'cream'} small busy={busy === `f${fish.id}`} onClick={() => sell(fish)} aria-label={`${t.sell}: 1 ${c.chip[chip]}`}>
+                      {armed === fish.id ? c.shop.confirm : t.sell}
+                      <span className="pop-btn-count">
+                        +1 <Chip kind={chip} />
+                      </span>
+                    </Btn>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="pop-fine pop-rule">{t.rule}</p>
+      <div className="pop-more">
+        <Btn tone="cream" small onClick={() => go('shop')}>
+          {t.decor}
+        </Btn>
+      </div>
+    </>
+  );
+};
+
+export default TankTab;

@@ -1549,7 +1549,8 @@
     "preview": "Assim fica o seu perfil",
     "kit": {
       "owned": "Kit da Cobra · é seu",
-      "locked": "Kit da Cobra · ficha especial"
+      "locked": "Kit da Cobra · ficha especial",
+      "popcorn": "Kit da Cobra · pipocas"
     }
   },
   "reviews": {
@@ -4301,6 +4302,8 @@
       "mood": "{{item}}",
       "turntable": "Toca-discos",
       "rifle": "Rifle de parede",
+      "popcorn": "Pipoqueira",
+      "fishtank": "Aquário",
       "tree": "Árvore de latinha",
       "treeGift": "{{name}}: tem um presente esperando"
     },
@@ -4327,6 +4330,8 @@
       "fort": "a cabana de cobertor",
       "fridge": "o frigobar",
       "turntable": "o toca-discos",
+      "fishtank": "o aquário",
+      "robot": "o robô pipoqueiro",
       "tree": "a árvore de Natal"
     },
     "arrange": {
@@ -4380,6 +4385,8 @@
         "fort": "Cabana de cobertor",
         "fridge": "Frigobar",
         "turntable": "Toca-discos",
+        "fishtank": "Aquário",
+        "robot": "Robô pipoqueiro",
         "projector": "projetor",
         "rug": "tapete",
         "lamp": "Abajur",
@@ -4458,7 +4465,7 @@
       "armchair": "a poltrona",
       "rug": "o tapete",
       "lamp": "o abajur",
-      "popcorn": "a pipoqueira",
+      "popcorn": "a pipoqueira dourada",
       "curtain": "a cortina da tela",
       "bigScreen": "a tela grande",
       "marquee": "o letreiro de lâmpadas",

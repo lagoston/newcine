@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Ctx } from './pixel';
 import { festLevel, type FestLevel } from './festLevel';
 import type { PersonaWorld } from '../../lib/personaWorld';
+import type { ItemEnv, Kit } from './studio';
 
 // Os desenhos II e III da árvore e do portal chegam sob demanda (01/12/2026).
 //
@@ -27,6 +28,30 @@ export interface FestArt {
 let slot: FestArt | null = null;
 let pending: Promise<void> | null = null;
 const listeners = new Set<() => void>();
+
+// 11/12/2026 (a Pipoqueira): a mesma vaga serve o aquário e o robô pipoqueiro
+// (popArt.ts), que só baixam para quem tem um dos dois.
+type PopId = 'fishtank' | 'robot';
+export interface PopArt {
+  draw: (id: PopId, k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv) => void;
+  paint: (id: PopId, k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv, tick: number, still: boolean) => void;
+}
+let pop: PopArt | null = null;
+let popAsked = false;
+// o desenho, ou null enquanto não chega (e já pede para ele vir)
+export function popArt(): PopArt | null {
+  if (!pop && !popAsked) {
+    popAsked = true;
+    import('./popArt').catch(() => {
+      popAsked = false;
+    });
+  }
+  return pop;
+}
+export function registerPopArt(art: PopArt): void {
+  pop = art;
+  listeners.forEach((listener) => listener());
+}
 
 export const festArt = (): FestArt | null => slot;
 
@@ -69,8 +94,11 @@ export const drawableFestLevel = (world: Pick<PersonaWorld, 'tags'>, base: strin
 
 // Para quem desenha num efeito (a cena do estúdio, a sala do painel): true
 // quando os desenhos chegaram, para entrar nas dependências e redesenhar.
-export function useFestArtReady(): boolean {
-  const [ready, setReady] = useState(() => Boolean(slot));
-  useEffect(() => (ready ? undefined : onFestArt(() => setReady(true))), [ready]);
+// 11/12/2026: virou um número (1 = os da festa, 2 = os da Pipoqueira, 3 = os
+// dois), para a cena se redesenhar também quando chega o segundo.
+export function useFestArtReady(): number {
+  const count = () => (slot ? 1 : 0) + (pop ? 2 : 0);
+  const [ready, setReady] = useState(count);
+  useEffect(() => (ready === 3 ? undefined : onFestArt(() => setReady(count()))), [ready]);
   return ready;
 }

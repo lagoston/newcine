@@ -1,0 +1,175 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import OracleSheet from '../OracleSheet';
+import { useAuth } from '../../lib/auth';
+import { overlays } from '../../overlays';
+import { fetchPopcorn, gameOf, popcornChanged, type PopGame, type PopcornState, type PopTab } from '../../lib/popcorn';
+import { popCopy } from './copy';
+import { Bag, Bait, Chip } from './art';
+import { Btn, type TabProps } from './ui';
+import MachineTab from './MachineTab';
+import ShopTab from './ShopTab';
+import TankTab from './TankTab';
+import LakeTab from './LakeTab';
+import '../../styles/pixelSheet.css';
+import '../../styles/popcorn.css';
+
+// Os modais da Pipoqueira e do Aquário (11/12/2026): o jogo novo do estúdio.
+//
+// Pedido do Bruno (10/12/2026, 20h07): "Vamos fazer a maior implantação dos
+// últimos tempos [...] Modal pipoqueira, quando ela for adicionada ao estudo,
+// terá um timer no estilo colheita feliz, a cada 24 horas ela vai dar um
+// saquinho de pipocas."
+//
+// E, com a primeira versão já montada (10/12/2026, 21h08): "Popcorn e aquário
+// devem ser modais separados". São DOIS modais, com a mesma casca:
+//
+//   A Pipoqueira (abre pela pipoqueira ou pelo robô do estúdio)
+//   • Pipoqueira: a bandeja (um saquinho a cada 24 h, 12 h com o robô), as
+//     três missões do dia que adiantam o relógio e o robô de quem traz um amigo;
+//   • Cobra: a banca, onde pipoca vira o aquário (30), o kit dele (60) e os
+//     enfeites. O pântano está na vitrine, "fora de serviço".
+//
+//   O Aquário (abre pelo aquário do estúdio; é o minijogo desse móvel)
+//   • Aquário: os peixes de verdade, limpar o vidro (a cada 24 h, rende uma
+//     isca) e dar comida (toda semana, senão a vida cai);
+//   • Lago: o boletim do tempo e as nove regiões. Uma isca, uma região; no
+//     fim as outras mostram o que escondiam.
+//
+// Quem pede uma aba do outro modal (o aquário vazio manda à banca; a banca
+// abre o aquário) fecha este e abre aquele.
+//
+// Todas as regras e os sorteios são do banco (lib/popcorn.ts). Este arquivo é
+// a casca: carrega o estado, guarda a aba e a bolsa (pipocas, iscas, fichas).
+
+const TABS: Record<PopGame, PopTab[]> = { popcorn: ['machine', 'shop'], aquarium: ['tank', 'lake'] };
+
+const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: PopTab }> = ({ open, onClose, initialTab }) => {
+  const { i18n } = useTranslation();
+  const isPt = !!i18n.language?.startsWith('pt');
+  const c = popCopy(i18n.language);
+  const { session } = useAuth();
+  const userId = session?.user?.id ?? '';
+  const [state, setState] = useState<PopcornState | null>(null);
+  const [failed, setFailed] = useState(false);
+  // qual dos dois modais este é (não muda enquanto ele vive)
+  const [game] = useState<PopGame>(() => gameOf(initialTab));
+  const [tab, setTab] = useState<PopTab>(initialTab ?? 'machine');
+  // a diferença entre o relógio do banco e o do aparelho
+  const skew = useRef(0);
+  // o que mudou e a sala (ou o saldo de fichas) precisa saber ao fechar
+  const dirty = useRef({ studio: false, chips: false });
+
+  const stamp = useRef('');
+  const take = useCallback((next: PopcornState) => {
+    // só uma resposta nova do banco acerta o relógio (um estado remendado aqui repete o `now` antigo)
+    if (next.now !== stamp.current) {
+      stamp.current = next.now;
+      skew.current = Date.parse(next.now) - Date.now();
+    }
+    setState(next);
+  }, []);
+  const apply = useCallback<TabProps['apply']>(
+    (next, changed) => {
+      take(next);
+      if (changed?.studio) dirty.current.studio = true;
+      if (changed?.chips) {
+        dirty.current.chips = true;
+        // o saldo do Jackpot aparece em outros lugares da tela: avisa já
+        popcornChanged(true);
+      }
+    },
+    [take],
+  );
+  const reload = useCallback(() => {
+    setFailed(false);
+    fetchPopcorn()
+      .then(take)
+      .catch((error) => {
+        console.error('Pipoqueira:', error);
+        setFailed(true);
+      });
+  }, [take]);
+  const clock = useCallback(() => Date.now() + skew.current, []);
+
+  useEffect(() => {
+    if (open) reload();
+  }, [open, reload]);
+  // ao fechar: a sala se redesenha com o que mudou (o aquário, os peixes, o número de saquinhos)
+  useEffect(() => {
+    if (open || !dirty.current.studio) return;
+    dirty.current.studio = false;
+    popcornChanged(false);
+  }, [open]);
+
+  // uma aba daqui troca; uma do outro modal fecha este e abre aquele
+  const go = useCallback(
+    (next: PopTab) => {
+      if (gameOf(next) === game) {
+        setTab(next);
+        return;
+      }
+      onClose();
+      overlays.open('popcorn', { tab: next });
+    },
+    [game, onClose],
+  );
+
+  const tank = state?.tank ?? null;
+  const props: TabProps | null = state && userId ? { c, isPt, state, userId, clock, apply, reload, go } : null;
+
+  return (
+    <OracleSheet open={open} onClose={onClose} title={c.titles[game]} size="lg" skin="pixel" bodyClassName={`pop-root pop-root--${game}`} contentKey={tab}>
+      <div className="pop-top">
+        <div className="pop-tabs" role="tablist" aria-label={c.titles[game]}>
+          {TABS[game].map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={tab === id} className={`pop-tab pop-tab--${id} ${tab === id ? 'is-on' : ''}`} onClick={() => setTab(id)}>
+              {c.tabs[id]}
+              {id === 'machine' && state && state.ready > 0 && tab !== 'machine' ? <i className="pop-dot" aria-hidden /> : null}
+              {id === 'lake' && tank && (tank.bait > 0 || tank.pending) && tab !== 'lake' ? <i className="pop-dot" aria-hidden /> : null}
+            </button>
+          ))}
+        </div>
+        {state ? (
+          <div className="pop-purse" aria-live="polite">
+            <span className="pop-purse-item" title={c.popcorn}>
+              <Bag /> <b>{state.popcorn}</b> <span className="sr-only">{c.popcorn}</span>
+            </span>
+            {tank && game === 'aquarium' ? (
+              <span className="pop-purse-item" title={c.bait}>
+                <Bait /> <b>{tank.bait}</b> <span className="sr-only">{c.bait}</span>
+              </span>
+            ) : null}
+            <span className="pop-purse-item pop-purse-chips">
+              {(['common', 'special', 'legend'] as const).map((kind) => (
+                <span key={kind} title={c.chip[kind]}>
+                  <Chip kind={kind} /> <b>{state.chips[kind]}</b> <span className="sr-only">{c.chip[kind]}</span>
+                </span>
+              ))}
+            </span>
+          </div>
+        ) : null}
+      </div>
+
+      {props ? (
+        <div className="pop-tabpanel" role="tabpanel" key={tab}>
+          {tab === 'machine' ? <MachineTab {...props} /> : tab === 'shop' ? <ShopTab {...props} /> : tab === 'tank' ? <TankTab {...props} /> : <LakeTab {...props} />}
+        </div>
+      ) : failed ? (
+        <div className="pop-empty">
+          <p>{c.failed}</p>
+          <Btn tone="butter" onClick={reload}>
+            {c.retry}
+          </Btn>
+        </div>
+      ) : (
+        <div className="pop-empty" role="status">
+          <Bag scale={4} className="pop-loading" />
+          <p>{c.loading}</p>
+        </div>
+      )}
+    </OracleSheet>
+  );
+};
+
+export default PopcornSheet;

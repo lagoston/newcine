@@ -179,6 +179,18 @@ export function useStudioDoors(options: {
         ? { label: t('studio.spots.terror'), to: roomPath(TERROR_CLUB), onClick: onLeave }
         : { label: t('studio.spots.terrorVia', { name: ownerUsername ?? '' }), to: roomPath(TERROR_CLUB, ownerUsername ?? null), onClick: onLeave };
     }
+    // 11/12/2026: a pipoqueira (com o número de saquinhos prontos) e o robô
+    // abrem o modal da Pipoqueira; o aquário abre o dele. Só no estúdio da própria pessoa
+    if (isOwn) {
+      const toPopcorn = (tab?: 'tank') => () => {
+        pokeItem(tab ? 'fishtank' : 'robot');
+        overlays.open('popcorn', { tab });
+      };
+      hotspots.popcorn = { label: t('studio.spots.popcorn'), badge: world?.pop?.ready || undefined, onClick: toPopcorn() };
+      // o robô abre a mesma aba, sem repetir o número
+      hotspots.robot = { ...hotspots.popcorn, badge: undefined };
+      hotspots.fishtank = { label: t('studio.spots.fishtank'), onClick: toPopcorn('tank') };
+    }
     // os móveis da Cobra (17/11/2026): tocar só faz reagir (o toca-discos
     // toca um pouco; o rifle dispara a bandeirinha). Só viram botão se a
     // pessoa tiver (studioSpots).
@@ -215,7 +227,7 @@ export function useStudioDoors(options: {
       };
     });
     return { extras, hotspots };
-  }, [machine, alert, poker.open, treeGift, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, posterCount, hasTerror, viewerId, ownerUsername]);
+  }, [machine, alert, poker.open, treeGift, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, posterCount, hasTerror, viewerId, ownerUsername, world]);
 
   const overlay = (
     <>
