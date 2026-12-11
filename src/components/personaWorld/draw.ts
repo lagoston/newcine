@@ -294,8 +294,18 @@ export const SCREEN_SIZE = (stage: number): { w: number; h: number } => {
   const r = screenRect(stage);
   return { w: r.w, h: r.h };
 };
-export const POSTER_SIZE = { w: 7, h: 11 };
-// a moldura de cada quadro: a cor da raridade do pôster (as mesmas do Poster Jackpot)
+// 11/12/2026 (Bruno: "ao invés de serem 4 pequenos, ser um do tamanho dos 4"):
+// a parede tem um pôster grande (a imagem, 17 × 27, dentro da moldura de
+// 19 × 29: o lugar dos quatro quadros de 9 × 13). Ele mostra os pôsteres que
+// a pessoa favoritou na Coleção, um de cada vez (posterTurn, PersonaScene);
+// sem nenhum, um espaço vazio com um coração e um "+".
+export const POSTER_SIZE = { w: 17, h: 27 };
+// no meio do pedaço da parede da esquerda que sobra depois da tela (no estúdio
+// maior a parede é mais comprida e ele anda junto)
+const posterFrame = () => ({ u: NY > SMALL_ROOM.ny ? 57 : 50, v: 10, w: POSTER_SIZE.w + 2, h: POSTER_SIZE.h + 2 });
+// o coração do espaço vazio (13 × 11), de cima para baixo, com o "+" dentro
+const HEART = ['..###...###..', '.#####.#####.', '######+######', '######+######', '####+++++####', '.#####+#####.', '..####+####..', '...#######...', '....#####....', '.....###.....', '......#......'];
+// a moldura do quadro: a cor da raridade do pôster (as mesmas do Poster Jackpot)
 const RARITY_FRAME: Record<string, string> = { common: '#D8D2C6', rare: '#5EA8FF', epic: '#C77DFF', legendary: '#FFC83D' };
 
 // O rifle de parede (17/11/2026, noite): um dos móveis que a Cobra dá no
@@ -308,7 +318,9 @@ const RARITY_FRAME: Record<string, string> = { common: '#D8D2C6', rare: '#5EA8FF
 // tem de disparar até o fim. Tocar dispara (ver paintRifle): sai uma
 // bandeirinha da boca do cano, como nos desenhos animados, e ela volta.
 // Em coordenadas da parede: u = distância do canto, v = altura do chão.
-const RIFLE_U = 72;
+// 11/12/2026: no estúdio maior a parede da direita cresce e o rifle vai para o
+// meio do pedaço novo que sobra depois da estante (u 84 em vez de 72)
+const rifleU = () => (NX > SMALL_ROOM.nx ? 84 : 72);
 const RIFLE_V = 39;
 // cada peça: [du, dv, largura, altura, cor] (du a partir da boca do cano)
 const RIFLE_PARTS: [number, number, number, number, string][] = [
@@ -339,13 +351,14 @@ const RIFLE_PARTS: [number, number, number, number, string][] = [
   [31, 1, 1, 5, '#2A1A12'],
 ];
 const drawRifle = (ctx: Ctx, solid?: string) => {
-  RIFLE_PARTS.forEach(([du, dv, w, h, c]) => wallRect(ctx, 'R', RIFLE_U + du, RIFLE_V + dv, w, h, solid ?? c));
+  const ru = rifleU();
+  RIFLE_PARTS.forEach(([du, dv, w, h, c]) => wallRect(ctx, 'R', ru + du, RIFLE_V + dv, w, h, solid ?? c));
 };
-const RIFLE_BOX: [number, number, number, number] = [RIFLE_U - 1, RIFLE_V - 3, 34, 11];
+const rifleBox = (): [number, number, number, number] => [rifleU() - 1, RIFLE_V - 3, 34, 11];
 // O disparo de Tchekhov: um sopro de fumaça na boca do cano, a haste que
 // salta para fora com a bandeirinha vermelha (que tremula) e a volta.
 function paintRifle(ctx: Ctx, f: number) {
-  const mu = RIFLE_U - 1;
+  const mu = rifleU() - 1;
   const mv = RIFLE_V + 4;
   if (f <= 3) {
     // a fumaça
@@ -366,12 +379,6 @@ function paintRifle(ctx: Ctx, f: number) {
   wallRect(ctx, 'R', fu + 2, mv - 3, 2, 1, '#F3EAD3');
   wallRect(ctx, 'R', fu + 6, mv - 5, 1, 6, '#BDB4D6');
 }
-const POSTER_SLOTS: Pt[] = [
-  [50, 26],
-  [60, 26],
-  [50, 10],
-  [60, 10],
-];
 const shelfCell = (index: number) => ({ u: 6 + (index % 3) * 20, v: 4 + Math.floor((2 - Math.floor(index / 3)) * 15.5) });
 
 // ---------- imagens de verdade (pôsteres e retrato), reduzidas a pixel ----------
@@ -414,30 +421,11 @@ export function shrinkCover(img: HTMLImageElement, w: number, h: number, fx = 0.
 export interface SceneImages {
   // a capa do filme da Persona, já no tamanho da tela
   portrait: HTMLCanvasElement | null;
-  // os pôsteres do Jackpot (7 × 11), na ordem de world.posters
+  // os pôsteres favoritos (17 × 27), na ordem de world.favPosters
   posters: (HTMLCanvasElement | null)[];
 }
 export const NO_IMAGES: SceneImages = { portrait: null, posters: [] };
 
-// pôster de reserva (sem imagem): cores tiradas do nome do título
-const miniPoster = (ctx: Ctx, side: Side, u: number, v: number, seed: string) => {
-  const h = hash(seed);
-  const hue = h % 360;
-  const hue2 = (hue + 120 + ((h >> 9) % 120)) % 360;
-  wallRect(ctx, side, u + 1, v + 1, 7, 11, `hsl(${hue},42%,24%)`);
-  const kind = (h >> 4) % 3;
-  if (kind === 0) {
-    wallRect(ctx, side, u + 3, v + 6, 3, 4, `hsl(${hue2},70%,62%)`);
-    wallRect(ctx, side, u + 2, v + 7, 5, 2, `hsl(${hue2},70%,62%)`);
-  } else if (kind === 1) {
-    wallRect(ctx, side, u + 1, v + 5, 7, 3, `hsl(${hue2},60%,55%)`);
-    wallRect(ctx, side, u + 2, v + 8, 5, 2, `hsl(${hue2},60%,40%)`);
-  } else {
-    wallRect(ctx, side, u + 2, v + 4, 2, 7, `hsl(${hue2},65%,60%)`);
-    wallRect(ctx, side, u + 5, v + 6, 2, 5, `hsl(${hue},55%,58%)`);
-  }
-  wallRect(ctx, side, u + 2, v + 2, 5, 1, PAPER);
-};
 
 // ---------- a cabine (a parte parada) ----------
 // `arranging`: a pessoa está arrumando o estúdio (os lugares do chão acendem).
@@ -571,14 +559,35 @@ export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: 
     wallRect(ctx, 'L', screen.u - 2, screen.v + screen.h - 1, screen.w + 4, 2, light(velvet, 0.12));
     wallRect(ctx, 'L', screen.u - 2, screen.v + screen.h - 2, screen.w + 4, 1, GOLD);
   }
-  // os quadros: os últimos pôsteres ganhos no Jackpot, com a moldura na cor da raridade
-  world.posters.slice(0, POSTER_SLOTS.length).forEach((poster, index) => {
-    const [u, v] = POSTER_SLOTS[index];
-    wallRect(ctx, 'L', u, v, 9, 13, RARITY_FRAME[poster.rarity] ?? PAPER);
-    const image = images.posters[index];
-    if (image) wallImage(ctx, 'L', u + 1, v + 1, image);
-    else miniPoster(ctx, 'L', u, v, poster.path);
-  });
+  // o pôster grande (11/12/2026): o favorito da vez, com a moldura na cor da
+  // raridade; sem favorito, o espaço vazio (só onde o Jackpot existe)
+  const frame = posterFrame();
+  const favs = world.favPosters;
+  if (favs.length > 0) {
+    const turn = (((extras.posterTurn ?? 0) % favs.length) + favs.length) % favs.length;
+    const poster = favs[turn];
+    wallRect(ctx, 'L', frame.u, frame.v, frame.w, frame.h, RARITY_FRAME[poster.rarity] ?? PAPER);
+    const image = images.posters[turn];
+    if (image) wallImage(ctx, 'L', frame.u + 1, frame.v + 1, image);
+    // enquanto a imagem não chega, o fundo numa cor tirada do pôster
+    else wallRect(ctx, 'L', frame.u + 1, frame.v + 1, POSTER_SIZE.w, POSTER_SIZE.h, `hsl(${hash(poster.path) % 360},42%,24%)`);
+  } else if (extras.jackpot !== 'off') {
+    // a moldura tracejada, o fundo um pouco mais escuro e o coração com o "+"
+    const { u, v, w, h } = frame;
+    wallRect(ctx, 'L', u + 1, v + 1, w - 2, h - 2, 'rgba(0,0,0,0.2)');
+    for (let d = 0; d < h; d += 2) {
+      const dash = (du: number, dv: number) => wallRect(ctx, 'L', u + du, v + dv, 1, 1, 'rgba(243,234,211,0.4)');
+      dash(0, d);
+      dash(w - 1, d);
+      if (d < w) {
+        dash(d, 0);
+        dash(d, h - 1);
+      }
+    }
+    HEART.forEach((row, r) => {
+      for (let c = 0; c < 13; c += 1) if (row[c] !== '.') wallRect(ctx, 'L', u + 3 + c, v + 20 - r, 1, 1, row[c] === '+' ? PAPER : '#E5484D');
+    });
+  }
   if (st.stage >= STAGE_MARQUEE) {
     // o letreiro de lâmpadas (nível 11), no alto das duas paredes
     for (let b = 2; b < WALL_R; b += 4) wallRect(ctx, 'R', b, WALL - 4, 1, 1, GOLD);
@@ -634,15 +643,12 @@ export function studioSpots(world: PersonaWorld, st: WorldState, extras: StudioE
   const spots: Spot[] = [{ kind: 'shelves', ...wallBox('R', 5, 3, 61, 46) }];
   const screen = screenRect(st.stage);
   spots.push({ kind: 'screen', ...wallBox('L', screen.u - 1, screen.v - 1, screen.w + 2, screen.h + 2) });
-  const frames = Math.min(world.posters.length, POSTER_SLOTS.length);
-  if (frames > 0) {
-    const us = POSTER_SLOTS.slice(0, frames).map((slot) => slot[0]);
-    const vs = POSTER_SLOTS.slice(0, frames).map((slot) => slot[1]);
-    const u0 = Math.min(...us);
-    const v0 = Math.min(...vs);
-    spots.push({ kind: 'posters', ...wallBox('L', u0 - 1, v0 - 1, Math.max(...us) + 9 - u0 + 2, Math.max(...vs) + 13 - v0 + 2) });
+  // o pôster grande (11/12/2026): com favorito ou com o coração vazio
+  if (world.favPosters.length > 0 || extras.jackpot !== 'off') {
+    const frame = posterFrame();
+    spots.push({ kind: 'posters', ...wallBox('L', frame.u - 1, frame.v - 1, frame.w + 2, frame.h + 2) });
   }
-  if (hasCobraItem(world, COBRA_RIFLE)) spots.push({ kind: 'rifle', ...wallBox('R', ...RIFLE_BOX) });
+  if (hasCobraItem(world, COBRA_RIFLE)) spots.push({ kind: 'rifle', ...wallBox('R', ...rifleBox()) });
   spots.push({ kind: 'moth', ...creatureBox(st, world) });
   return spots.concat(loungeSpots(studioLayout(KIT, world, st, extras)));
 }
@@ -708,7 +714,11 @@ const screenGlow = (stage: number): Glow =>
     const pad = stage >= STAGE_CURTAIN ? 2 : 1;
     wallRect(ctx, 'L', r.u - pad, r.v - pad, r.w + pad * 2, r.h + pad * 2, '#fff');
   });
-const postersGlow = (count: number): Glow => glowOf(`posters:${count}:${RW}`, RW, RH, (ctx) => POSTER_SLOTS.slice(0, count).forEach(([u, v]) => wallRect(ctx, 'L', u, v, 9, 13, '#fff')));
+const postersGlow = (): Glow =>
+  glowOf(`posters:${RW}`, RW, RH, (ctx) => {
+    const frame = posterFrame();
+    wallRect(ctx, 'L', frame.u, frame.v, frame.w, frame.h, '#fff');
+  });
 const rifleGlow = (): Glow => glowOf(`rifle:${RW}`, RW, RH, (ctx) => drawRifle(ctx, '#fff'));
 const NO_GLOW: ReadonlySet<SpotKind> = new Set();
 
@@ -1089,7 +1099,7 @@ export function paintFrame(
   // o brilho da tela e dos quadros (na parede, por baixo de tudo o que se mexe)
   const soft = glowAlphas(tick, still, false);
   if (!arranging && glow.has('screen')) paintGlow(ctx, screenGlow(st.stage), 0, 0, GLOW_SOFT, soft);
-  if (!arranging && glow.has('posters') && world.posters.length > 0) paintGlow(ctx, postersGlow(Math.min(world.posters.length, POSTER_SLOTS.length)), 0, 0, GLOW_SOFT, soft);
+  if (!arranging && glow.has('posters')) paintGlow(ctx, postersGlow(), 0, 0, GLOW_SOFT, soft);
   // o rifle de parede: o brilho de tocável e o disparo ao toque
   if (hasCobraItem(world, COBRA_RIFLE)) {
     if (!arranging && glow.has('rifle')) paintGlow(ctx, rifleGlow(), 0, 0, GLOW_SOFT, soft);

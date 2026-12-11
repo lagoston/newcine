@@ -164,6 +164,15 @@ export const PersonaScene: React.FC<{
   const arranging = Boolean(arrange);
   const picked = arrange?.picked ?? null;
   const carrying = Boolean(arrange?.carrying);
+  // 11/12/2026 (Bruno: "todos os favoritos rotacionam e aparecem no estúdio"):
+  // os pôsteres favoritos se revezam no quadro grande, um a cada 8 segundos
+  const favCount = world.favPosters.length;
+  const [posterTurn, setPosterTurn] = useState(0);
+  useEffect(() => {
+    if (favCount < 2 || !animated) return undefined;
+    const timer = window.setInterval(() => setPosterTurn((turn) => turn + 1), 8000);
+    return () => window.clearInterval(timer);
+  }, [favCount, animated]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -175,7 +184,7 @@ export const PersonaScene: React.FC<{
     room.height = RH;
     const roomCtx = room.getContext('2d');
     if (!roomCtx) return;
-    const lounge: StudioExtras = { jackpot, poker, treeGift };
+    const lounge: StudioExtras = { jackpot, poker, treeGift, posterTurn };
     const moving = arranging ? { picked, carrying } : null;
     drawRoom(roomCtx, state, world, images, lounge, moving);
     const still = !animated || Boolean(reduceMotion);
@@ -186,7 +195,7 @@ export const PersonaScene: React.FC<{
     paint();
     if (still) return;
     return runFrames(canvas, tickRef, paint);
-  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, treeGift, glowKey, arranging, picked, carrying, festReady, RW, RH]);
+  }, [state, world, images, spec, animated, reduceMotion, jackpot, poker, treeGift, glowKey, arranging, picked, carrying, festReady, RW, RH, posterTurn]);
 
   // os objetos tocáveis: um botão (ou link) de verdade por cima de cada um,
   // para o teclado e o leitor de tela também chegarem neles

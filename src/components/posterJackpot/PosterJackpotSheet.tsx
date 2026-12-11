@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import toast from 'react-hot-toast';
-import { Check, Copy, Gift, Loader2, Share2, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Check, Copy, Gift, Heart, Loader2, Share2, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
 import OracleSheet, { SheetFade } from '../OracleSheet';
 import PosterArt from './PosterArt';
 import { RarityGem } from './CollectorMark';
@@ -54,6 +54,7 @@ import PosterInfoSheet from './PosterInfoSheet';
 import { DailyChipReward } from './DailyChip';
 import WeekTrail from './WeekTrail';
 import { useTrailCopy } from './trailCopy';
+import { supabase } from '../../lib/supabase';
 import '../../styles/pixelSheet.css';
 import '../../styles/pixelUi.css';
 import '../../styles/posterJackpot.css';
@@ -651,6 +652,49 @@ const Machine: React.FC<{
   );
 };
 
+// 11/12/2026 (Bruno: "Ao abrir um pôster dentro do modal coleção, terá um
+// botão para favoritar pôster, todos os favoritos rotacionam e aparecem no
+// estúdio do indivíduo"): favorita ou desfavorita um pôster da Coleção. Até 24
+// ('full' depois disso). O estúdio que estiver na tela recarrega a cena com o
+// mesmo aviso que a Pipoqueira usa para isso ('cineoracle:popcorn'; StudioDoor
+// e PersonaWorldSheet), sem pôr nada novo na abertura do site. Mora aqui (e
+// não em lib/posterJackpot, que entra na abertura) pelo mesmo motivo.
+async function setPosterFavorite(itemId: number, effect: PosterEffect, on: boolean): Promise<'ok' | 'full'> {
+  const { data, error } = await supabase.rpc('set_poster_favorite', { p_item_id: itemId, p_effect: effect, p_on: on });
+  if (error) throw error;
+  const raw = (data ?? {}) as { ok?: boolean; error?: string };
+  if (raw.ok !== true) {
+    if (raw.error === 'full') return 'full';
+    throw new Error(String(raw.error ?? 'favorite_failed'));
+  }
+  notifyPostersChanged();
+  window.dispatchEvent(new Event('cineoracle:popcorn'));
+  return 'ok';
+}
+
+// 11/12/2026: os textos do favorito (aqui, e não em locales, porque a abertura
+// do site está no limite de tamanho e esta gaveta só baixa quando abre)
+const FAV = {
+  pt: {
+    off: 'Favoritar',
+    on: 'Favorito',
+    added: 'Favoritado: ele entra no pôster grande do seu estúdio.',
+    removed: 'Saiu dos favoritos.',
+    full: 'Você já tem 24 favoritos. Tire um para pôr outro.',
+    failed: 'Não deu para favoritar agora.',
+    hint: 'Os favoritos se revezam no pôster grande do seu estúdio.',
+  },
+  en: {
+    off: 'Favorite',
+    on: 'Favorited',
+    added: 'Favorited: it joins the big poster in your studio.',
+    removed: 'Removed from favorites.',
+    full: 'You already have 24 favorites. Remove one to add another.',
+    failed: 'Couldn’t favorite it right now.',
+    hint: 'Your favorites take turns on the big poster in your studio.',
+  },
+};
+
 // a ordem das raridades na contagem da Coleção (a mais rara primeiro)
 const RARITY_ORDER: PosterRarity[] = ['legendary', 'epic', 'rare', 'common'];
 
@@ -666,6 +710,7 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
   // no cofre da Cobra, na aba Contrato (CobraVault).
   const [open, setOpen] = useState<OwnedPoster | null>(null);
   const [busy, setBusy] = useState(false);
+  const [favBusy, setFavBusy] = useState(false);
   // O detalhe do pôster (o menu expandido, com o menu do título dentro) é a
   // PosterInfoSheet desde 15/11/2026: a mesma das trocas. Com ele aberto, o
   // Esc fecha só ele (e não a roleta inteira).
@@ -684,6 +729,28 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
       toast.error(t('jackpot.collection.equipError'));
     } finally {
       setBusy(false);
+    }
+  };
+
+  // 11/12/2026: o favorito vai para o pôster grande da parede do estúdio (FAV, abaixo)
+  const fav = isPt ? FAV.pt : FAV.en;
+  const toggleFavorite = async (poster: OwnedPoster) => {
+    setFavBusy(true);
+    try {
+      const result = await setPosterFavorite(poster.id, poster.effect, !poster.favorite);
+      if (result === 'full') {
+        toast(fav.full);
+        return;
+      }
+      const fresh = await loadMyPosters();
+      onChanged();
+      setOpen(fresh.find((p) => p.id === poster.id && p.effect === poster.effect) || null);
+      toast.success(poster.favorite ? fav.removed : fav.added);
+    } catch (error) {
+      console.error('Poster favorite:', error);
+      toast.error(fav.failed);
+    } finally {
+      setFavBusy(false);
     }
   };
 
@@ -757,6 +824,12 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
                     <Check className="w-3.5 h-3.5" aria-hidden />
                   </span>
                 )}
+                {/* 11/12/2026: o coração dos favoritos (os do pôster grande do estúdio) */}
+                {poster.favorite && (
+                  <span data-favorite-badge className="absolute top-1.5 left-1.5 grid place-items-center w-6 h-6 rounded-full shadow-lg" style={{ background: '#E5484D', color: PAPER }} title={fav.on}>
+                    <Heart className="w-3.5 h-3.5" fill="currentColor" aria-hidden />
+                  </span>
+                )}
                 {/* Ganho no Pôster Poker (não entra em trocas): o selo saiu da
                     grade em 02/12/2026 (pedido do Bruno: "Remova a tag 'Poster
                     Poker' de cima dos posteres advindos do poker na coleção, ela
@@ -770,18 +843,33 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
       <PosterInfoSheet poster={open} onClose={() => setOpen(null)} onLayer={onLayer}>
         {open && (
           <>
-            <button
-              type="button"
-              onClick={() => toggleEquip(open)}
-              disabled={busy}
-              className={`mt-4 inline-flex items-center gap-1.5 h-11 px-5 rounded-xl text-sm font-semibold transition disabled:opacity-60 ${FOCUS_RING}`}
-              style={open.equipped ? { color: PAPER, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.25)' } : { background: PAPER, color: '#221B36' }}
-            >
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : open.equipped ? null : <Sparkles className="w-4 h-4" aria-hidden />}
-              {open.equipped ? t('jackpot.collection.unequip') : t('jackpot.collection.equip')}
-            </button>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => toggleEquip(open)}
+                disabled={busy}
+                className={`inline-flex items-center gap-1.5 h-11 px-5 rounded-xl text-sm font-semibold transition disabled:opacity-60 ${FOCUS_RING}`}
+                style={open.equipped ? { color: PAPER, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.25)' } : { background: PAPER, color: '#221B36' }}
+              >
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : open.equipped ? null : <Sparkles className="w-4 h-4" aria-hidden />}
+                {open.equipped ? t('jackpot.collection.unequip') : t('jackpot.collection.equip')}
+              </button>
+              {/* 11/12/2026: favoritar (o pôster entra no rodízio do quadro grande do estúdio) */}
+              <button
+                type="button"
+                onClick={() => toggleFavorite(open)}
+                disabled={favBusy}
+                aria-pressed={Boolean(open.favorite)}
+                data-poster-favorite
+                className={`inline-flex items-center gap-1.5 h-11 px-4 rounded-xl text-sm font-semibold transition disabled:opacity-60 ${FOCUS_RING}`}
+                style={open.favorite ? { background: '#E5484D', color: PAPER } : { color: PAPER, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.25)' }}
+              >
+                {favBusy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Heart className="w-4 h-4" fill={open.favorite ? 'currentColor' : 'none'} aria-hidden />}
+                {open.favorite ? fav.on : fav.off}
+              </button>
+            </div>
             <p className="mt-3 text-xs leading-relaxed" style={{ color: MIST }}>
-              {open.in_library ? t('jackpot.collection.equipHint') : t('jackpot.collection.notInLibrary')}
+              {open.in_library ? t('jackpot.collection.equipHint') : t('jackpot.collection.notInLibrary')} {fav.hint}
             </p>
           </>
         )}

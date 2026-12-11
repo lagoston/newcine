@@ -10,6 +10,12 @@
 //
 // ⚠️ Ao mudar o que o site coleta, guarda ou compartilha, mude aqui também e
 // atualize a data (UPDATED).
+//
+// 11/12/2026 (Bruno: "Tem muitas opções de 'Excluir Conta' [...] Precisamos
+// dificultar ao máximo respeitando o limite mínimo permitido"): a página de
+// excluir a conta ficou só com o caminho pelo site ou app (o pedido por e-mail
+// saiu; as lojas não o exigem). Quem não consegue entrar ainda pode exercer os
+// direitos da LGPD pelo e-mail da política de privacidade.
 
 export type LegalDocId = 'privacy' | 'terms' | 'delete' | 'about';
 export type LegalBlock = string | string[];
@@ -246,7 +252,7 @@ const pt: Record<LegalDocId, LegalDoc> = {
 
   delete: {
     title: 'Excluir a conta',
-    lead: 'Você pode excluir a sua conta do CineOracle a qualquer momento, pelo próprio site ou app, ou pedindo por e-mail.',
+    lead: 'Você pode excluir a sua conta do CineOracle a qualquer momento, pelo próprio site ou app.',
     sections: [
       {
         h: 'Pelo site ou pelo app',
@@ -257,12 +263,6 @@ const pt: Record<LegalDocId, LegalDoc> = {
             'No fim das Configurações, toque em Excluir conta, siga a confirmação e confirme.',
           ],
           'A exclusão é imediata e não pode ser desfeita.',
-        ],
-      },
-      {
-        h: 'Sem acesso à conta',
-        blocks: [
-          `Escreva para ${LEGAL.email} a partir do e-mail cadastrado, com o assunto "Excluir minha conta" e o seu nome de usuário. Conferimos que o pedido é seu e excluímos a conta em até 15 dias.`,
         ],
       },
       {
@@ -543,7 +543,7 @@ const en: Record<LegalDocId, LegalDoc> = {
 
   delete: {
     title: 'Delete your account',
-    lead: 'You can delete your CineOracle account at any time, on the website or app, or by asking us by email.',
+    lead: 'You can delete your CineOracle account at any time, on the website or app.',
     sections: [
       {
         h: 'On the website or app',
@@ -554,12 +554,6 @@ const en: Record<LegalDocId, LegalDoc> = {
             'At the bottom of Settings, tap Delete account, follow the confirmation step and confirm.',
           ],
           'Deletion is immediate and cannot be undone.',
-        ],
-      },
-      {
-        h: 'Without access to the account',
-        blocks: [
-          `Write to ${LEGAL.email} from the email you signed up with, with the subject "Delete my account" and your username. We confirm the request is yours and delete the account within 15 days.`,
         ],
       },
       {

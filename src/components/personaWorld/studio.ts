@@ -105,6 +105,8 @@ export interface StudioExtras {
   pokerKept?: boolean;
   // 28/11/2026: há um presente ao pé da árvore de latinha (o do dia 25; christmasTree.ts)
   treeGift?: boolean;
+  // 11/12/2026: a vez do pôster grande (qual dos favoritos aparece; PersonaScene avança)
+  posterTurn?: number;
 }
 export const NO_EXTRAS: StudioExtras = { jackpot: 'on', poker: false };
 
@@ -168,27 +170,40 @@ export const PLACES: Place[] = [
   { x: 6.4, y: 5.0 },
   { x: 7.75, y: 5.0 },
   { x: 0.65, y: 0.65, corner: true },
-  // 11/12/2026 (Bruno: "500 estúdio maior"): os nove lugares do chão que o
-  // estúdio maior ganha (nível 9): a coluna nova da direita, do fundo à
-  // frente, e a fileira nova da frente. Vêm depois do canto para os números
-  // de antes não mudarem (o arranjo salvo guarda o número do lugar; o banco
-  // aceita até 31). Na sala pequena eles não existem (placesOf).
-  { x: 9.15, y: 0.8, wall: true },
-  { x: 9.15, y: 2.2 },
-  { x: 9.15, y: 3.6 },
-  { x: 9.15, y: 5.0 },
+  // 11/12/2026 (Bruno: "500 estúdio maior"): os lugares do chão que o estúdio
+  // maior ganha (nível 9). Vêm depois do canto para os números de antes não
+  // mudarem (o arranjo salvo guarda o número do lugar; o banco aceita até 31).
+  // Na sala pequena eles não existem (placesOf).
+  // Os nove primeiros: a coluna nova da direita, do fundo à frente, e a
+  // fileira nova da frente.
+  // Na manhã seguinte (Bruno: "nao tem a última fileira de espaços para
+  // colocar itens, ficou um espaço vazio, ajuste nem que tenha que 'empurrar'
+  // os outros espaços um pouco para frente para caber"): a coluna nova andou
+  // de 9,15 para 9,05 e coube mais uma até a borda do chão (10,35; a borda é
+  // 11), com o lugar da frente do cinema (2,25 na fileira da frente). Agora
+  // a sala grande tem 29 lugares, sem faixa vazia.
+  { x: 9.05, y: 0.8, wall: true },
+  { x: 9.05, y: 2.2 },
+  { x: 9.05, y: 3.6 },
+  { x: 9.05, y: 5.0 },
   { x: 3.6, y: 6.35 },
   { x: 5.0, y: 6.35 },
   { x: 6.4, y: 6.35 },
   { x: 7.75, y: 6.35 },
-  { x: 9.15, y: 6.35 },
+  { x: 9.05, y: 6.35 },
+  { x: 10.35, y: 0.8, wall: true },
+  { x: 10.35, y: 2.2 },
+  { x: 10.35, y: 3.6 },
+  { x: 10.35, y: 5.0 },
+  { x: 10.35, y: 6.35 },
+  { x: 2.25, y: 6.35 },
 ];
 // o lugar do canto (o de costume do abajur)
 export const CORNER_PLACE = 13;
 // 11/12/2026: o estúdio maior chega no nível 9 (estágio 10); draw.ts aumenta a sala
 export const BIG_ROOM_LEVEL = 9;
 export const isBigRoom = (stage: number): boolean => stage - 1 >= BIG_ROOM_LEVEL;
-// os lugares que a sala tem: os 14 de sempre; no estúdio maior, mais nove
+// os lugares que a sala tem: os 14 de sempre; no estúdio maior, mais 15
 const SMALL_PLACES = PLACES.slice(0, CORNER_PLACE + 1);
 export const placesOf = (stage: number): Place[] => (isBigRoom(stage) ? PLACES : SMALL_PLACES);
 // no canto, o objeto fica no máximo a esta distância das paredes (é onde o abajur sempre esteve)
@@ -893,7 +908,7 @@ export interface StudioLayout {
   owned: ItemId[];
   // os guardados no inventário
   stored: ItemId[];
-  // os lugares do chão desta sala (11/12/2026: mais nove no estúdio maior)
+  // os lugares do chão desta sala (11/12/2026: mais 15 no estúdio maior)
   places: Place[];
   // os lugares vazios
   empty: number[];

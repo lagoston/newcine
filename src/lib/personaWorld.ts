@@ -147,10 +147,12 @@ export interface PersonaWorld {
   // mais nova. As que liberam um objeto viram esse objeto no estúdio (hoje só
   // a caixa do Clube do Terror, da Deadly Sleeping).
   tags: { id: string; at: string }[];
-  // 14/11/2026 (noite): os 4 últimos pôsteres que a pessoa ganhou no Poster
-  // Jackpot, do mais novo ao mais antigo. São os quadros da parede do estúdio
-  // (antes eram os títulos de nota 10). Sem nenhum, a parede fica vazia.
-  posters: WorldPoster[];
+  // 11/12/2026: os pôsteres que a pessoa favoritou na Coleção, na ordem em que
+  // favoritou. Eles se revezam no pôster grande da parede, que tomou o lugar
+  // dos 4 quadros (os 4 últimos pôsteres ganhos, de 14/11/2026; o banco ainda
+  // manda esses em 'posters', para o aplicativo instalado antes, e aqui eles
+  // não são mais lidos). Ausente nos servidores antigos (vale como nenhum).
+  favPosters: WorldPoster[];
   // 15/11/2026 (tarde): em que lugar do chão a pessoa pôs cada objeto (o nome
   // do objeto → o número do lugar; studio.ts). O que não está aqui fica no
   // lugar de costume.
@@ -255,7 +257,19 @@ const parseTitles = (raw: unknown): WorldTitle[] => (Array.isArray(raw) ? raw.ma
 
 // O arranjo salvo: { v: 2, at: { slot: 4, fox: 7 }, off: ['plant'], rot: { chair: 1 } }.
 // Só entram números inteiros de lugar. O v1 (até 17/11/2026) só tinha o `at`.
-export function parseLayout(raw: unknown): Record<string, number> {
+export // os pôsteres da parede (desde 11/12/2026, os favoritos)
+const parsePosters = (raw: unknown): WorldPoster[] =>
+  Array.isArray(raw)
+    ? (raw as Row[])
+        .map((poster): WorldPoster | null => {
+          const path = strOrNull(poster.path);
+          const rarity = String(poster.rarity ?? '');
+          if (!path) return null;
+          return { path, rarity: rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' ? rarity : 'common', effect: String(poster.effect ?? 'none') };
+        })
+        .filter((poster): poster is WorldPoster => Boolean(poster))
+    : [];
+function parseLayout(raw: unknown): Record<string, number> {
   const at = raw && typeof raw === 'object' ? (raw as Row).at : null;
   const out: Record<string, number> = {};
   if (!at || typeof at !== 'object') return out;
@@ -336,17 +350,7 @@ export function parsePersonaWorld(data: unknown): PersonaWorld | null {
     tags: Array.isArray(raw.tags)
       ? (raw.tags as Row[]).map((tag) => ({ id: String(tag.id ?? ''), at: String(tag.at ?? '') })).filter((tag) => tag.id)
       : [],
-    posters: Array.isArray(raw.posters)
-      ? (raw.posters as Row[])
-          .map((poster): WorldPoster | null => {
-            const path = strOrNull(poster.path);
-            const rarity = String(poster.rarity ?? '');
-            if (!path) return null;
-            return { path, rarity: rarity === 'rare' || rarity === 'epic' || rarity === 'legendary' ? rarity : 'common', effect: String(poster.effect ?? 'none') };
-          })
-          .filter((poster): poster is WorldPoster => Boolean(poster))
-          .slice(0, 4)
-      : [],
+    favPosters: parsePosters(raw.fav_posters).slice(0, 24),
     layout: parseLayout(raw.layout),
     stored: parseStored(raw.layout),
     turn: parseTurn(raw.layout),

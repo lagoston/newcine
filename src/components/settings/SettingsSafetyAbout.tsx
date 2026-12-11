@@ -1,10 +1,14 @@
 // Duas seções das Configurações (10/12/2026): as contas bloqueadas (com
-// Desbloquear) e "Sobre e privacidade" (política, termos, excluir conta,
-// créditos do TMDB). Os textos de bloqueio vêm de safety/safetyCopy; os
+// Desbloquear) e "Sobre e privacidade" (política, termos, créditos do TMDB).
+// 11/12/2026 (Bruno: "Tem muitas opções de 'Excluir Conta' [...] Precisamos
+// dificultar ao máximo respeitando o limite mínimo permitido"): o link "Como
+// excluir a conta" saiu daqui. No app fica só o Excluir conta do fim das
+// Configurações (a App Store exige que ele exista no app, nas configurações da
+// conta); a página /excluir-conta continua na web, que a Play Store exige. Os textos de bloqueio vêm de safety/safetyCopy; os
 // rótulos dos links ficam aqui (curtos, para não puxar legal/legalCopy).
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { FileText, Loader2, ScrollText, ShieldCheck, Trash2, Info } from 'lucide-react';
+import { FileText, Loader2, ScrollText, ShieldCheck, Info } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../lib/auth';
@@ -101,14 +105,12 @@ const LINKS = {
     title: 'Sobre e privacidade',
     privacy: ['/privacidade', 'Política de privacidade'],
     terms: ['/termos', 'Termos de uso'],
-    remove: ['/excluir-conta', 'Como excluir a conta'],
     about: ['/sobre', 'Sobre e créditos'],
   },
   en: {
     title: 'About and privacy',
     privacy: ['/privacy', 'Privacy policy'],
     terms: ['/terms', 'Terms of use'],
-    remove: ['/delete-account', 'How to delete your account'],
     about: ['/about', 'About and credits'],
   },
 } as const;
@@ -119,7 +121,6 @@ export function AboutPrivacySection({ renderTitle, onNavigate }: SectionProps & 
   const items = [
     { link: l.privacy, Icon: ShieldCheck },
     { link: l.terms, Icon: ScrollText },
-    { link: l.remove, Icon: Trash2 },
     { link: l.about, Icon: Info },
   ];
   return (

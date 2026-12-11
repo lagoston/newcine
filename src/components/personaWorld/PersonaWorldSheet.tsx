@@ -130,6 +130,12 @@ const PersonaWorldSheet: React.FC<PersonaWorldSheetProps> = ({ open, onClose, ow
   useEffect(() => {
     if (open) load();
   }, [open, load]);
+  // 11/12/2026: a sala mudou por fora (um pôster favoritado na Coleção, a Pipoqueira): a cena é lida de novo
+  useEffect(() => {
+    if (!open) return undefined;
+    window.addEventListener('cineoracle:popcorn', load);
+    return () => window.removeEventListener('cineoracle:popcorn', load);
+  }, [open, load]);
   // mudou de dono (outro perfil): a cena antiga sai
   const shownOwner = useRef(ownerId);
   useEffect(() => {

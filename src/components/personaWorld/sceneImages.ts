@@ -15,6 +15,9 @@ import { NO_IMAGES, POSTER_SIZE, SCREEN_SIZE, shrinkCover, type SceneImages } fr
 //
 // 14/11/2026 (noite): os quadros da parede são os 4 últimos pôsteres que a
 // pessoa ganhou no Poster Jackpot (antes, os títulos de nota 10).
+// 11/12/2026: os 4 quadros viraram um pôster grande com os favoritos da
+// Coleção (até 24, que se revezam). Cada um entra em 17 × 27, então basta o
+// tamanho menor do TMDB (w92).
 //
 // Fica num arquivo à parte porque a cena (PersonaScene) e a imagem de
 // compartilhar (lib/studioCard) usam as mesmas imagens.
@@ -34,7 +37,7 @@ const loadImage = (src: string): Promise<HTMLImageElement | null> =>
 export const sceneImagesKey = (world: PersonaWorld, stage: number): string => {
   const entry = world.persona?.code ? (world.persona.persona ?? null) : null;
   const size = SCREEN_SIZE(stage);
-  return [entry?.posterPath ?? '', size.w, size.h, ...world.posters.slice(0, 4).map((poster) => poster.path)].join('|');
+  return [entry?.posterPath ?? '', size.w, size.h, ...world.favPosters.map((poster) => poster.path)].join('|');
 };
 
 export async function loadSceneImages(world: PersonaWorld, stage: number): Promise<SceneImages> {
@@ -43,7 +46,7 @@ export async function loadSceneImages(world: PersonaWorld, stage: number): Promi
   const size = SCREEN_SIZE(stage);
   const [face, ...frames] = await Promise.all([
     cover ? loadImage(cover) : Promise.resolve(null),
-    ...world.posters.slice(0, 4).map((poster) => loadImage(`https://image.tmdb.org/t/p/w185${poster.path}`)),
+    ...world.favPosters.map((poster) => loadImage(`https://image.tmdb.org/t/p/w92${poster.path}`)),
   ]);
   try {
     return {

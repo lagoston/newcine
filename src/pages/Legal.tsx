@@ -109,8 +109,11 @@ export default function Legal() {
           {t('common.back')}
         </button>
 
+        {/* 11/12/2026: a página de excluir a conta não entra no menu das outras
+            (o Bruno pediu menos caminhos para excluir); ela segue no endereço
+            próprio, que a Play Store pede, e no texto da política. */}
         <nav aria-label="CineOracle" className="mt-3 flex flex-wrap gap-2">
-          {ORDER.map((docId) => {
+          {ORDER.filter((docId) => docId !== 'delete' || docId === id).map((docId) => {
             const active = docId === id;
             return (
               <Link

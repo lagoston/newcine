@@ -199,7 +199,7 @@ export function worldAt(history: PersonaHistory, k: number, today: PersonaWorld,
       .map((molt) => ({ at: history.rows[molt.index].day, from: molt.from, to: molt.to, no: molt.index + 1 })),
     // os objetos de tag que a pessoa já tinha naquele dia (a caixa do Clube do Terror)
     tags: day ? today.tags.filter((tag) => tag.at.slice(0, 10) <= day) : [],
-    posters: today.posters,
+    favPosters: today.favPosters,
     // o arranjo é o de hoje (não há história dele); os bichinhos, só os que já tinham chegado naquela nota
     layout: today.layout,
     stored: today.stored,

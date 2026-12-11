@@ -582,18 +582,26 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
         {t('settings.signOut')}
       </button>
 
-      {/* Zona de perigo — fechada por padrão */}
+      {/* Zona de perigo — fechada por padrão.
+          11/12/2026 (Bruno: "Tem muitas opções de 'Excluir Conta' [...]
+          Precisamos dificultar ao máximo respeitando o limite mínimo permitido
+          para a função existir de acordo com os termos da playstore e App
+          Store"): esta é a única entrada no app. A App Store pede que a pessoa
+          consiga começar a exclusão dentro do app e que a opção seja fácil de
+          achar (nas configurações da conta), sem mandar para e-mail ou
+          atendimento; a Play Store pede o caminho no app e a página na web
+          (/excluir-conta, ligada no formulário de Segurança dos dados do Play
+          Console). Por isso ela continua aqui, no fim, mas discreta: texto
+          pequeno, sem vermelho e sem ícone de alerta até ser aberta. */}
       <section className="border-t border-white/[0.07] pt-6">
         <button
           onClick={() => setDangerOpen((v) => !v)}
           aria-expanded={dangerOpen}
-          className={`w-full justify-between gap-3 px-1 rounded-xl text-left text-red-300 hover:text-red-200 transition ${FOCUS_RING}`}
+          className={`w-full justify-between gap-3 px-1 rounded-xl text-left text-sm hover:opacity-80 transition ${FOCUS_RING}`}
+          style={{ color: MIST }}
         >
-          <span className="inline-flex items-center gap-2 font-semibold">
-            <AlertTriangle className="w-[18px] h-[18px]" aria-hidden />
-            {t('settings.deleteAccount')}
-          </span>
-          <ChevronDown className={`w-5 h-5 transition-transform ${dangerOpen ? 'rotate-180' : ''}`} aria-hidden />
+          <span>{t('settings.deleteAccount')}</span>
+          <ChevronDown className={`w-4 h-4 transition-transform ${dangerOpen ? 'rotate-180' : ''}`} aria-hidden />
         </button>
 
         {dangerOpen && (

@@ -201,7 +201,7 @@ const EMPTY: PersonaWorld = {
   best: {},
   molts: [],
   tags: [],
-  posters: [],
+  favPosters: [],
   layout: {},
   stored: [],
   turn: {},

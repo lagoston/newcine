@@ -79,6 +79,9 @@ export interface OwnedPoster extends PosterItem {
   // 03/11/2026 (pôquer): false = prêmio da mesa do Grande Blefe, que não entra
   // em trocas. Ausente nos servidores antigos (vale como true).
   tradeable?: boolean;
+  // 11/12/2026: favoritado (entra no pôster grande do estúdio; a chamada mora
+  // na gaveta, PosterJackpotSheet). Ausente nos servidores antigos.
+  favorite?: boolean;
 }
 
 export interface JackpotMission {

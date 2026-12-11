@@ -129,7 +129,6 @@ export function useStudioDoors(options: {
   const alert = jackpot?.alert ?? false;
   const openJackpot = jackpot?.onOpen;
   const above = jackpot?.above;
-  const posterCount = world?.posters.length ?? 0;
   const hasTerror = Boolean(world && hasTerrorBox(world));
   const personaLabel = isOwn ? t('home.persona.title') : t('personaWorld.titleOf', { name: ownerUsername ? `@${ownerUsername}` : '' });
   // o móvel de humor tocado (o cartão aberto)
@@ -175,7 +174,8 @@ export function useStudioDoors(options: {
           above,
           onClick: toJackpot('machine'),
         };
-        if (posterCount > 0) hotspots.posters = { label: t('studio.spots.posters'), onClick: toJackpot('collection') };
+        // 11/12/2026: o pôster grande (favoritos, ou o coração vazio) abre a Coleção, onde se favorita
+        hotspots.posters = { label: t('studio.spots.posters'), onClick: toJackpot('collection') };
       }
       if (poker.open) hotspots.poker = { label: t('studio.spots.poker'), to: BLEFE_ROUTES.title, onClick: onLeave };
       hotspots.shelves = { label: t('studio.spots.shelves'), to: '/library', onClick: onLeave, glow: false };
@@ -260,7 +260,7 @@ export function useStudioDoors(options: {
       };
     });
     return { extras, hotspots };
-  }, [machine, alert, poker.open, pokerKept, treeGift, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, posterCount, hasTerror, viewerId, ownerUsername, world]);
+  }, [machine, alert, poker.open, pokerKept, treeGift, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, hasTerror, viewerId, ownerUsername, world]);
 
   const overlay = (
     <>
