@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import JornalEdition from '../components/jornal/JornalEdition';
+import WeatherForecast from '../components/jornal/WeatherForecast';
 import {
   claimJornalChip,
   fetchJornalChip,
@@ -225,19 +226,22 @@ export default function Jornal() {
           <span className="text-sm">{c.loading}</span>
         </div>
       ) : edition === null ? (
-        <div className="rounded-2xl p-6 sm:p-8 text-center" style={{ background: VELVET, color: PAPER }} data-jornal-empty>
-          <p className="text-2xl" style={PIXEL}>
-            {JORNAL_NAME}
-          </p>
-          <p className="mt-3" style={{ color: MIST }}>
-            {wanted && archive.length ? c.missing(wanted) : c.empty}
-          </p>
-          {wanted && archive.length > 0 && (
-            <Link to="/jornal" className={`${navButton} mt-5 mx-auto`} style={{ color: PAPER }}>
-              {c.latest}
-            </Link>
-          )}
-        </div>
+        <>
+          <div className="rounded-2xl p-6 sm:p-8 text-center" style={{ background: VELVET, color: PAPER }} data-jornal-empty>
+            <p className="text-2xl" style={PIXEL}>
+              {JORNAL_NAME}
+            </p>
+            <p className="mt-3" style={{ color: MIST }}>
+              {wanted && archive.length ? c.missing(wanted) : c.empty}
+            </p>
+            {wanted && archive.length > 0 && (
+              <Link to="/jornal" className={`${navButton} mt-5 mx-auto`} style={{ color: PAPER }}>
+                {c.latest}
+              </Link>
+            )}
+          </div>
+          <WeatherForecast lang={lang} />
+        </>
       ) : (
         <>
           <JornalEdition
@@ -268,6 +272,9 @@ export default function Jornal() {
               )}
             </nav>
           )}
+
+          {/* Previsão da Semana (11/12/2026): migração 20261211180000 */}
+          <WeatherForecast lang={lang} />
 
           {archive.length > 1 && (
             <section className="mt-10" aria-label={c.archive}>
