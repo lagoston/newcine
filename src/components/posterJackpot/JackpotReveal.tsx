@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'framer-motion';
+import { motion, type MotionProps, type Transition } from 'framer-motion';
 import { Check, Loader2, Sparkles } from 'lucide-react';
 import PosterArt, { EffectTag } from './PosterArt';
 import { SerialLine } from './CollectorMark';
 import { PAPER, MIST, FOCUS_RING, withAlpha } from '../../lib/oracleTheme';
-import { RARITY_META, titleOf, type PosterEffect, type PosterItem } from '../../lib/posterJackpot';
+import { RARITY_META, titleOf, type PosterEffect, type PosterItem, type PosterRarity } from '../../lib/posterJackpot';
 import '../../styles/posterJackpot.css';
 
 // A revelação do prêmio do Poster Jackpot: raios na cor da raridade, o
@@ -16,6 +16,82 @@ import '../../styles/posterJackpot.css';
 // linha de baixo). Assim, qualquer ajuste na revelação vale para os dois.
 
 const SPARK_COLORS = ['#FFE8A3', '#F4C454', '#FF7AD9', '#8FE9FF', '#FFFFFF'];
+
+// 11/12/2026 (Bruno: "Todo pôster que sai na roleta, fica invisível nos
+// segundos iniciais até aparecer, faça com que tenham 4 animações para
+// aparecer de maneira smooth de acordo com a raridade"). Antes o pôster
+// entrava girando de lado (quase de perfil, invisível) enquanto a imagem
+// grande ainda baixava. Agora a imagem já vem pronta (preloadPosterArt,
+// na roleta e no contrato), o pôster pequeno da fita fica por baixo enquanto
+// isso, e cada raridade tem a sua entrada:
+//   • comum: sobe devagar, saindo do desfoque;
+//   • raro: a carta vira de costas para frente, com um halo azul;
+//   • épico: chega girando de longe e pousa com um tranco, uma onda roxa em
+//     volta e um brilho que atravessa a capa;
+//   • lendário: um vulto dourado acende lá em cima, desce num facho de luz,
+//     pousa com um anel de ouro e o brilho passa pela capa.
+// `land` é quando o pôster assenta: as faíscas e os textos saem a partir dele.
+// Com "reduzir movimento", só aparece (sem mexer).
+type Entrance = { initial: MotionProps['initial']; animate: MotionProps['animate']; transition: Transition; land: number };
+const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const ENTRANCE: Record<PosterRarity, Entrance> = {
+  common: {
+    initial: { opacity: 0, y: 28, scale: 0.92, filter: 'blur(8px)' },
+    animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' },
+    transition: { duration: 0.7, ease: EASE_OUT },
+    land: 0.45,
+  },
+  rare: {
+    initial: { rotateY: -180, scale: 0.82, y: 10 },
+    animate: { rotateY: 0, scale: 1, y: 0 },
+    transition: { rotateY: { type: 'spring', stiffness: 70, damping: 13 }, scale: { duration: 0.8, ease: EASE_OUT }, y: { duration: 0.8, ease: EASE_OUT } },
+    land: 0.7,
+  },
+  epic: {
+    initial: { opacity: 0, scale: 0.3, rotate: -18, y: 60 },
+    animate: { opacity: 1, scale: 1, rotate: 0, y: 0 },
+    transition: { type: 'spring', stiffness: 170, damping: 15, mass: 0.9, opacity: { duration: 0.25 } },
+    land: 0.55,
+  },
+  legendary: {
+    initial: { opacity: 0, y: -150, scale: 0.5, filter: 'brightness(3) blur(8px)' },
+    animate: {
+      opacity: [0, 1, 1, 1],
+      y: [-150, -150, 8, 0],
+      scale: [0.5, 0.56, 1.06, 1],
+      filter: ['brightness(3) blur(8px)', 'brightness(2.6) blur(5px)', 'brightness(1.5) blur(0px)', 'brightness(1) blur(0px)'],
+    },
+    transition: { duration: 1.6, times: [0, 0.3, 0.72, 1], ease: ['easeOut', 'easeIn', 'easeOut'] },
+    land: 1.15,
+  },
+};
+
+const REDUCED: Entrance = { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.25 }, land: 0 };
+
+// A luz que atravessa a capa (épico e lendário), por cima do pôster.
+const Sweep: React.FC<{ delay: number; color: string }> = ({ delay, color }) => (
+  <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+    <motion.span
+      className="absolute inset-y-[-20%] w-1/2"
+      style={{ background: `linear-gradient(100deg, transparent, ${color}, transparent)`, mixBlendMode: 'screen' }}
+      initial={{ left: '-60%', opacity: 0 }}
+      animate={{ left: ['-60%', '120%'], opacity: [0, 1, 0] }}
+      transition={{ duration: 0.9, delay, ease: 'easeInOut' }}
+    />
+  </span>
+);
+
+// Um anel que se abre atrás do pôster quando ele pousa.
+const Ring: React.FC<{ delay: number; color: string; size?: number }> = ({ delay, color, size = 1.9 }) => (
+  <motion.span
+    aria-hidden
+    className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[120%] rounded-full"
+    style={{ x: '-50%', y: '-50%', boxShadow: `0 0 0 3px ${color}, 0 0 30px 6px ${color}` }}
+    initial={{ scale: 0.35, opacity: 0 }}
+    animate={{ scale: [0.35, 0.35, size], opacity: [0, 0.95, 0] }}
+    transition={{ duration: 0.85, delay, times: [0, 0.06, 1], ease: 'easeOut' }}
+  />
+);
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 
 export const Twinkle: React.FC<{ className?: string; color?: string }> = ({ className = '', color = '#FFE8A3' }) => (
@@ -47,6 +123,8 @@ const JackpotReveal: React.FC<{
   const meta = RARITY_META[item.rarity];
   const title = titleOf(item, isPt);
   const big = item.rarity === 'legendary' || item.rarity === 'epic';
+  const entrance = ENTRANCE[item.rarity];
+  const land = reduceMotion ? 0 : entrance.land;
 
   const sparks = useMemo(() => {
     const count = { common: 14, rare: 20, epic: 28, legendary: 40 }[item.rarity];
@@ -60,7 +138,8 @@ const JackpotReveal: React.FC<{
         s: `${6 + Math.random() * (big ? 12 : 8)}px`,
         c: i % 4 === 0 ? meta.color : pick(SPARK_COLORS),
         d: `${1.1 + Math.random() * 0.8}s`,
-        delay: `${(second ? 0.7 : 0.15) + Math.random() * 0.3}s`,
+        // 11/12/2026: as faíscas saem quando o pôster pousa (o lendário, uma segunda leva logo depois)
+        delay: `${ENTRANCE[item.rarity].land + (second ? 0.45 : 0) + Math.random() * 0.25}s`,
       };
     });
   }, [item, big, meta.color]);
@@ -93,37 +172,92 @@ const JackpotReveal: React.FC<{
 
       <div className={`relative ${inline ? 'flex-1 py-5' : 'h-full overflow-y-auto py-6 sm:py-7'} px-5 flex flex-col items-center justify-center text-center`}>
         {ribbon}
-        <motion.div
-          initial={reduceMotion ? false : { rotateY: 100, scale: 0.6, y: 20 }}
-          animate={{ rotateY: 0, scale: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 170, damping: 15, delay: 0.08 }}
-          style={{ transformPerspective: 900 }}
-          // No fluxo (Mercado Negro) o pôster também acompanha a altura da
-          // tela, para Equipar e Voltar caberem sem rolar no celular baixo e
-          // no computador.
-          className={`${inline ? 'w-[min(40vw,184px,21dvh)]' : 'w-[min(40vw,184px)]'} shrink-0`}
+        {/* No fluxo (Mercado Negro) o pôster também acompanha a altura da
+            tela, para Equipar e Voltar caberem sem rolar no celular baixo e
+            no computador. */}
+        <div
+          className={`relative ${inline ? 'w-[min(40vw,184px,21dvh)]' : 'w-[min(40vw,184px)]'} shrink-0`}
+          style={{ perspective: 900 }}
+          data-entrance={item.rarity}
         >
-          <PosterArt
-            filePath={item.file_path}
-            effect={effect}
-            alt={title}
-            size="w500"
-            loading="eager"
-            className="aspect-[2/3] rounded-2xl shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)]"
-            mark={{ rarity: item.rarity, serial: item.serial, size: 'md' }}
-          />
-        </motion.div>
+          {/* o lendário desce num facho de luz */}
+          {!reduceMotion && item.rarity === 'legendary' && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute left-1/2 -top-[60%] w-[140%] h-[220%]"
+              style={{ x: '-50%', background: `linear-gradient(180deg, transparent, ${withAlpha(meta.color, 0.55)} 35%, ${withAlpha(meta.color, 0.18)} 80%, transparent)`, filter: 'blur(14px)' }}
+              initial={{ opacity: 0, scaleX: 0.3 }}
+              animate={{ opacity: [0, 0.95, 0.95, 0.3], scaleX: [0.3, 0.6, 1, 1] }}
+              transition={{ duration: 1.9, times: [0, 0.3, 0.7, 1], ease: 'easeOut' }}
+            />
+          )}
+          {/* o raro acende um halo azul enquanto vira */}
+          {!reduceMotion && item.rarity === 'rare' && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute inset-[-18%] rounded-[40%]"
+              style={{ background: `radial-gradient(closest-side, ${withAlpha(meta.color, 0.55)}, transparent)` }}
+              initial={{ opacity: 0, scale: 0.6 }}
+              animate={{ opacity: [0, 1, 0.45], scale: [0.6, 1.1, 1] }}
+              transition={{ duration: 1.1, ease: 'easeOut' }}
+            />
+          )}
+          {!reduceMotion && item.rarity === 'epic' && <Ring delay={land - 0.1} color={withAlpha(meta.color, 0.85)} />}
+          {!reduceMotion && item.rarity === 'legendary' && (
+            <>
+              <Ring delay={land - 0.12} color={withAlpha(meta.color, 0.9)} size={2.2} />
+              <Ring delay={land + 0.08} color={withAlpha('#FFFFFF', 0.6)} size={1.6} />
+            </>
+          )}
+          <motion.div
+            className="relative"
+            style={{ transformStyle: 'preserve-3d' }}
+            initial={reduceMotion ? REDUCED.initial : entrance.initial}
+            animate={reduceMotion ? REDUCED.animate : entrance.animate}
+            transition={reduceMotion ? { duration: 0.25 } : { ...entrance.transition, delay: 0.08 }}
+          >
+            <div className="relative" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
+              <PosterArt
+                filePath={item.file_path}
+                effect={effect}
+                alt={title}
+                size="w500"
+                placeholderSize="w185"
+                loading="eager"
+                className="aspect-[2/3] rounded-2xl shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)]"
+                mark={{ rarity: item.rarity, serial: item.serial, size: 'md' }}
+              />
+              {!reduceMotion && big && <Sweep delay={land + 0.05} color={item.rarity === 'legendary' ? 'rgba(255,240,190,0.85)' : 'rgba(255,255,255,0.7)'} />}
+            </div>
+            {/* o verso da carta do raro (aparece enquanto ela vira) */}
+            {!reduceMotion && item.rarity === 'rare' && (
+              <div
+                aria-hidden
+                className="absolute inset-0 grid place-items-center rounded-2xl"
+                style={{
+                  transform: 'rotateY(180deg)',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  background: `radial-gradient(80% 60% at 50% 40%, ${withAlpha(meta.color, 0.45)}, transparent 70%), linear-gradient(160deg, #1c2a78, #0a0e2c 60%, #15204f)`,
+                  boxShadow: `inset 0 0 0 3px ${withAlpha(meta.color, 0.9)}, inset 0 0 0 7px #0a0e2c, inset 0 0 0 8px ${withAlpha(meta.color, 0.5)}`,
+                }}
+              >
+                <Twinkle className="w-1/3" color={meta.color} />
+              </div>
+            )}
+          </motion.div>
+        </div>
 
         <motion.p
           initial={reduceMotion ? false : { opacity: 0, y: 10, letterSpacing: '0.3em' }}
           animate={{ opacity: 1, y: 0, letterSpacing: '0.04em' }}
-          transition={{ duration: 0.6, delay: 0.35, ease: 'easeOut' }}
+          transition={{ duration: 0.6, delay: land + 0.05, ease: 'easeOut' }}
           className="pj-display mt-4 text-[26px] sm:text-[32px] font-black leading-none"
           style={{ color: meta.color, textShadow: `0 0 18px ${meta.glow}, 0 2px 0 rgba(0,0,0,0.6)` }}
         >
           {t(`jackpot.rarity.${item.rarity}`)}
         </motion.p>
-        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.55 }}>
+        <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: land + 0.25 }}>
           <SerialLine rarity={item.rarity} serial={item.serial} className="mt-2 text-[12.5px]" />
           <p className="mt-1.5 text-[15px] font-semibold leading-snug" style={{ color: PAPER }}>
             {title}

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast';
 import { AlertTriangle, Check, ChevronRight, Eraser, Loader2, Lock, PenLine, RotateCcw } from 'lucide-react';
 import OracleSheet from '../OracleSheet';
 import PosterArt from './PosterArt';
+import { preloadPosterArt } from './posterArtPreload';
 import { RarityGem } from './CollectorMark';
 import JackpotReveal from './JackpotReveal';
 import WaxSeal from './WaxSeal';
@@ -785,6 +786,8 @@ const ContractPanel: React.FC<{
       onReloadBoard();
       return;
     }
+    // 11/12/2026: o selo segue na tela enquanto o pôster grande baixa (no máximo 1,5 s)
+    await preloadPosterArt(res.poster.file_path, 'w500', 1500);
     setResult(res);
     setEquipped(false);
     setPicked([]);

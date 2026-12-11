@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { Check, Copy, Gift, Heart, Loader2, Share2, Sparkles, Trophy, Volume2, VolumeX } from 'lucide-react';
 import OracleSheet, { SheetFade } from '../OracleSheet';
 import PosterArt from './PosterArt';
+import { preloadPosterArt } from './posterArtPreload';
 import { RarityGem } from './CollectorMark';
 import ChipRack, { ChipFace, type ChipKind } from './Chips';
 import LuckyMeter from './LuckyMeter';
@@ -380,6 +381,8 @@ const Machine: React.FC<{
       effect: res.effect,
     };
     setResult(res);
+    // 11/12/2026: o pôster grande da revelação já baixa enquanto a fita gira
+    const artReady = preloadPosterArt(res.item.file_path, 'w500', 6000);
     // As fichas saem do porta-fichas na hora; a barra só anda quando a fita
     // para (para não entregar o resultado antes).
     onState({
@@ -412,13 +415,10 @@ const Machine: React.FC<{
     }
     if (pullKind === 'special' && !res.specialWeekly && res.specialTickets <= 0) setKind('normal');
     if (pullKind === 'legend' && (res.legendTickets ?? 0) <= 0) setKind(res.tickets > 0 || !(res.specialWeekly || res.specialTickets > 0) ? 'normal' : 'special');
-    window.setTimeout(
-      () => {
-        setPhase('revealed');
-        busyRef.current = false;
-      },
-      reduceMotion ? 200 : 950
-    );
+    // a revelação abre com o pôster pronto (ou, com a rede lenta, no máximo 1,5 s depois)
+    await Promise.all([new Promise((r) => setTimeout(r, reduceMotion ? 200 : 950)), Promise.race([artReady, new Promise((r) => setTimeout(r, 1500))])]);
+    setPhase('revealed');
+    busyRef.current = false;
   };
 
   const equip = async () => {

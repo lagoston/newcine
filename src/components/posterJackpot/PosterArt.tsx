@@ -29,9 +29,7 @@ type ArtSize = 'w185' | 'w342' | 'w500' | 'w780';
 // decodificação assíncrona).
 const KEEP = 160;
 const keptArt = new Map<string, HTMLImageElement>();
-const remember = (e: React.SyntheticEvent<HTMLImageElement>) => {
-  const src = e.currentTarget.getAttribute('src') || '';
-  if (!src) return;
+const keep = (src: string, img?: HTMLImageElement) => {
   const kept = keptArt.get(src);
   if (kept) {
     // O mais recente vai para o fim (o primeiro do Map é o que sai).
@@ -39,14 +37,23 @@ const remember = (e: React.SyntheticEvent<HTMLImageElement>) => {
     keptArt.set(src, kept);
     return;
   }
-  const img = new Image();
-  img.src = src;
-  keptArt.set(src, img);
+  const held = img ?? new Image();
+  if (!img) held.src = src;
+  keptArt.set(src, held);
   if (keptArt.size > KEEP) {
     const oldest = keptArt.keys().next().value;
     if (oldest !== undefined) keptArt.delete(oldest);
   }
 };
+const remember = (e: React.SyntheticEvent<HTMLImageElement>) => {
+  const src = e.currentTarget.getAttribute('src') || '';
+  if (src) keep(src);
+};
+
+// 11/12/2026: o pré-carregamento do pôster da revelação mora em
+// posterArtPreload.ts (só a gaveta do Jackpot o usa); ele guarda a imagem aqui.
+export const keepPosterArt = (src: string, img: HTMLImageElement) => keep(src, img);
+export const hasPosterArt = (src: string) => keptArt.has(src);
 
 const PosterArt: React.FC<{
   filePath: string;
