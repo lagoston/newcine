@@ -12,7 +12,7 @@ import JackpotReel, { reelKey, type JackpotReelHandle, type ReelCard } from './J
 import JackpotReveal, { Twinkle } from './JackpotReveal';
 import ContractPanel from './ContractPanel';
 import { KitReveal, useCobraKits } from './CobraKits';
-import { ackCobraKitDrops, equipCobraKit, kitName, type CobraKit, type CobraKitDrop } from '../../lib/cobraKits';
+import { ackCobraKitDrops, equipCobraKit, kitName, kitUseErrorKey, type CobraKit, type CobraKitDrop } from '../../lib/cobraKits';
 import { MOOD_BY_KEY } from '../../lib/moods';
 import { ORACLE_BY_ID, PAPER, MIST, FOCUS_RING, VELVET, type OracleId } from '../../lib/oracleTheme';
 import {
@@ -261,7 +261,7 @@ const Machine: React.FC<{
       toast.success(t('jackpot.kits.usedToast', { name: kitName(kit, isPt) }));
     } catch (error) {
       console.error('Kits da Cobra (usar):', error);
-      toast.error(t('jackpot.kits.useError'));
+      toast.error(t(kitUseErrorKey(error)));
     } finally {
       setKitEquipping(false);
     }

@@ -2963,6 +2963,7 @@
       "inUse": "Em uso",
       "usedToast": "Kit {{name}} no seu perfil.",
       "useError": "Não deu para usar o kit agora. Tente de novo em Personalizar perfil.",
+      "premiumOnly": "O kit é seu, mas só dá para vestir com Premium.",
       "usedHint": "Já está no seu perfil. Para trocar, use Personalizar perfil.",
       "savedHint": "Fica guardado no cofre da Cobra (aba Contrato) e em Personalizar perfil, para sempre.",
       "oddsLabel": "Kit da Cobra",

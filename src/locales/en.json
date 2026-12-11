@@ -2958,6 +2958,7 @@
       "inUse": "In use",
       "usedToast": "{{name}} kit is on your profile.",
       "useError": "Couldn't use the kit right now. Try again in Customize profile.",
+      "premiumOnly": "The kit is yours, but you need Premium to wear it.",
       "usedHint": "It's on your profile. To change it, use Customize profile.",
       "savedHint": "It stays in the Snake's vault (Contract tab) and in Customize profile, for good.",
       "oddsLabel": "Snake's kit",

@@ -33,7 +33,7 @@ import {
   type LegendContractResult,
   type PosterEffect,
 } from '../../lib/posterJackpot';
-import { equipCobraKit, kitName, type CobraKit } from '../../lib/cobraKits';
+import { equipCobraKit, kitName, kitUseErrorKey, type CobraKit } from '../../lib/cobraKits';
 import { playReveal, primeJackpotAudio } from '../../lib/jackpotSound';
 import '../../styles/posterJackpot.css';
 
@@ -866,7 +866,7 @@ const ContractPanel: React.FC<{
       toast.success(t('jackpot.kits.usedToast', { name: kitName(kit, isPt) }), { style: JACKPOT_TOAST_STYLE });
     } catch (error) {
       console.error('Kits da Cobra (usar):', error);
-      toast.error(t('jackpot.kits.useError'), { style: JACKPOT_TOAST_STYLE });
+      toast.error(t(kitUseErrorKey(error)), { style: JACKPOT_TOAST_STYLE });
     } finally {
       setKitEquipping(false);
     }
@@ -881,7 +881,7 @@ const ContractPanel: React.FC<{
       toast.success(t('jackpot.kits.usedToast', { name: kitName(kit, isPt) }), { style: JACKPOT_TOAST_STYLE });
     } catch (error) {
       console.error('Kits da Cobra (usar):', error);
-      toast.error(t('jackpot.kits.useError'), { style: JACKPOT_TOAST_STYLE });
+      toast.error(t(kitUseErrorKey(error)), { style: JACKPOT_TOAST_STYLE });
     } finally {
       setVaultBusy(null);
     }

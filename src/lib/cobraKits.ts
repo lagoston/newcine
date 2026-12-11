@@ -70,6 +70,10 @@ export async function equipCobraKit(kitId: string): Promise<{ frameId: string; b
   return { frameId: String(raw.frame_id), bannerId: String(raw.banner_id) };
 }
 
+// 11/12/2026 (pedido do Bruno): kit da Cobra só se veste com Premium; quem é free ganha e guarda.
+export const kitUseErrorKey = (error: unknown) =>
+  error instanceof Error && error.message === 'premium' ? 'jackpot.kits.premiumOnly' : 'jackpot.kits.useError';
+
 export const kitName = (kit: Pick<CobraKit, 'name_pt' | 'name_en'>, isPt: boolean) => (isPt ? kit.name_pt : kit.name_en) || kit.name_en;
 
 // A foto, o nome e o que a pessoa está usando agora (para a prévia do kit
