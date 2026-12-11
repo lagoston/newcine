@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import LiveBannerStage, { type TankFeed } from '../liveBanners/LiveBannerStage';
-import { cleanTank, collectDead, feedTank, sellChip, sellFish, type TankFish } from '../../lib/popcorn';
+import { GROW_AT, cleanTank, collectDead, feedTank, sellFish, sizeChip, sizeOf, type TankFish } from '../../lib/popcorn';
 import { fill, plural } from './copy';
-import { Bait, Chip, FishSprite, ShopSprite, Zima, algaeUrl } from './art';
-import { SPECIES } from './species';
+import { Bait, FishSprite, ShopSprite, Worth, Zima, algaeUrl, listScale } from './art';
+import { GUARDS, SPECIES } from './species';
 import { Btn, FilmLink, Life, fmtClock, inviteFriend, onFail, say, useSecond, type TabProps } from './ui';
 import TestPanel from './TestPanel';
 
@@ -27,6 +27,14 @@ import TestPanel from './TestPanel';
 // apenas sujo. Deve ser ganho convidando um amigo." Quem trouxe um amigo vê o
 // robozinho azul na areia e, no lugar do botão de limpar, o relógio da próxima
 // limpeza dele; o banco credita a isca de cada uma (popcorn_player).
+//
+// 11/12/2026 (Bruno: "porque o usuário deveria ficar alimentando os peixes se
+// não houver um benefício real além do estético?"; das opções, "Cresce e vale
+// mais"): cada comida faz os peixes vivos crescerem. Filhote vira adulto com 3
+// comidas e gigante com 7, e a banca paga pelo tamanho (o gigante leva ainda +1
+// ficha comum). A lista mostra o tamanho, quanto falta para crescer e quanto o
+// peixe vale hoje. Peixe morto não deixa ficha, e com uma baleia viva o
+// tubarão não caça (a linha de guarda).
 const ZIMA_SHOW = { id: 86831, pt: 'Love, Death & Robots', en: 'Love, Death & Robots' };
 
 const DAY = 86400000;
@@ -66,7 +74,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   // cada comida dada aqui solta os flocos na cena
   const [food, setFood] = useState(0);
   const feed = useMemo<TankFeed | null>(
-    () => (tank ? { fish: tank.fish.map((f) => ({ id: f.id, sp: f.sp, hp: f.hp, dead: f.dead })), decor: tank.decor, dirty: tank.dirty, zima: !!tank.zima, food } : null),
+    () => (tank ? { fish: tank.fish.map((f) => ({ id: f.id, sp: f.sp, hp: f.hp, dead: f.dead, size: sizeOf(f.growth) })), decor: tank.decor, dirty: tank.dirty, zima: !!tank.zima, food } : null),
     [tank, food],
   );
 
@@ -97,6 +105,10 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   const hungry = tank.hungry ?? alive.filter((f) => f.hp < 100).length;
   const dieIn = fedDays + 3;
   const days = (d: number) => (d < 1 ? t.lessThanDay : plural(t.days, Math.floor(d)));
+  // a baleia de guarda: há tubarão vivo, mas ele não caça
+  const guard = alive.find((f) => GUARDS.includes(f.sp));
+  const guarding = !!guard && alive.some((f) => f.sp === 'shark') && tank.hunts !== true;
+  const guardName = guard ? (isPt ? SPECIES[guard.sp]?.pt : SPECIES[guard.sp]?.en) : null;
 
   const finishClean = async () => {
     setBusy('clean');
@@ -150,7 +162,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
     try {
       const out = await sellFish(fish.id);
       apply(out.state, { studio: true, chips: true });
-      say(fill(t.sold, { chip: c.chip[out.prize] }));
+      say(out.bonus && out.prize === 'common' ? t.soldTwo : fill(out.bonus ? t.soldBonus : t.sold, { chip: c.chip[out.prize] }));
     } catch (error) {
       onFail(error, c, apply);
     } finally {
@@ -161,8 +173,8 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   const collect = async (fish: TankFish) => {
     setBusy(`f${fish.id}`);
     try {
-      const out = await collectDead(userId, fish.id);
-      say(fill(t.collected, { chip: c.chip[out.prize === 'special' ? 'special' : 'common'] }));
+      await collectDead(userId, fish.id);
+      say(t.collected);
       // recolher não devolve o estado: busca de novo, e a sala e as fichas mudaram
       apply({ ...state, tank: { ...tank, fish: tank.fish.filter((f) => f.id !== fish.id) } }, { studio: true, chips: true });
       reload();
@@ -248,6 +260,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
             {fill(t.low, { d: days(fedDays) })}
           </p>
         ) : null}
+        {guarding && guardName ? <p className="pop-fine pop-guard">{fill(t.guard, { name: guardName })}</p> : null}
         {tank.fed_by ? <p className="pop-fine pop-fedby">{fill(t.fedBy, { name: tank.fed_by })}</p> : null}
       </section>
 
@@ -268,19 +281,24 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
         <ul className="pop-fishlist">
           {tank.fish.map((fish) => {
             const info = SPECIES[fish.sp];
-            const chip = sellChip(fish.rarity);
+            const size = sizeOf(fish.growth);
+            const chip = sizeChip(fish.rarity, size);
+            // quantas comidas faltam para o próximo tamanho
+            const toGrow = size < 2 ? GROW_AT[size as 0 | 1] - (fish.growth ?? 0) : 0;
             return (
-              <li key={fish.id} className={`pop-fish pop-fish--${fish.rarity} ${fish.dead ? 'is-dead' : ''}`}>
+              <li key={fish.id} className={`pop-fish pop-fish--${fish.rarity} ${fish.dead ? 'is-dead' : ''}`} data-size={size}>
                 <span className="pop-fish-art">
-                  <FishSprite species={fish.sp} scale={3} />
+                  <FishSprite species={fish.sp} scale={listScale(fish.sp)} size={size} />
                 </span>
                 <span className="pop-fish-text">
                   <b className="pop-good-name">{info ? (isPt ? info.pt : info.en) : fish.sp}</b>
                   <span className="pop-tags">
                     <span className={`pop-rarity pop-rarity--${fish.rarity}`}>{c.rarity[fish.rarity]}</span>
+                    <span className={`pop-rarity pop-size pop-size--${size}`}>{t.size[size]}</span>
                     {fish.friend && fish.rarity === 'common' ? <span className="pop-rarity pop-rarity--friend">{t.friend}</span> : null}
                   </span>
                   {fish.dead ? <span className="pop-fine">{t.dead}</span> : <Life hp={fish.hp} label={t.hp} />}
+                  {!fish.dead && toGrow > 0 ? <span className="pop-fine pop-grow">{plural(t.growIn, toGrow)}</span> : null}
                   {info ? <FilmLink film={info.film} isPt={isPt} label={c.film} /> : null}
                 </span>
                 <span className="pop-good-buy">
@@ -289,11 +307,15 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
                       {t.collect}
                     </Btn>
                   ) : (
-                    <Btn tone={armed === fish.id ? 'butter' : 'cream'} small busy={busy === `f${fish.id}`} onClick={() => sell(fish)} aria-label={`${t.sell}: 1 ${c.chip[chip]}`}>
+                    <Btn
+                      tone={armed === fish.id ? 'butter' : 'cream'}
+                      small
+                      busy={busy === `f${fish.id}`}
+                      onClick={() => sell(fish)}
+                      aria-label={`${t.sell}: 1 ${c.chip[chip]}${size === 2 ? `, 1 ${c.chip.common}` : ''}`}
+                    >
                       {armed === fish.id ? c.shop.confirm : t.sell}
-                      <span className="pop-btn-count">
-                        +1 <Chip kind={chip} />
-                      </span>
+                      <Worth chip={chip} giant={size === 2} />
                     </Btn>
                   )}
                 </span>
@@ -321,7 +343,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
           {t.decor}
         </Btn>
       </div>
-      <TestPanel c={c} state={state} apply={apply} tank />
+      <TestPanel c={c} isPt={isPt} state={state} apply={apply} tank />
     </>
   );
 };

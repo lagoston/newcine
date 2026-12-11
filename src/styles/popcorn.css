@@ -1315,7 +1315,6 @@
 }
 .pop-attack-prey,
 .pop-attack-shark,
-.pop-attack-chip,
 .pop-attack-bubbles {
   position: absolute;
   top: 50%;
@@ -1329,11 +1328,6 @@
   left: 46%;
   transform: translateY(-50%);
   animation: pop-attack-shark 1.6s steps(10) both;
-}
-.pop-attack-chip {
-  left: 80%;
-  transform: translateY(-50%);
-  animation: pop-attack-chip 1.6s steps(6) both;
 }
 .pop-attack-bubbles {
   left: 64%;
@@ -1361,15 +1355,23 @@
     opacity: 0;
   }
 }
+/* 11/12/2026: comido não deixa ficha; no fim, o tubarão cresce um pouco */
 @keyframes pop-attack-shark {
   0% {
     left: -40%;
+    transform: translateY(-50%);
   }
   60% {
     left: 40%;
+    transform: translateY(-50%);
+  }
+  80% {
+    left: 46%;
+    transform: translateY(-50%);
   }
   100% {
     left: 46%;
+    transform: translateY(-50%) scale(1.25);
   }
 }
 @keyframes pop-attack-bubbles {
@@ -1386,21 +1388,9 @@
     transform: translateY(-120%);
   }
 }
-@keyframes pop-attack-chip {
-  0%,
-  70% {
-    opacity: 0;
-    transform: translateY(-20%) scale(0.6);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(-50%) scale(1);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .pop-attack-prey,
   .pop-attack-shark,
-  .pop-attack-chip,
   .pop-attack-bubbles {
     animation: none;
   }
@@ -1540,4 +1530,86 @@
   .pop-weather::after {
     animation: none;
   }
+}
+
+/* 11/12/2026: o aquário que cresce (Bruno: "Cresce e vale mais") */
+.pop-size--0 {
+  background: #fffdf4;
+}
+.pop-size--1 {
+  background: #cfe8c0;
+}
+.pop-size--2 {
+  background: var(--moss);
+  color: #fffdf4;
+}
+.pop-grow {
+  margin: 0;
+}
+.pop-guard {
+  margin: 4px 0 0;
+  font-weight: 700;
+  color: #1d4f73;
+}
+.pop-cub {
+  margin: 2px 0 0;
+}
+
+/* a troca com o aquário cheio: quem sai para o peixe do balde entrar */
+.pop-swap > .pop-fine {
+  margin: 0 0 8px;
+}
+.pop-swap-list {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.pop-swap-fish {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 9px;
+  padding: 5px 6px;
+  border: 3px solid var(--ink);
+  border-left-width: 8px;
+  background: var(--paper);
+}
+.pop-swap-art {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 3px solid var(--ink);
+  background: #58a8e0;
+  overflow: hidden;
+}
+.pop-swap-fish.is-dead .pop-swap-art .pop-pixel {
+  filter: grayscale(1);
+  transform: scaleY(-1);
+  opacity: 0.7;
+}
+.pop-swap-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+.pop-swap-name {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+}
+.pop-swap-fish .pop-btn {
+  justify-self: start;
+}
+.pop-test-select {
+  min-height: 34px;
+  padding: 0 8px;
+  border: 3px solid var(--ink);
+  background: #fffdf4;
+  font: inherit;
+  font-size: 14px;
 }

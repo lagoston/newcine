@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { testPanel } from '../../lib/popcorn';
 import { Btn, onFail, type TabProps } from './ui';
+import { SPECIES } from './species';
 
 // O painel de teste da Conta Diretor (11/12/2026).
 //
@@ -18,9 +19,15 @@ import { Btn, onFail, type TabProps } from './ui';
 // sorteado a mais e a última comida dos peixes vivos voltando no tempo: 25
 // horas (a comida liberada), 8 dias (com fome), 9 dias e meio (quase morrendo)
 // e 10 dias (morrem). As regras são as de sempre, no banco.
-const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boolean }> = ({ c, state, apply, tank }) => {
+//
+// 11/12/2026 (o aquário que cresce): o peixe a mais pode ser escolhido (para
+// ver o tubarão, as baleias de guarda e os tamanhos) e "Crescer" dá comidas de
+// crescimento aos peixes vivos sem mexer na fome.
+const ORDER = Object.keys(SPECIES);
+const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boolean; isPt?: boolean }> = ({ c, state, apply, tank, isPt = true }) => {
   const x = c.machine.test;
   const [busy, setBusy] = useState<string | null>(null);
+  const [species, setSpecies] = useState(0);
   if (!state.tester) return null;
   const run = async (what: Parameters<typeof testPanel>[0], n?: number) => {
     setBusy(`${what}${n ?? ''}`);
@@ -55,14 +62,34 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boo
         <Btn tone="cream" small busy={busy === 'dirty'} onClick={() => run('dirty')}>
           {x.dirty}
         </Btn>
-        {tank ? (
-          <Btn tone="water" small busy={busy === 'fish'} onClick={() => run('fish')}>
-            {x.fish}
-          </Btn>
-        ) : null}
       </div>
       {tank ? (
         <>
+          <div className="pop-test-row">
+            {/* a ordem da espécie no guia (popcorn_species.sort); 0 = sorteado */}
+            <select className="pop-test-select" aria-label={x.species} value={species} onChange={(e) => setSpecies(Number(e.target.value))}>
+              <option value={0}>{x.anySpecies}</option>
+              {ORDER.map((id, i) => (
+                <option key={id} value={i + 1}>
+                  {isPt ? SPECIES[id].pt : SPECIES[id].en}
+                </option>
+              ))}
+            </select>
+            <Btn tone="water" small busy={!!busy?.startsWith('fish')} onClick={() => run('fish', species || undefined)}>
+              {x.fish}
+            </Btn>
+          </div>
+          <p className="pop-fine">
+            <b>{x.grow}</b>
+          </p>
+          <div className="pop-test-row" role="group" aria-label={x.grow}>
+            <Btn tone="moss" small busy={busy === 'grow1'} onClick={() => run('grow', 1)}>
+              {x.grow1}
+            </Btn>
+            <Btn tone="moss" small busy={busy === 'grow3'} onClick={() => run('grow', 3)}>
+              {x.grow3}
+            </Btn>
+          </div>
           <p className="pop-fine">
             <b>{x.hunger}</b> {x.hungerHint}
           </p>

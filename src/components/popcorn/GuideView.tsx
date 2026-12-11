@@ -134,6 +134,8 @@ const GuideView: React.FC<{ c: PopCopy; isPt: boolean; onBack: () => void }> = (
                       </span>
                       {when(sp)}
                       {sp.caught && sp.predator ? <span className="pop-fine pop-warn">{gd.predator}</span> : null}
+                      {/* 11/12/2026 (Bruno: "Baleias afastam o tubarão") */}
+                      {sp.caught && sp.guard ? <span className="pop-fine pop-guard">{gd.guard}</span> : null}
                       {sp.caught && info ? <FilmLink film={info.film} isPt={isPt} label={c.film} /> : null}
                     </span>
                   </li>

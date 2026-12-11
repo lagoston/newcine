@@ -48,6 +48,10 @@ export const DECOR: Record<string, { pt: string; en: string; film?: Film }> = {
 
 export const RARITY_ORDER: Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 
+// 11/12/2026 (Bruno: "Baleias afastam o tubarão"): com uma delas viva no
+// aquário, o tubarão não caça (popcorn_species.guard no banco)
+export const GUARDS = ['orca', 'whale'];
+
 // As nove regiões do lago, na ordem do tabuleiro (a mesma do banco).
 export const ZONES = ['reeds', 'spring', 'rocks', 'shallow', 'open', 'pier', 'cove', 'deep', 'island'] as const;
 export type Zone = (typeof ZONES)[number];

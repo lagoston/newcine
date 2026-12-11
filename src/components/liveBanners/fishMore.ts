@@ -416,8 +416,38 @@ function bodyColor(s: Spec, x: number, y: number): string | null {
   return s.paint({ x, y, u: (x - s.tail) / (s.w - s.tail), top: !inside(s, x, y - 1), bottom: !inside(s, x, y + 1), tail: x < s.tail, s });
 }
 
-function lakeGrid(sp: LakeSpecies, frame: number): FishGrid {
-  const s = SPECS[sp];
+// 11/12/2026 (Bruno: "Cresce e vale mais"): o mesmo peixe em três tamanhos
+// (0 filhote, 1 adulto, 2 gigante). A conta continua a mesma: só a elipse, a
+// cauda e os pontos de fora crescem ou encolhem, e o contorno segue com um
+// ponto. Assim o desenho muda de tamanho sem borrar.
+export type FishSize = 0 | 1 | 2;
+const SIZE_K = [0.7, 1, 1.35] as const;
+function sized(s: Spec, k: number): Spec {
+  if (k === 1) return s;
+  // cada ponto de fora vira o bloco que ele cobre na escala nova
+  const extra: [number, number, string][] = [];
+  for (const [x, y, col] of s.extra ?? []) {
+    const x0 = Math.floor(x * k);
+    const y0 = Math.floor(y * k);
+    const x1 = k > 1 ? Math.max(x0, Math.ceil((x + 1) * k) - 1) : x0;
+    const y1 = k > 1 ? Math.max(y0, Math.ceil((y + 1) * k) - 1) : y0;
+    for (let yy = y0; yy <= y1; yy += 1) for (let xx = x0; xx <= x1; xx += 1) if (!extra.some((e) => e[0] === xx && e[1] === yy)) extra.push([xx, yy, col]);
+  }
+  return {
+    ...s,
+    w: Math.max(7, Math.round(s.w * k)),
+    h: Math.max(4, Math.round(s.h * k)),
+    cx: s.cx * k,
+    cy: Math.max(1, Math.round(s.cy * k)),
+    a: s.a * k,
+    b: s.b * k,
+    tail: Math.max(2, Math.round(s.tail * k)),
+    extra,
+  };
+}
+
+function lakeGrid(sp: LakeSpecies, frame: number, size: FishSize = 1): FishGrid {
+  const s = sized(SPECS[sp], SIZE_K[size]);
   const extra = s.extra ?? [];
   const xs = extra.map((e) => e[0]);
   const ys = extra.map((e) => e[1]);
@@ -451,12 +481,13 @@ export const isLakeSpecies = (sp: string): sp is LakeSpecies => sp in SPECS;
 
 // A grade de qualquer peixe, virado para a direita. Os dois de sempre
 // (palhaço e cirurgião) continuam vindo de fish.ts, intocados.
-export function anyFishGrid(sp: AnySpecies, young: boolean, frame = 0): FishGrid {
-  if (!isLakeSpecies(sp)) return fishGrid(sp, young, frame);
-  const key = `${sp}${frame}`;
+// Com `size` (11/12/2026), o tamanho do aquário manda; sem ele, `young` (o kit de antes).
+export function anyFishGrid(sp: AnySpecies, young: boolean, frame = 0, size?: FishSize): FishGrid {
+  if (!isLakeSpecies(sp)) return size === undefined ? fishGrid(sp, young, frame) : fishGrid(sp, size === 0, frame, size === 2);
+  const key = `${sp}${frame}${size ?? 1}`;
   let grid = cache.get(key);
   if (!grid) {
-    grid = lakeGrid(sp, frame);
+    grid = lakeGrid(sp, frame, size ?? 1);
     cache.set(key, grid);
   }
   return grid;
@@ -483,8 +514,8 @@ export const SWIM: Record<AnySpecies, { speed: number; band: [number, number] }>
 };
 
 // A grade num canvas (para os cartões do modal e o aquário do estúdio).
-export function fishCanvas(sp: AnySpecies, frame = 0): HTMLCanvasElement {
-  const g = anyFishGrid(sp, false, frame);
+export function fishCanvas(sp: AnySpecies, frame = 0, size: FishSize = 1): HTMLCanvasElement {
+  const g = anyFishGrid(sp, size === 0, frame, size);
   const c = document.createElement('canvas');
   c.width = g.w;
   c.height = g.h;

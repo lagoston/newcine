@@ -30,7 +30,8 @@ export type LiveBannerId = 'aquarium' | 'swamp';
 // 11/12/2026 (a Pipoqueira): o aquário de verdade de alguém, como o banco
 // devolve (get_aquarium) ou como o modal da Pipoqueira já tem em mãos.
 export interface TankFeed {
-  fish: { id: number | string; sp: string; hp: number; dead: boolean }[];
+  // 11/12/2026: size = o tamanho que o peixe cresceu comendo (0 filhote, 1 adulto, 2 gigante)
+  fish: { id: number | string; sp: string; hp: number; dead: boolean; size?: number }[];
   decor: string[];
   dirty: number;
   // 11/12/2026: o Zima Blue limpa este aquário (o dono trouxe um amigo)
@@ -49,9 +50,10 @@ interface Props {
   tank?: TankFeed | null;
 }
 
-// Os peixes do banco viram os peixes da cena. Comum e raro deixam ficha
-// comum; épico e lendário, especial (a mesma regra de aquarium_collect).
-const RICH = new Set(['wrasse', 'marlin', 'angler', 'shark', 'orca', 'whale']);
+// Os peixes do banco viram os peixes da cena. 11/12/2026 (Bruno: "os peixes
+// mortos também não dão fichas"): recolher o morto só tira ele do vidro, sem
+// ficha subindo (prize null); o tamanho vem do banco (sem ele, adulto).
+const sizeOf = (n: number | undefined): FishState['size'] => (n === 0 || n === 2 ? n : 1);
 const feedFish = (feed: TankFeed): FishState[] =>
   feed.fish.map((f) => ({
     id: String(f.id),
@@ -60,7 +62,8 @@ const feedFish = (feed: TankFeed): FishState[] =>
     status: f.dead ? 'dead' : 'alive',
     age_h: 999,
     frail: !f.dead && f.hp < 45,
-    prize: RICH.has(f.sp) ? 'special' : 'chip',
+    prize: null,
+    size: sizeOf(f.size),
   }));
 
 const FRAME_MS = 66;
@@ -82,6 +85,7 @@ const COPY = {
     gotClown: 'Você recolheu o peixe: +1 ficha comum.',
     gotTang: 'Você recolheu o peixe: +1 ficha especial.',
     gotLegend: 'A coroa virou uma ficha lendária.',
+    gotNothing: 'Você tirou o peixe do aquário.',
     takenFish: 'Alguém pescou antes de você.',
     takenFrog: 'Alguém chegou antes de você.',
     gone: 'O encanto passou.',
@@ -101,6 +105,7 @@ const COPY = {
     gotClown: 'You netted the fish: +1 chip.',
     gotTang: 'You netted the fish: +1 special chip.',
     gotLegend: 'The crown turned into a legendary chip.',
+    gotNothing: 'You took the fish out of the tank.',
     takenFish: 'Someone got there first.',
     takenFrog: 'Someone got there first.',
     gone: 'The spell has passed.',
@@ -361,7 +366,7 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
         scene.finish(id, ok, performance.now());
         if (frozen) paintOnce();
         if (ok) {
-          const msg = data.prize === 'legend' ? c.gotLegend : data.prize === 'special' ? c.gotTang : c.gotClown;
+          const msg = data.prize === 'legend' ? c.gotLegend : data.prize === 'special' ? c.gotTang : banner === 'aquarium' && !data.prize ? c.gotNothing : c.gotClown;
           if (banner === 'aquarium') void loadAquarium(ownerId as string, true);
           window.setTimeout(() => toast.success(msg, { style: JACKPOT_TOAST_STYLE, id: 'live-banner', duration: 4200 }), 700);
           notifyJackpotChipsChanged(typeof data.tickets === 'number' ? { tickets: data.tickets } : {});

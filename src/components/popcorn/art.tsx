@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { fishCanvas, type AnySpecies } from '../liveBanners/fishMore';
+import { anyFishGrid, fishCanvas, type AnySpecies, type FishSize } from '../liveBanners/fishMore';
 import { decorSprite } from '../liveBanners/decorArt';
 import { chipSprite } from '../liveBanners/kit';
 import type { Sky } from '../../lib/popcorn';
@@ -85,9 +85,28 @@ export const Chip: React.FC<{ kind: 'common' | 'special' | 'legend'; className?:
   return <Pixel id={`chip:${kind}`} make={make} scale={scale} className={`pop-chip ${className}`} />;
 };
 
-export const FishSprite: React.FC<{ species: string; scale?: number; className?: string }> = ({ species, scale = 3, className }) => {
-  const make = useMemo(() => () => fishCanvas(species as AnySpecies), [species]);
-  return <Pixel id={`fish:${species}`} make={make} scale={scale} className={className} />;
+// 11/12/2026: quanto um peixe vivo vale na banca, pelo tamanho: +1 ficha; o
+// gigante, ainda +1 comum (dois comuns viram "+2")
+export const Worth: React.FC<{ chip: 'common' | 'special' | 'legend'; giant: boolean }> = ({ chip, giant }) => (
+  <span className="pop-btn-count">
+    {giant && chip === 'common' ? '+2' : '+1'} <Chip kind={chip} />
+    {giant && chip !== 'common' ? (
+      <>
+        {' '}
+        +1 <Chip kind="common" />
+      </>
+    ) : null}
+  </span>
+);
+
+// 11/12/2026: a escala de um peixe na lista do aquário, a mesma nos três
+// tamanhos (para o crescimento aparecer) e com o gigante cabendo na caixa
+export const listScale = (species: string): number => Math.max(2, Math.min(3, Math.floor(66 / anyFishGrid(species as AnySpecies, false, 0, 2).w)));
+
+// 11/12/2026: `size` = o tamanho no aquário (0 filhote, 1 adulto, 2 gigante)
+export const FishSprite: React.FC<{ species: string; scale?: number; className?: string; size?: FishSize }> = ({ species, scale = 3, className, size = 1 }) => {
+  const make = useMemo(() => () => fishCanvas(species as AnySpecies, 0, size), [species, size]);
+  return <Pixel id={`fish:${species}:${size}`} make={make} scale={scale} className={className} />;
 };
 
 // O céu do boletim.

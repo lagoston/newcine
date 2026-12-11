@@ -48,7 +48,7 @@ import {
   type LiveTarget,
 } from './kit';
 import type { Species } from './fish';
-import { SWIM, anyFishGrid, type AnySpecies } from './fishMore';
+import { SWIM, anyFishGrid, type AnySpecies, type FishSize } from './fishMore';
 import { DECOR_AT, decorSprite } from './decorArt';
 
 export type { Species };
@@ -56,9 +56,12 @@ export interface FishState {
   // 11/12/2026 (a Pipoqueira): o aquário agora mostra os peixes de verdade da
   // pessoa, de qualquer espécie do lago e vários da mesma. `id` separa um do
   // outro (sem ele, vale a espécie, como no kit de antes); `prize` é a ficha
-  // que sobe quando alguém recolhe o peixe morto.
+  // que sobe quando alguém recolhe o peixe morto (null = nenhuma: desde
+  // 11/12/2026 o peixe morto do aquário não deixa ficha). `size` = o tamanho
+  // que ele cresceu comendo (0 filhote, 1 adulto, 2 gigante).
   id?: string;
-  prize?: ChipKind;
+  prize?: ChipKind | null;
+  size?: FishSize;
   species: AnySpecies;
   gen: number;
   status: 'alive' | 'dead' | 'away';
@@ -80,8 +83,8 @@ export interface AquariumScene extends LiveScene {
 // Os peixes (a grade ponto a ponto mora em fish.ts)
 // ---------------------------------------------------------------------------
 
-function gridCanvas(sp: AnySpecies, young: boolean, frame: number): HTMLCanvasElement {
-  const g = anyFishGrid(sp, young, frame);
+function gridCanvas(sp: AnySpecies, young: boolean, frame: number, size?: FishSize): HTMLCanvasElement {
+  const g = anyFishGrid(sp, young, frame, size);
   const c = canvas(g.w, g.h);
   const ctx = c.getContext('2d') as Ctx;
   g.cells.forEach((col, i) => {
@@ -99,8 +102,8 @@ interface FishSprites {
   dead: HTMLCanvasElement[];
 }
 
-function makeFish(sp: AnySpecies, young: boolean): FishSprites {
-  const right = [0, 1].map((f) => gridCanvas(sp, young, f));
+function makeFish(sp: AnySpecies, young: boolean, size?: FishSize): FishSprites {
+  const right = [0, 1].map((f) => gridCanvas(sp, young, f, size));
   const left = right.map(flipX);
   const paleR = right.map((c) => recolor(c, fade(0.32)));
   const paleL = paleR.map(flipX);
@@ -109,10 +112,10 @@ function makeFish(sp: AnySpecies, young: boolean): FishSprites {
 }
 
 let fishCache: Record<string, FishSprites> | null = null;
-function fishSprites(sp: AnySpecies, young: boolean): FishSprites {
+function fishSprites(sp: AnySpecies, young: boolean, size?: FishSize): FishSprites {
   fishCache ??= {};
-  const key = `${sp}${young ? 'y' : 'a'}`;
-  return (fishCache[key] ??= makeFish(sp, young));
+  const key = `${sp}${young ? 'y' : 'a'}${size ?? ''}`;
+  return (fishCache[key] ??= makeFish(sp, young, size));
 }
 
 // O saquinho em que o peixe novo chega (plástico, com água e um nó em cima).
@@ -128,7 +131,8 @@ const CHEST_PAL = { k: '#2a1608', b: '#8a5427', d: '#6b3d19', y: '#e8b33c', o: '
 
 interface Fish {
   key: string;
-  prize?: ChipKind;
+  prize?: ChipKind | null;
+  size?: FishSize;
   species: AnySpecies;
   gen: number;
   status: 'alive' | 'dead' | 'dying';
@@ -430,6 +434,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     const f: Fish = {
       key,
       prize: state.prize,
+      size: state.size,
       species: state.species,
       gen: state.gen,
       status: state.status === 'dead' ? 'dead' : 'alive',
@@ -477,6 +482,8 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       }
       cur.young = st.age_h < 48;
       cur.frail = st.frail;
+      cur.size = st.size;
+      cur.prize = st.prize;
       if (st.status === 'dead' && cur.status === 'alive') {
         cur.status = 'dying';
         cur.dyingAt = now;
@@ -569,7 +576,9 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     f.vy += ay * k;
     // um tremor de nadadeira, para não andar em linha reta de robô
     f.vy += Math.sin(now * 0.004 + f.gen * 3) * 0.06;
-    f.x = clamp(f.x + (f.vx * dt) / 1000, 6, W - 6);
+    // 11/12/2026: o gigante não sai pela borda do vidro
+    const half = Math.max(6, Math.min(W / 3, Math.ceil(fishSprites(f.species, f.young, f.size).swim[0][0].width / 2)));
+    f.x = clamp(f.x + (f.vx * dt) / 1000, half, W - half);
     f.y = clamp(f.y + (f.vy * dt) / 1000, swimTop(), swimBottom() + (f.mode === 'nestle' ? 3 : 0));
     // a boca alcança o floco: comeu
     if (f.mode === 'eat') {
@@ -663,7 +672,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
   }
 
   function spriteFor(f: Fish): HTMLCanvasElement {
-    const set = fishSprites(f.species, f.young);
+    const set = fishSprites(f.species, f.young, f.size);
     if (f.status === 'dead' || (f.status === 'dying' && performance.now() - f.dyingAt > 1300)) return set.dead[f.dir];
     const frame = Math.abs(f.vx) + Math.abs(f.vy) > 2.5 ? Math.floor(performance.now() / 180) % 2 : Math.floor(performance.now() / 420) % 2;
     return (f.frail ? set.pale : set.swim)[f.dir][frame];
@@ -679,7 +688,8 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       const bx = Math.round(f.x - bag.width / 2);
       const by = surfaceY - 2 + (Math.sin(now * 0.004) > 0 ? 1 : 0);
       if (t < 0) return;
-      const small = fishSprites(f.species, true).swim[f.dir][Math.floor(now / 300) % 2];
+      // o peixe novo chega pequeno (com tamanho, é o filhote)
+      const small = fishSprites(f.species, true, f.size === undefined ? undefined : 0).swim[f.dir][Math.floor(now / 300) % 2];
       ctx.drawImage(bag, bx, by);
       if (t < 2000) ctx.drawImage(small, Math.round(f.x - small.width / 2), by + 5);
       return;
@@ -1012,7 +1022,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
         f.net.carry = true;
         f.net.phase = 'up';
         f.net.phaseAt = now;
-        pops.push({ kind: f.prize ?? (f.species === 'clown' ? 'chip' : 'special'), x: f.x, y: surfaceY + 6, at: now + 380 });
+        if (f.prize !== null) pops.push({ kind: f.prize ?? (f.species === 'clown' ? 'chip' : 'special'), x: f.x, y: surfaceY + 6, at: now + 380 });
       } else {
         f.net.phase = 'back';
         f.net.phaseAt = now;

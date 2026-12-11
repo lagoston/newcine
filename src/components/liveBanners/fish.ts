@@ -21,14 +21,17 @@ interface Shape {
   tail: number;
 }
 
-const SHAPES: Record<Species, { adult: Shape; young: Shape }> = {
+// 11/12/2026 (a Pipoqueira): o gigante, o adulto um terço maior
+const SHAPES: Record<Species, { adult: Shape; young: Shape; giant: Shape }> = {
   clown: {
     adult: { w: 14, h: 7, cx: 8.3, cy: 3, a: 5.6, b: 2.75, tail: 3 },
     young: { w: 10, h: 5, cx: 5.9, cy: 2, a: 4.2, b: 1.95, tail: 2 },
+    giant: { w: 19, h: 9, cx: 11.2, cy: 4, a: 7.6, b: 3.7, tail: 4 },
   },
   tang: {
     adult: { w: 18, h: 9, cx: 10, cy: 4, a: 7, b: 3.9, tail: 3 },
     young: { w: 12, h: 7, cx: 6.9, cy: 3, a: 4.9, b: 2.9, tail: 2 },
+    giant: { w: 24, h: 12, cx: 13.5, cy: 5, a: 9.5, b: 5.2, tail: 4 },
   },
 };
 
@@ -99,8 +102,8 @@ export interface FishGrid {
 // A grade do peixe virado para a direita, com 1 ponto de margem e o contorno
 // escuro em volta (todo ponto vazio encostado no peixe). frame 1 = a cauda
 // batida (um ponto para baixo).
-export function fishGrid(sp: Species, young: boolean, frame = 0): FishGrid {
-  const s = SHAPES[sp][young ? 'young' : 'adult'];
+export function fishGrid(sp: Species, young: boolean, frame = 0, giant = false): FishGrid {
+  const s = SHAPES[sp][giant ? 'giant' : young ? 'young' : 'adult'];
   const paint = sp === 'clown' ? clownColor : tangColor;
   const at = (x: number, y: number) => (x < s.tail && frame === 1 ? paint(s, x, y - 1) ?? paint(s, x, y) : paint(s, x, y));
   const w = s.w + 2;

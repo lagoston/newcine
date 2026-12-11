@@ -1,7 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { PopcornError, castBait, decideCatch, fetchLake, popcornChanged, sellChip, type CastResult, type Lake, type Tile, type WeatherBlock } from '../../lib/popcorn';
+import {
+  PopcornError,
+  castBait,
+  decideCatch,
+  fetchLake,
+  popcornChanged,
+  sizeChip,
+  sizeOf,
+  swapFish,
+  type CastResult,
+  type CatchResult,
+  type Lake,
+  type TankFish,
+  type Tile,
+  type WeatherBlock,
+} from '../../lib/popcorn';
 import { fill } from './copy';
-import { Bait, Bobber, Chip, FishSprite, Junk, ShopSprite, SignArt, SkyIcon, ZoneArt, weatherUrl } from './art';
+import { Bait, Bobber, Chip, FishSprite, Junk, ShopSprite, SignArt, SkyIcon, Worth, ZoneArt, listScale, weatherUrl } from './art';
 import { SPECIES, ZONES } from './species';
 import { Btn, FilmLink, onFail, say, type TabProps } from './ui';
 import CityPicker from './CityPicker';
@@ -27,6 +42,13 @@ import CityPicker from './CityPicker';
 // cobra"): o tempo é o de verdade da cidade onde a pessoa pesca, hora a hora
 // (MET Norway, pelo banco). Sem cidade, o lago pede a escolha antes de abrir
 // (a primeira é de graça); trocar é com a Passagem da Banca da Cobra.
+//
+// 11/12/2026 (Bruno: "o usuário precisa de um motivo para continuar pescando
+// depois que tiver o aquario cheio"; das opções, "Vale menos que criado" e
+// "Trocar por um do aquário"): o peixe do balde é filhote e vale menos na
+// banca (o cartão diz quanto ele vale criado). Com o aquário cheio, o botão de
+// guardar vira "Trocar por um do aquário": a pessoa escolhe quem sai (vendido
+// pelo tamanho; morto, só recolhido) e o novo entra (popcorn_swap).
 
 // o que uma região escondia, revelada
 const Found: React.FC<{ tile: Tile }> = ({ tile }) =>
@@ -66,6 +88,9 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
   // ocorreu, nenhum aviso, nenhuma animação, o peixe simplesmente sumiu"): a
   // cena do ataque, no lugar do balde, até a pessoa fechar
   const [attack, setAttack] = useState<string | null>(null);
+  // a troca com o aquário cheio: a lista aberta e o peixe armado (o segundo toque confirma)
+  const [swapping, setSwapping] = useState(false);
+  const [armed, setArmed] = useState<number | null>(null);
   const alive = useRef(true);
   useEffect(() => () => void (alive.current = false), []);
 
@@ -75,6 +100,7 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
     setPick(null);
     setAfter(null);
     setAttack(null);
+    setSwapping(false);
     fetchLake()
       .then((next) => {
         if (!alive.current) return;
@@ -178,21 +204,41 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
     }
   };
 
+  const nameOf = (sp: string) => (isPt ? SPECIES[sp]?.pt : SPECIES[sp]?.en) ?? sp;
+  // o que voltou do balde: guardar, vender ou trocar
+  const settle = (out: CatchResult) => {
+    const info = SPECIES[out.species];
+    const name = nameOf(out.species);
+    apply(out.state, { studio: true, chips: out.outcome !== 'kept' || !!out.swap_prize });
+    setBucket(null);
+    setSwapping(false);
+    setArmed(null);
+    if (out.outcome === 'eaten') {
+      setAttack(out.species);
+      say(fill(l.eaten, { name }));
+    }
+    // quem saiu na troca, e o que deixou
+    const swapLine = out.swapped
+      ? out.swap_prize
+        ? fill(out.swap_bonus ? (out.swap_prize === 'common' ? l.swapDoneTwo : l.swapDoneBonus) : l.swapDone, { old: nameOf(out.swapped), chip: c.chip[out.swap_prize], name })
+        : fill(l.swapDoneDead, { old: nameOf(out.swapped), name })
+      : null;
+    if (swapLine && out.outcome === 'kept') say(swapLine);
+    // só peixe comum corre risco com o tubarão: é dele o "escapou e virou amigo"
+    const kept = info?.rarity === 'common' && out.state.tank?.fish.some((f) => f.sp === out.species && f.friend);
+    setAfter(
+      out.outcome === 'eaten'
+        ? fill(l.eaten, { name })
+        : out.outcome === 'sold'
+          ? fill(l.sold, { chip: c.chip[out.prize ?? 'common'] })
+          : (swapLine ?? fill(shark && kept ? l.friend : l.kept, { name })),
+    );
+  };
+
   const decide = async (keep: boolean) => {
     setBusy(keep ? 'keep' : 'sell');
     try {
-      const out = await decideCatch(keep);
-      const info = SPECIES[out.species];
-      const name = info ? (isPt ? info.pt : info.en) : out.species;
-      apply(out.state, { studio: true, chips: out.outcome !== 'kept' });
-      setBucket(null);
-      if (out.outcome === 'eaten') {
-        setAttack(out.species);
-        say(fill(l.eaten, { name }));
-      }
-      // só peixe comum corre risco com o tubarão: é dele o "escapou e virou amigo"
-      const kept = info?.rarity === 'common' && out.state.tank?.fish.some((f) => f.sp === out.species && f.friend);
-      setAfter(out.outcome === 'eaten' ? fill(l.eaten, { name }) : out.outcome === 'sold' ? fill(l.sold, { chip: c.chip[out.prize ?? 'common'] }) : fill(shark && kept ? l.friend : l.kept, { name }));
+      settle(await decideCatch(keep));
     } catch (error) {
       onFail(error, c, apply, { full: l.keepFull });
     } finally {
@@ -200,7 +246,25 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
     }
   };
 
+  const swap = async (fish: TankFish) => {
+    if (armed !== fish.id) {
+      setArmed(fish.id);
+      return;
+    }
+    setBusy(`s${fish.id}`);
+    try {
+      settle(await swapFish(fish.id));
+    } catch (error) {
+      onFail(error, c, apply, { nothing: l.bucket });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const bucketInfo = bucket ? SPECIES[bucket] : null;
+  // o peixe do balde é filhote; criado no aquário (adulto), vale isto
+  const cubChip = bucketInfo ? sizeChip(bucketInfo.rarity, 0) : 'common';
+  const grownChip = bucketInfo ? sizeChip(bucketInfo.rarity, 1) : 'common';
   const night = w.period === 'night';
 
   return (
@@ -286,15 +350,10 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
               <FishSprite species="shark" scale={4} />
             </span>
             <span className="pop-attack-bubbles" />
-            <span className="pop-attack-chip">
-              <Chip kind="common" scale={3} />
-            </span>
           </div>
           <h3 className="pop-h">{l.attack}</h3>
           <p>{fill(l.attackLine, { name: (isPt ? SPECIES[attack]?.pt : SPECIES[attack]?.en) ?? attack })}</p>
-          <p className="pop-fine">
-            <Chip kind="common" /> {l.attackLeft}
-          </p>
+          <p className="pop-fine">{l.attackLeft}</p>
           <Btn tone="cream" small onClick={() => setAttack(null)}>
             {l.attackOk}
           </Btn>
@@ -304,23 +363,67 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGu
       {bucket && bucketInfo ? (
         <section className={`pop-card pop-catch pop-fish--${bucketInfo.rarity}`}>
           <span className="pop-catch-art">
-            <FishSprite species={bucket} scale={6} />
+            <FishSprite species={bucket} scale={6} size={0} />
           </span>
           <div className="pop-catch-text">
             <p className="pop-fine">{result ? l.gotFish : l.bucket}</p>
             <h3 className="pop-h">{isPt ? bucketInfo.pt : bucketInfo.en}</h3>
             <span className={`pop-rarity pop-rarity--${bucketInfo.rarity}`}>{c.rarity[bucketInfo.rarity]}</span>
             <FilmLink film={bucketInfo.film} isPt={isPt} label={c.film} />
+            <p className="pop-fine pop-cub">{grownChip !== cubChip ? fill(l.cubWorth, { chip: c.chip[grownChip] }) : l.cub}</p>
             {shark && bucketInfo.rarity === 'common' ? <p className="pop-fine pop-warn">{l.sharkWarn}</p> : null}
           </div>
           <div className="pop-catch-buttons">
-            <Btn tone="water" disabled={room < 1} busy={busy === 'keep'} onClick={() => decide(true)}>
-              {room < 1 ? l.keepFull : l.keep}
-            </Btn>
+            {room >= 1 ? (
+              <Btn tone="water" busy={busy === 'keep'} onClick={() => decide(true)}>
+                {l.keep}
+              </Btn>
+            ) : (
+              <Btn tone="water" disabled={swapping || !state.tank} aria-expanded={swapping} onClick={() => setSwapping(true)}>
+                {l.swap}
+              </Btn>
+            )}
             <Btn tone="cream" busy={busy === 'sell'} onClick={() => decide(false)}>
-              {fill(l.sell, { chip: c.chip[sellChip(bucketInfo.rarity)] })}
+              {fill(l.sell, { chip: c.chip[cubChip] })}
             </Btn>
           </div>
+        </section>
+      ) : null}
+
+      {bucket && bucketInfo && swapping && state.tank ? (
+        <section className="pop-card pop-swap" aria-label={l.swap}>
+          <p className="pop-fine">{fill(l.swapPick, { name: nameOf(bucket) })}</p>
+          <ul className="pop-swap-list">
+            {state.tank.fish.map((fish) => {
+              const size = sizeOf(fish.growth);
+              const chip = sizeChip(fish.rarity, size);
+              return (
+                <li key={fish.id} className={`pop-swap-fish pop-fish--${fish.rarity} ${fish.dead ? 'is-dead' : ''}`}>
+                  <span className="pop-swap-art">
+                    <FishSprite species={fish.sp} scale={Math.max(1, listScale(fish.sp) - 1)} size={size} />
+                  </span>
+                  <span className="pop-swap-name">
+                    <b>{nameOf(fish.sp)}</b>
+                    <span className="pop-fine">{fish.dead ? c.tank.dead : c.tank.size[size]}</span>
+                  </span>
+                  <Btn tone={armed === fish.id ? 'butter' : 'cream'} small busy={busy === `s${fish.id}`} onClick={() => swap(fish)}>
+                    {armed === fish.id ? c.shop.confirm : l.swapGo}
+                    {fish.dead ? null : <Worth chip={chip} giant={size === 2} />}
+                  </Btn>
+                </li>
+              );
+            })}
+          </ul>
+          <Btn
+            tone="cream"
+            small
+            onClick={() => {
+              setSwapping(false);
+              setArmed(null);
+            }}
+          >
+            {l.swapBack}
+          </Btn>
         </section>
       ) : null}
 

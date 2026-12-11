@@ -41,6 +41,12 @@ export interface ShopItem {
   premium?: boolean;
 }
 
+// 11/12/2026 (Bruno: "Cresce e vale mais"): o peixe chega filhote, vira adulto
+// com 3 comidas e gigante com 7 (a mesma conta de popcorn_fish_size no banco).
+export type FishSize = 0 | 1 | 2;
+export const GROW_AT = [3, 7] as const;
+export const sizeOf = (growth: number | undefined): FishSize => ((growth ?? 3) >= GROW_AT[1] ? 2 : (growth ?? 3) >= GROW_AT[0] ? 1 : 0);
+
 export interface TankFish {
   id: number;
   sp: string;
@@ -50,6 +56,9 @@ export interface TankFish {
   friend: boolean;
   caught_at: string;
   fed_at: string;
+  // 11/12/2026: o crescimento (comidas recebidas) e o tamanho (0 filhote, 1 adulto, 2 gigante)
+  growth?: number;
+  size?: FishSize;
 }
 
 export interface Tank {
@@ -73,6 +82,8 @@ export interface Tank {
   hungry?: number;
   fed_by?: string | null;
   fed_by_at?: string | null;
+  // 11/12/2026: o tubarão caça (há um vivo e nenhuma baleia viva de guarda)
+  hunts?: boolean;
 }
 
 export interface PopcornState {
@@ -238,17 +249,27 @@ export interface CatchResult {
   species: string;
   prize: ChipKind | null;
   state: PopcornState;
+  // 11/12/2026: a troca (popcorn_swap): quem saiu do aquário e o que deixou
+  swapped?: string;
+  swap_prize?: ChipKind | null;
+  swap_bonus?: ChipKind | null;
 }
 export async function decideCatch(keep: boolean): Promise<CatchResult> {
   return unwrap<CatchResult>(await supabase.rpc('popcorn_catch', { p_keep: keep }));
 }
 
-export async function sellFish(fish: number): Promise<{ prize: ChipKind; species: string; state: PopcornState }> {
+export async function sellFish(fish: number): Promise<{ prize: ChipKind; bonus?: ChipKind | null; size?: FishSize; species: string; state: PopcornState }> {
   return unwrap(await supabase.rpc('popcorn_fish_sell', { p_fish: fish }));
 }
 
-// recolher um peixe morto do PRÓPRIO aquário (no perfil, quem toca primeiro leva)
-export async function collectDead(owner: string, fish: number): Promise<{ prize: 'chip' | 'special'; species: string }> {
+// 11/12/2026 (Bruno: "Trocar por um do aquário"): com o aquário cheio, um peixe
+// da casa sai (vendido pelo tamanho; morto, só recolhido) e o do balde entra
+export async function swapFish(fish: number): Promise<CatchResult> {
+  return unwrap<CatchResult>(await supabase.rpc('popcorn_swap', { p_fish: fish }));
+}
+
+// recolher um peixe morto (11/12/2026: não deixa mais ficha, só libera o lugar)
+export async function collectDead(owner: string, fish: number): Promise<{ prize: null | 'chip' | 'special'; species: string }> {
   return unwrap(await supabase.rpc('aquarium_collect', { p_owner: owner, p_fish: fish }));
 }
 
@@ -262,6 +283,8 @@ export interface GuideSpecies {
   periods: Period[] | null;
   moons: Moon[] | null;
   predator: boolean;
+  // 11/12/2026: viva no aquário, o tubarão não caça (as baleias)
+  guard?: boolean;
   caught: boolean;
 }
 export async function fetchGuide(): Promise<GuideSpecies[]> {
@@ -287,9 +310,11 @@ export async function travelTo(city: string): Promise<{ city: City; paid: number
 
 // O painel de teste, que o banco só atende para a Conta Diretor.
 // 11/12/2026: 'fish' (um peixe sorteado no aquário) e 'hunger' (a última comida há n horas)
-export async function testPanel(what: 'friends' | 'popcorn' | 'bait' | 'dirty' | 'fish' | 'hunger', n?: number): Promise<PopcornState> {
+export async function testPanel(what: 'friends' | 'popcorn' | 'bait' | 'dirty' | 'fish' | 'hunger' | 'grow', n?: number): Promise<PopcornState> {
   return unwrap<PopcornState>(await supabase.rpc('popcorn_test', { p_what: what, p_n: n ?? null }));
 }
 
 // quanto vale um peixe vivo na banca (a mesma regra do banco, só para o rótulo)
 export const sellChip = (rarity: Rarity): ChipKind => (rarity === 'legendary' ? 'legend' : rarity === 'epic' ? 'special' : 'common');
+// 11/12/2026: pelo tamanho (popcorn_size_chip): filhote vale menos; o gigante leva ainda +1 comum, à parte
+export const sizeChip = (rarity: Rarity, size: FishSize): ChipKind => (size === 0 ? (rarity === 'legendary' ? 'special' : 'common') : sellChip(rarity));
