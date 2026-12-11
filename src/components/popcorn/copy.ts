@@ -21,6 +21,8 @@ const pt = {
     full: 'Bandeja cheia. Colha para ela voltar a estourar.',
     rate: 'Um saquinho a cada {h} horas. Cabem {cap} na bandeja.',
     got: ['+{n} pipoca', '+{n} pipocas'],
+    // 11/12/2026: o balão em cima da pipoqueira colhe com um toque
+    harvestTap: 'Colher: {what}',
     missions: 'Missões de hoje',
     missionsHint: 'Cada uma adianta o relógio da máquina.',
     mission: { rate1: 'Avalie um título', watch1: 'Guarde um título na Watch List', rate3: 'Avalie três títulos' },
@@ -311,6 +313,7 @@ const en: typeof pt = {
     full: 'Tray full. Collect to start popping again.',
     rate: 'One bag every {h} hours. The tray holds {cap}.',
     got: ['+{n} popcorn', '+{n} popcorn'],
+    harvestTap: 'Collect: {what}',
     missions: "Today's missions",
     missionsHint: "Each one moves the cart's clock forward.",
     mission: { rate1: 'Rate one title', watch1: 'Save one title to your Watch List', rate3: 'Rate three titles' },

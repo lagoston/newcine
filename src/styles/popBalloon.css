@@ -47,6 +47,84 @@
 .pop-balloon--hungry .pop-balloon-coin {
   box-shadow: inset 0 0 0 1.5px rgba(255, 120, 110, 0.8);
 }
+/* 11/12/2026 (Bruno: "ao invés de apresentar 3 ícones de pipoca lado a lado
+   na pipoca acumulada, os apresente sobrepostos com uma leve borda lateral de
+   maneira estética"): as pipocas em pilha. Cada uma entra por cima da de
+   antes e leva, do lado esquerdo, um filete azul-noite e uma sombra curta,
+   que separam uma da outra. O balão da fome continua com os peixes lado a lado. */
+.pop-balloon--ready .pop-balloon-pill {
+  gap: 0;
+  padding: 4px 5px 4px 4px;
+}
+.pop-balloon--ready .pop-balloon-coin + .pop-balloon-coin {
+  margin-left: -12px;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(244, 196, 84, 0.75),
+    -2px 0 0 0 #111850,
+    -5px 0 7px -3px rgba(0, 0, 0, 0.7);
+}
+
+/* a pipoca de trás encosta um pouco para a esquerda, para aparecer mais */
+.pop-balloon--ready .pop-balloon-coin:not(:last-of-type) .pop-balloon-kernel {
+  transform: translateX(-3px);
+}
+
+/* 11/12/2026: colher com um toque. O balão estoura (cresce um pouco e some),
+   as faíscas saem do meio dele e o "+N" sobe com uma pipoca. */
+.pop-balloon.is-popped .pop-balloon-anchor {
+  animation: pop-balloon-out 0.28s ease-out forwards;
+}
+.pop-balloon .pop-balloon-pill[aria-busy='true'] {
+  opacity: 0.85;
+  transform: scale(0.96);
+}
+.pop-balloon-burst {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 0;
+  height: 100%;
+  pointer-events: none;
+}
+.pop-balloon-spark {
+  top: 50%;
+}
+.pop-balloon-gain {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-weight: 900;
+  font-size: 15px;
+  color: #fff4d6;
+  text-shadow:
+    0 1px 0 #3a1f08,
+    0 0 8px rgba(244, 196, 84, 0.8);
+  transform: translateX(-50%);
+  animation: pop-balloon-gain 1.1s ease-out 0.1s both;
+}
+@keyframes pop-balloon-out {
+  to {
+    opacity: 0;
+    transform: scale(1.18) translateY(-4px);
+  }
+}
+@keyframes pop-balloon-gain {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -30px);
+  }
+}
 @keyframes pop-balloon-in {
   from {
     opacity: 0;
@@ -56,5 +134,17 @@
 @media (prefers-reduced-motion: reduce) {
   .pop-balloon .pop-balloon-anchor {
     animation: none;
+  }
+  /* sem estouro nem faíscas: o balão some e o "+N" aparece parado */
+  .pop-balloon.is-popped .pop-balloon-anchor {
+    animation: none;
+    opacity: 0;
+  }
+  .pop-balloon-spark {
+    display: none;
+  }
+  .pop-balloon-gain {
+    animation: none;
+    transform: translate(-50%, -12px);
   }
 }
