@@ -57,13 +57,35 @@ export const MARGIN = 10;
 // Os níveis do estúdio. O nível 1 chega com a Persona (10 títulos das
 // prateleiras, em 3 humores); do 2 em diante, LEVEL_AT[nível] é o número de
 // títulos avaliados que o nível pede.
-export const MAX_LEVEL = 10;
-export const LEVEL_AT: number[] = [0, 0, 50, 100, 200, 350, 500, 750, 1000, 1500, 2000];
+// 11/12/2026 (Bruno: "Primeiramente vamos ajustar os níveis do estúdio. 50
+// poltrona, 75 poker, 100 pipoqueira, 150 tapete, 200 abajur, 300 planta, 400
+// cortina, 500 estúdio maior, 600 pipoqueira dourada, 700 letreiro de lâmpadas,
+// 800 cadeira diretor, 900 tapete persa, 1000 tela grande"): são 14 níveis, e
+// o último chega com 1.000 títulos (antes eram 10, e o último pedia 2.000).
+export const MAX_LEVEL = 14;
+export const LEVEL_AT: number[] = [0, 0, 50, 75, 100, 150, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
 // O móvel que chega com cada nível (chave de texto em personaWorld.furniture).
 // 30/11/2026 (Bruno: "Inverta a planta e a pipoqueira na ordem de itens ganhos
 // com a evolução do estúdio"): a planta chega no nível 5 e a pipoqueira no 6.
 // Em 30/11 nenhuma conta de gente estava no nível 5 ou acima (só bots).
-export const FURNITURE: Record<number, string> = { 1: 'projector', 2: 'armchair', 3: 'rug', 4: 'lamp', 5: 'plant', 6: 'popcorn', 7: 'curtain', 8: 'chair', 9: 'bigScreen', 10: 'marquee' };
+// 11/12/2026: a ordem nova (acima). table, bigRoom, goldPopcorn e persianRug
+// têm o nome em personaWorld/levelNames.ts, fora dos arquivos de texto da abertura.
+export const FURNITURE: Record<number, string> = {
+  1: 'projector',
+  2: 'armchair',
+  3: 'table',
+  4: 'popcorn',
+  5: 'rug',
+  6: 'lamp',
+  7: 'plant',
+  8: 'curtain',
+  9: 'bigRoom',
+  10: 'goldPopcorn',
+  11: 'marquee',
+  12: 'chair',
+  13: 'persianRug',
+  14: 'bigScreen',
+};
 // O estágio da cena: 0 = ovo, 1 = lagarta; a partir de 2, a mariposa (nível + 1).
 export const stageOfLevel = (level: number): number => level + 1;
 

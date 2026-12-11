@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import LiveBannerStage, { type TankFeed } from '../liveBanners/LiveBannerStage';
 import { cleanTank, collectDead, feedTank, sellChip, sellFish, type TankFish } from '../../lib/popcorn';
 import { fill, plural } from './copy';
-import { Bait, Chip, FishSprite, ShopSprite, algaeUrl } from './art';
+import { Bait, Chip, FishSprite, ShopSprite, Zima, algaeUrl } from './art';
 import { SPECIES } from './species';
-import { Btn, FilmLink, Life, fmtClock, onFail, say, useSecond, type TabProps } from './ui';
+import { Btn, FilmLink, Life, fmtClock, inviteFriend, onFail, say, useSecond, type TabProps } from './ui';
+import TestPanel from './TestPanel';
 
 // O aquário da pessoa (11/12/2026).
 //
@@ -18,6 +19,15 @@ import { Btn, FilmLink, Life, fmtClock, onFail, say, useSecond, type TabProps } 
 // O vidro daqui é a MESMA cena do banner do perfil (liveBanners/aquarium.ts),
 // alimentada com os peixes, os enfeites e o limo de verdade. Limpar é esfregar:
 // seis manchas de limo no vidro, uma por toque.
+//
+// 11/12/2026 (Bruno, 10/12, 22h35): "Adicione Zima Blue, um limpador automático
+// do aquário inspirado em love death and robots, que limpa o aquário
+// automaticamente a cada 20 horas, podendo acumular até 5 [iscas], e o usuário
+// comum precisa limpar a cada 24horas para ganhar iscas senão o aquário fica
+// apenas sujo. Deve ser ganho convidando um amigo." Quem trouxe um amigo vê o
+// robozinho azul na areia e, no lugar do botão de limpar, o relógio da próxima
+// limpeza dele; o banco credita a isca de cada uma (popcorn_player).
+const ZIMA_SHOW = { id: 86831, pt: 'Love, Death & Robots', en: 'Love, Death & Robots' };
 
 const DAY = 86400000;
 // onde o limo aparece no vidro (% da largura e da altura)
@@ -42,7 +52,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   useSecond(waitClean > 0);
 
   const feed = useMemo<TankFeed | null>(
-    () => (tank ? { fish: tank.fish.map((f) => ({ id: f.id, sp: f.sp, hp: f.hp, dead: f.dead })), decor: tank.decor, dirty: scrub ? 2 : tank.dirty } : null),
+    () => (tank ? { fish: tank.fish.map((f) => ({ id: f.id, sp: f.sp, hp: f.hp, dead: f.dead })), decor: tank.decor, dirty: scrub ? 2 : tank.dirty, zima: !!tank.zima } : null),
     [tank, scrub],
   );
 
@@ -87,6 +97,12 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
     const rest = scrub.filter((x) => x !== id);
     setScrub(rest);
     if (rest.length === 0) void finishClean();
+  };
+
+  const invite = async () => {
+    setBusy('invite');
+    await inviteFriend(c);
+    setBusy(null);
   };
 
   const giveFood = async () => {
@@ -170,7 +186,11 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
             </span>
           </span>
           <div className="pop-tank-actions">
-            {waitClean > 0 ? (
+            {tank.zima ? (
+              <span className="pop-wait">
+                {t.zimaNext} <b>{fmtClock(waitClean)}</b>
+              </span>
+            ) : waitClean > 0 ? (
               <span className="pop-wait">
                 {t.cleanIn} <b>{fmtClock(waitClean)}</b>
               </span>
@@ -246,11 +266,25 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
         </ul>
       )}
       <p className="pop-fine pop-rule">{t.rule}</p>
+      <section className={`pop-card pop-card--robot ${tank.zima ? 'is-on' : ''}`}>
+        <Zima off={!tank.zima} />
+        <div>
+          <h3 className="pop-h">{t.zima}</h3>
+          <p className="pop-fine">{tank.zima ? (tank.bait >= tank.bait_cap ? t.zimaFull : t.zimaOn) : t.zimaOff}</p>
+          <FilmLink film={ZIMA_SHOW} isPt={isPt} label={c.series} tv />
+          {tank.zima ? null : (
+            <Btn tone="cream" small busy={busy === 'invite'} onClick={invite}>
+              {c.machine.invite}
+            </Btn>
+          )}
+        </div>
+      </section>
       <div className="pop-more">
         <Btn tone="cream" small onClick={() => go('shop')}>
           {t.decor}
         </Btn>
       </div>
+      <TestPanel c={c} state={state} apply={apply} />
     </>
   );
 };

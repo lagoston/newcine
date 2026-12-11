@@ -87,6 +87,22 @@ const ART: Record<string, Art> = {
 };
 
 // Onde cada um pousa na areia do banner (fração da largura).
+// 11/12/2026: o Zima Blue, o limpador de quem trouxe um amigo (Bruno: "um
+// limpador automático do aquário inspirado em love death and robots"). Dois
+// quadros de um robozinho azul de esteira, com uma lente e a escova na frente,
+// que a cena (aquarium.ts) leva de um lado ao outro da areia. Desenho próprio.
+const ZIMA_PAL = { z: '#4fb4e8', Z: '#a8def7', d: '#2a7fb5', w: '#ffffff', k: '#10202c', t: '#59616c', y: '#e9fbff', c: '#f3e7c9' };
+ART['zima:0'] = {
+  out: '#10202c',
+  pal: ZIMA_PAL,
+  rows: ['...y.......', '...d.......', 'ZZZZZZZZ...', 'zzzzzwwz...', 'zzzzzwkz..c', 'zdzzzzzzdcc', 'dddddddd.c.', '.t.t.t.t...'],
+};
+ART['zima:1'] = {
+  out: '#10202c',
+  pal: ZIMA_PAL,
+  rows: ['...y.......', '...d.......', 'ZZZZZZZZ...', 'zzzzzwwz...', 'zzzzzkwz...', 'zdzzzzzzdc.', 'dddddddd.cc', 't.t.t.t....'],
+};
+
 export const DECOR_AT: Record<string, number> = {
   'decor-anchor': 0.05,
   'decor-galleon': 0.17,

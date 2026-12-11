@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { claimMission, harvestPopcorn } from '../../lib/popcorn';
-import { copyInvite, getMyInvite, shareInvite } from '../../lib/invite';
 import { fill, plural } from './copy';
 import { Bag, Cart, Robot, burstUrl } from './art';
-import { Btn, fmtClock, onFail, say, useSecond, type TabProps } from './ui';
+import { Btn, fmtClock, inviteFriend, onFail, say, useSecond, type TabProps } from './ui';
+import TestPanel from './TestPanel';
 
 // A aba da Pipoqueira (11/12/2026): a bandeja, as missões e o robô.
 //
@@ -57,17 +57,8 @@ const MachineTab: React.FC<TabProps> = ({ c, state, clock, apply, reload }) => {
 
   const invite = async () => {
     setBusy('invite');
-    try {
-      const mine = await getMyInvite();
-      const how = await shareInvite(mine.link);
-      if (how === 'copied' || (how === 'failed' && (await copyInvite(mine.link)))) say(m.inviteCopied);
-      else if (how === 'failed') say(m.inviteFailed);
-    } catch (error) {
-      console.error('Pipoqueira (convite):', error);
-      say(m.inviteFailed);
-    } finally {
-      setBusy(null);
-    }
+    await inviteFriend(c);
+    setBusy(null);
   };
 
   return (
@@ -157,6 +148,7 @@ const MachineTab: React.FC<TabProps> = ({ c, state, clock, apply, reload }) => {
           )}
         </div>
       </section>
+      <TestPanel c={c} state={state} apply={apply} />
     </>
   );
 };

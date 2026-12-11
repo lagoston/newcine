@@ -18,6 +18,7 @@ import MothShelf from './MothShelf';
 import { skinVars } from './moodSkin';
 import { Bar, Heading, Note, Tile } from './bits';
 import { STAGE_BG, fmtRating, studioArrange, studioPortrait } from './draw';
+import { furnitureName } from './levelNames';
 import '../../styles/personaSkin.css';
 
 // O corpo do modal "Sua Persona", o mesmo na home e no perfil.
@@ -204,11 +205,11 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
     if (!arranging) return [];
     const list: string[] = [];
     if (st.level >= 1) list.push('projector');
-    if (st.level >= 3) list.push('rug');
+    if (st.level >= 5) list.push('rug');
     // (o abajur saiu daqui em 28/11/2026: agora muda de lugar como os outros)
-    if (st.level >= 7) list.push('curtain');
-    if (st.level >= 9) list.push('bigScreen');
-    if (st.level >= 10) list.push('marquee');
+    if (st.level >= 8) list.push('curtain');
+    if (st.level >= 14) list.push('bigScreen');
+    if (st.level >= 11) list.push('marquee');
     if (hasPet(world, 'frog')) list.push('frog');
     // o rifle de parede (móvel da Cobra, 17/11/2026) mora fixo na parede
     if (hasCobraItem(world, COBRA_RIFLE)) list.push('rifle');
@@ -268,7 +269,7 @@ const PersonaWorldView: React.FC<PersonaWorldProps> = ({ world, isOwn, ownerName
           ? t('personaWorld.plate.needShelves')
           : t('personaWorld.plate.progress', { counted: st.counted, threshold })
         : st.nextAt
-          ? t('personaWorld.level.line', { count: st.toNext, rated: whole(st.rated), left: whole(st.toNext), next: st.level + 1, item: t(`personaWorld.furniture.${FURNITURE[st.level + 1]}`) })
+          ? t('personaWorld.level.line', { count: st.toNext, rated: whole(st.rated), left: whole(st.toNext), next: st.level + 1, item: furnitureName(t, i18n.language, FURNITURE[st.level + 1]) })
           : t('personaWorld.level.max', { rated: whole(st.rated) });
 
   return (

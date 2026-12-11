@@ -11,6 +11,7 @@ import MachineTab from './MachineTab';
 import ShopTab from './ShopTab';
 import TankTab from './TankTab';
 import LakeTab from './LakeTab';
+import GuideView from './GuideView';
 import '../../styles/pixelSheet.css';
 import '../../styles/popcorn.css';
 
@@ -27,8 +28,9 @@ import '../../styles/popcorn.css';
 //   A Pipoqueira (abre pela pipoqueira ou pelo robô do estúdio)
 //   • Pipoqueira: a bandeja (um saquinho a cada 24 h, 12 h com o robô), as
 //     três missões do dia que adiantam o relógio e o robô de quem traz um amigo;
-//   • Cobra: a banca, onde pipoca vira o aquário (30), o kit dele (60) e os
-//     enfeites. O pântano está na vitrine, "fora de serviço".
+//   • Banca da Cobra: onde pipoca vira o aquário (30), o kit dele (60), o
+//     Guia de Pesca (5), fichas comuns do Jackpot (3 cada) e os enfeites. O
+//     pântano está na vitrine, "fora de serviço".
 //
 //   O Aquário (abre pelo aquário do estúdio; é o minijogo desse móvel)
 //   • Aquário: os peixes de verdade, limpar o vidro (a cada 24 h, rende uma
@@ -55,6 +57,9 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
   // qual dos dois modais este é (não muda enquanto ele vive)
   const [game] = useState<PopGame>(() => gameOf(initialTab));
   const [tab, setTab] = useState<PopTab>(initialTab ?? 'machine');
+  // 11/12/2026: o Guia de Pesca abre por cima da aba, nos dois modais (comprado na banca, usado no lago)
+  const [guide, setGuide] = useState(false);
+  const openGuide = useCallback(() => setGuide(true), []);
   // a diferença entre o relógio do banco e o do aparelho
   const skew = useRef(0);
   // o que mudou e a sala (ou o saldo de fichas) precisa saber ao fechar
@@ -112,6 +117,7 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
   // uma aba daqui troca; uma do outro modal fecha este e abre aquele
   const go = useCallback(
     (next: PopTab) => {
+      setGuide(false);
       if (gameOf(next) === game) {
         setTab(next);
         return;
@@ -123,14 +129,14 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
   );
 
   const tank = state?.tank ?? null;
-  const props: TabProps | null = state && userId ? { c, isPt, state, userId, clock, apply, reload, go } : null;
+  const props: TabProps | null = state && userId ? { c, isPt, state, userId, clock, apply, reload, go, openGuide } : null;
 
   return (
-    <OracleSheet open={open} onClose={onClose} title={c.titles[game]} size="lg" skin="pixel" bodyClassName={`pop-root pop-root--${game}`} contentKey={tab}>
+    <OracleSheet open={open} onClose={onClose} title={c.titles[game]} size="lg" skin="pixel" bodyClassName={`pop-root pop-root--${game}`} contentKey={guide ? 'guide' : tab}>
       <div className="pop-top">
         <div className="pop-tabs" role="tablist" aria-label={c.titles[game]}>
           {TABS[game].map((id) => (
-            <button key={id} type="button" role="tab" aria-selected={tab === id} className={`pop-tab pop-tab--${id} ${tab === id ? 'is-on' : ''}`} onClick={() => setTab(id)}>
+            <button key={id} type="button" role="tab" aria-selected={tab === id && !guide} className={`pop-tab pop-tab--${id} ${tab === id && !guide ? 'is-on' : ''}`} onClick={() => go(id)}>
               {c.tabs[id]}
               {id === 'machine' && state && state.ready > 0 && tab !== 'machine' ? <i className="pop-dot" aria-hidden /> : null}
               {id === 'lake' && tank && (tank.bait > 0 || tank.pending) && tab !== 'lake' ? <i className="pop-dot" aria-hidden /> : null}
@@ -158,7 +164,9 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
         ) : null}
       </div>
 
-      {props ? (
+      {props && guide ? (
+        <GuideView c={c} isPt={isPt} onBack={() => setGuide(false)} />
+      ) : props ? (
         <div className="pop-tabpanel" role="tabpanel" key={tab}>
           {tab === 'machine' ? <MachineTab {...props} /> : tab === 'shop' ? <ShopTab {...props} /> : tab === 'tank' ? <TankTab {...props} /> : <LakeTab {...props} />}
         </div>

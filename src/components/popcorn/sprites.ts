@@ -451,3 +451,64 @@ export function weatherGrid(sky: Sky): Grid | null {
   }
   return g;
 }
+
+// ---------------------------------------------------------------------------
+// 11/12/2026: os ajustes do Bruno (10/12/2026, 22h35)
+// ---------------------------------------------------------------------------
+
+// Uma pipoca estourada (11 × 11): o símbolo do balão em cima da pipoqueira do
+// estúdio. "O símbolo na pipoqueira deve ser parecido com o da ficha do jackpot
+// em estilo de origem, porém com o símbolo de uma duas ou três pipocas".
+export function kernelGrid(): Grid {
+  const g = new Grid(11, 11);
+  g.disc(3.5, 4, 2, 2, KERNEL);
+  g.disc(7, 3.5, 2, 2, KERNEL);
+  g.disc(5.5, 6.5, 2.5, 2, KERNEL);
+  g.dots(BUTTER, 5, 8, 6, 8, 4, 5, 8, 5);
+  g.dots(WHITE, 3, 3, 7, 2);
+  g.outline();
+  return g;
+}
+
+// O Guia de Pesca na vitrine (14 × 16): um livro azul com um peixe dourado na capa.
+export function guideGrid(): Grid {
+  const g = new Grid(14, 16);
+  g.box(2, 1, 10, 13, '#2f63c8');
+  g.rect(2, 1, 2, 13, '#1f3f8a');
+  g.rect(11, 2, 1, 12, CREAM);
+  g.rect(5, 12, 6, 1, CREAM);
+  g.dots(BUTTER, 6, 5, 7, 5, 8, 5, 5, 6, 7, 6, 8, 6, 9, 6, 6, 7, 7, 7, 8, 7, 10, 5, 10, 7);
+  g.set(6, 6, INK);
+  return g;
+}
+
+// O Zima Blue (34 × 30): o limpador do aquário de quem trouxe um amigo. "Um
+// limpador automático do aquário inspirado em love death and robots". É um
+// robozinho de limpeza original (uma caixa azul baixa, de esteira, com uma
+// lente só e a escova no braço de mangueira): o azul e o ofício vêm do conto;
+// o desenho não copia o personagem.
+const ZIMA = '#4fb4e8';
+export function zimaGrid(frame: number, off = false): Grid {
+  const g = new Grid(34, 30);
+  const b = frame && !off ? -1 : 0;
+  g.disc(16, 28, 11, 1, SHADOW);
+  // a esteira
+  g.box(7, 24, 18, 3, TIN_DARK);
+  g.dots(INK, 9 + frame, 25, 13 + frame, 25, 17 + frame, 25, 21 + frame, 25);
+  // o corpo
+  g.box(6, 12 + b, 20, 11, off ? '#8fa3b0' : ZIMA);
+  g.rect(6, 12 + b, 20, 2, off ? '#b7c6cf' : '#a8def7');
+  g.rect(6, 21 + b, 20, 2, off ? '#64798a' : '#2a7fb5');
+  // a lente
+  g.ball(13, 17 + b, 2, 2, WHITE);
+  g.rect(13, 16 + b, 2, 3, INK);
+  g.set(14, 16 + b, WHITE);
+  // a antena
+  g.rect(20, 8 + b, 1, 3, INK);
+  g.ball(20, 6 + b, 1.5, 1.5, off ? '#64798a' : frame ? '#e9fbff' : '#a8def7');
+  // o braço de mangueira e a escova
+  g.hose(26, 16 + b, 31, 15 + b, 30, 21 - frame, INK, 2);
+  g.box(28, 23 - frame, 5, 2, CREAM);
+  g.dots(INK, 28, 26 - frame, 30, 26 - frame, 32, 26 - frame);
+  return g;
+}

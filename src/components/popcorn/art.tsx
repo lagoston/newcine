@@ -4,7 +4,7 @@ import { decorSprite } from '../liveBanners/decorArt';
 import { chipSprite } from '../liveBanners/kit';
 import type { Sky } from '../../lib/popcorn';
 import { Grid, INK, sprite, type Sprite } from './pixel';
-import { algaeGrid, bagGrid, baitGrid, bobberGrid, burstCanvas, cartGrid, cobraGrid, junkGrid, robotGrid, signGrid, skyGrid, weatherGrid, zoneGrid } from './sprites';
+import { algaeGrid, bagGrid, baitGrid, bobberGrid, burstCanvas, cartGrid, cobraGrid, guideGrid, junkGrid, kernelGrid, robotGrid, signGrid, skyGrid, weatherGrid, zimaGrid, zoneGrid } from './sprites';
 import type { Zone } from './species';
 
 // Os desenhos do modal da Pipoqueira e do Aquário, como peças do React (11/12/2026).
@@ -58,6 +58,15 @@ export const Robot: React.FC<{ off?: boolean }> = ({ off = false }) => {
   const frame = useMemo(() => (n: number) => robotGrid(n, off), [off]);
   return <Actor id={`robot:${off}`} frame={frame} className={`pop-robot ${off ? 'is-off' : ''}`} />;
 };
+
+// O Zima Blue: o limpador do aquário de quem trouxe um amigo (11/12/2026).
+export const Zima: React.FC<{ off?: boolean }> = ({ off = false }) => {
+  const frame = useMemo(() => (n: number) => zimaGrid(n, off), [off]);
+  return <Actor id={`zima:${off}`} frame={frame} className={`pop-zima ${off ? 'is-off' : ''}`} />;
+};
+
+// Uma pipoca estourada (o símbolo do balão em cima da pipoqueira do estúdio).
+export const Kernel: React.FC<{ scale?: number; className?: string }> = ({ scale = 2, className = '' }) => <Pixel id="kernel" make={kernelGrid} scale={scale} className={className} />;
 
 // O saquinho de pipoca (a moeda do jogo).
 const bagFull = () => bagGrid(false);
@@ -202,6 +211,8 @@ function stripCanvas(kind: 'aquarium' | 'swamp'): HTMLCanvasElement {
 
 const SHOP_ART: Record<string, () => HTMLCanvasElement | Grid | null> = {
   tank: () => rowsGrid(TANK),
+  guide: guideGrid,
+  'chip-common': () => chipSprite('chip'),
   outhouse: () => rowsGrid(OUTHOUSE),
   'kit-aquarium': () => stripCanvas('aquarium'),
   'kit-swamp': () => stripCanvas('swamp'),

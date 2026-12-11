@@ -98,6 +98,9 @@ export interface StudioExtras {
   jackpot: 'off' | 'on' | 'alert';
   // a mesa de pôquer aparece (quem está olhando tem o Pôquer liberado)
   poker: boolean;
+  // 11/12/2026: a mesa passou a chegar no nível 3 (75 títulos). Quem já jogou
+  // pôquer antes disso continua com a dela, no próprio estúdio.
+  pokerKept?: boolean;
   // 28/11/2026: há um presente ao pé da árvore de latinha (o do dia 25; christmasTree.ts)
   treeGift?: boolean;
 }
@@ -451,7 +454,8 @@ const drawArmchair: Draw = (k, ctx, x, y, env) => {
 // para todos os usuários, deixe só para o diretor enquanto fazemos ajustes":
 // o banco só manda `pop` para quem o jogo está aberto.)
 const drawPopcorn: Draw = (k, ctx, x, y, env) => {
-  k.box(ctx, x, y, 0, 0.8, 0.8, 9, env.world.pop && env.st.stage > 6 ? GOLD : '#B3202E');
+  // 11/12/2026 (Bruno: "600 pipoqueira dourada"): dourada do nível 10 em diante
+  k.box(ctx, x, y, 0, 0.8, 0.8, 9, env.st.stage > 10 ? GOLD : '#B3202E');
   k.box(ctx, x + 0.05, y + 0.05, 9, 0.7, 0.7, 7, '#F6E7A8');
   const pp = k.iso(x + 0.4, y + 0.4, 16);
   k.px(ctx, pp[0] - 5, pp[1] - 1, PAPER, 10, 1);
@@ -776,15 +780,17 @@ const levelOf = (env: ItemEnv) => Math.max(0, env.st.stage - 1);
 const ITEMS: ItemDef[] = [
   { id: 'slot', ...SLOT, home: 1, owned: (env) => env.extras.jackpot !== 'off', draw: drawSlot, paint: paintSlot, spot: 'jackpot', pad: 2 },
   { id: 'book', w: BOOKCASE.w, d: BOOKCASE.d, h: BOOKCASE.h + 9, home: 2, owned: () => true, draw: drawBookcase, paint: paintBookcase, spot: 'book' },
-  { id: 'table', w: TABLE.r * 2, d: TABLE.r * 2, h: TABLE.h + 2, home: 8, owned: (env) => env.extras.poker, draw: drawTable, spot: 'poker', pad: 0 },
+  { id: 'table', w: TABLE.r * 2, d: TABLE.r * 2, h: TABLE.h + 2, home: 8, owned: (env) => env.extras.poker && (levelOf(env) >= 3 || !!env.extras.pokerKept), draw: drawTable, spot: 'poker', pad: 0 },
   // 01/12/2026: o portal e a árvore têm três níveis, um por edição da festa (terrorPortal.ts, christmasTree.ts)
   { id: 'terror', ...TERROR_PORTAL, size: (env) => TERROR_SIZE[terrorLevelOf(env)], home: 11, owned: (env) => hasTerrorBox(env.world), draw: drawTerrorPortal, paint: paintTerrorPortal, spot: 'terror', pad: 3 },
   // a árvore de latinha do Natal (28/11/2026; christmasTree.ts)
   { id: 'tree', ...CHRISTMAS_TREE, size: (env) => TREE_SIZE[treeLevelOf(env)], home: 8, owned: (env) => hasChristmasTree(env.world), draw: drawStudioTree, paint: paintStudioTree, spot: 'tree', pad: 2 },
   { id: 'armchair', w: 1.2, d: 1.3, h: 16, home: 6, owned: (env) => levelOf(env) >= 2, draw: drawArmchair },
-  // 30/11/2026: a planta passou para o nível 5 e a pipoqueira para o 6 (lib/personaWorld.ts, FURNITURE)
-  { id: 'plant', w: 0.7, d: 0.7, h: 17, home: 7, owned: (env) => levelOf(env) >= 5, draw: drawPlant, pad: 3 },
-  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= (env.world.pop || env.world.preview ? 1 : 6), draw: drawPopcorn, spot: 'popcorn', pad: 2 },
+  // 11/12/2026: os níveis novos (lib/personaWorld.ts, FURNITURE): a mesa de
+  // pôquer no 3, a pipoqueira no 4, o abajur no 6, a planta no 7 e a cadeira no 12.
+  // A pipoqueira também existe para quem tem o jogo aberto (hoje, a Conta Diretor).
+  { id: 'plant', w: 0.7, d: 0.7, h: 17, home: 7, owned: (env) => levelOf(env) >= 7, draw: drawPlant, pad: 3 },
+  { id: 'popcorn', w: 0.8, d: 0.8, h: 18, home: 10, owned: (env) => levelOf(env) >= (env.world.pop ? 1 : 4), draw: drawPopcorn, spot: 'popcorn', pad: 2 },
   // 11/12/2026 (a Pipoqueira): o aquário comprado com pipoca e o robô de quem
   // trouxe um amigo. Só existem na sala depois que o desenho chega (popArt.ts).
   ...(['fishtank', 'robot'] as const).map(
@@ -801,13 +807,13 @@ const ITEMS: ItemDef[] = [
       pad: 2,
     }),
   ),
-  { id: 'chair', w: 0.8, d: 0.8, h: 14, home: 9, owned: (env) => levelOf(env) >= 8, draw: drawChair },
+  { id: 'chair', w: 0.8, d: 0.8, h: 14, home: 9, owned: (env) => levelOf(env) >= 12, draw: drawChair },
   { id: 'fox', ...FOX, h: 14, home: 12, owned: (env) => hasPet(env.world, 'fox'), draw: drawFox, paint: paintFox, pad: 2 },
   { id: 'tank', ...TANK, h: TANK.h + 2, home: 3, owned: (env) => hasPet(env.world, 'snake'), draw: drawTank, paint: paintTank },
   // o toca-discos que a Cobra dá no pôquer (17/11/2026; cobraItems.ts)
   { id: 'turntable', ...TURNTABLE, home: 7, owned: (env) => hasCobraItem(env.world, COBRA_TURNTABLE), draw: drawTurntable, paint: paintTurntable, spot: 'turntable', pad: 2 },
   { id: 'projector', w: 0.9, d: 0.8, h: 24, fixed: { x: 4.15, y: 2.8 }, owned: (env) => levelOf(env) >= 1, draw: drawProjector },
-  { id: 'lamp', w: 0.3, d: 0.3, h: 29, home: CORNER_PLACE, owned: (env) => levelOf(env) >= 4, draw: drawLamp, pad: 5, symmetric: true, floor: lampFloor },
+  { id: 'lamp', w: 0.3, d: 0.3, h: 29, home: CORNER_PLACE, owned: (env) => levelOf(env) >= 6, draw: drawLamp, pad: 5, symmetric: true, floor: lampFloor },
   // os móveis dos humores (17/11/2026): chegam com a tag do humor (50 títulos da prateleira)
   ...MOOD_ITEMS.map(
     (item): ItemDef => ({

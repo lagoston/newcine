@@ -19,6 +19,8 @@ import { useDirector } from '../../contexts/DirectorContext';
 
 // a raspadinha do presente da árvore só baixa quando é aberta
 const ScratchCardSheet = lazy(() => import('../seasonal/ScratchCardSheet'));
+// o balão de pipocas em cima da pipoqueira só baixa para quem tem saquinho pronto
+const PopBalloon = lazy(() => import('../popcorn/PopBalloon'));
 
 // O que cada coisa do estúdio abre (14/11/2026).
 //
@@ -105,6 +107,10 @@ export function useStudioDoors(options: {
   const { session } = useAuth();
   const viewerId = session?.user?.id ?? null;
   const poker = usePokerDoor();
+  // 11/12/2026 (Bruno: "75 poker"): a mesa passou a chegar no nível 3. Até
+  // aqui ela aparecia para todo mundo, e 13 pessoas com menos de 75 títulos já
+  // jogavam: quem já jogou uma partida continua com a mesa no próprio estúdio.
+  const pokerKept = isOwn && (poker.home?.player?.lifetime_matches ?? 0) > 0;
 
   // fora da home: só saber se a máquina existe
   const [roulette, setRoulette] = useState(false);
@@ -143,7 +149,7 @@ export function useStudioDoors(options: {
   const [treeSheet, setTreeSheet] = useState<'closed' | 'open' | 'shut'>('closed');
 
   const doors = useMemo(() => {
-    const extras: StudioExtras = { jackpot: !machine ? 'off' : alert ? 'alert' : 'on', poker: poker.open, treeGift };
+    const extras: StudioExtras = { jackpot: !machine ? 'off' : alert ? 'alert' : 'on', poker: poker.open, pokerKept, treeGift };
     const hotspots: Partial<Record<SpotKind, Hotspot>> = {
       book: { label: t('studio.spots.book'), onClick: onOpenBook },
     };
@@ -179,17 +185,31 @@ export function useStudioDoors(options: {
         ? { label: t('studio.spots.terror'), to: roomPath(TERROR_CLUB), onClick: onLeave }
         : { label: t('studio.spots.terrorVia', { name: ownerUsername ?? '' }), to: roomPath(TERROR_CLUB, ownerUsername ?? null), onClick: onLeave };
     }
-    // 11/12/2026: a pipoqueira (com o número de saquinhos prontos) e o robô
-    // abrem o modal da Pipoqueira; o aquário abre o dele. Só no estúdio da própria
-    // pessoa, e só para quem o jogo está aberto (world.pop; hoje, a Conta Diretor)
+    // 11/12/2026: a pipoqueira e o robô abrem o modal da Pipoqueira; o aquário
+    // abre o dele. Só no estúdio da própria pessoa, e só para quem o jogo está
+    // aberto (world.pop; hoje, a Conta Diretor).
+    // Com saquinho pronto, a pipoqueira ganha um balão igual ao da ficha do dia
+    // da máquina do Jackpot, com uma, duas ou três pipocas (Bruno, 10/12, 22h35:
+    // "O símbolo na pipoqueira deve ser parecido com o da ficha do jackpot em
+    // estilo de origem, porém com o símbolo de uma duas ou três pipocas").
     if (isOwn && world?.pop) {
       const toPopcorn = (tab?: 'tank') => () => {
         pokeItem(tab ? 'fishtank' : 'robot');
         overlays.open('popcorn', { tab });
       };
-      hotspots.popcorn = { label: t('studio.spots.popcorn'), badge: world?.pop?.ready || undefined, onClick: toPopcorn() };
-      // o robô abre a mesma aba, sem repetir o número
-      hotspots.robot = { ...hotspots.popcorn, badge: undefined };
+      const ready = world.pop.ready;
+      hotspots.popcorn = {
+        label: t('studio.spots.popcorn'),
+        above:
+          ready > 0 ? (
+            <Suspense fallback={null}>
+              <PopBalloon ready={ready} onOpen={toPopcorn()} />
+            </Suspense>
+          ) : undefined,
+        onClick: toPopcorn(),
+      };
+      // o robô abre a mesma aba, sem repetir o balão
+      hotspots.robot = { ...hotspots.popcorn, above: undefined };
       hotspots.fishtank = { label: t('studio.spots.fishtank'), onClick: toPopcorn('tank') };
     }
     // os móveis da Cobra (17/11/2026): tocar só faz reagir (o toca-discos
@@ -228,7 +248,7 @@ export function useStudioDoors(options: {
       };
     });
     return { extras, hotspots };
-  }, [machine, alert, poker.open, treeGift, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, posterCount, hasTerror, viewerId, ownerUsername, world]);
+  }, [machine, alert, poker.open, pokerKept, treeGift, t, onOpenBook, onOpenPersona, personaLabel, isOwn, waiting, above, openJackpot, onLeave, posterCount, hasTerror, viewerId, ownerUsername, world]);
 
   const overlay = (
     <>

@@ -217,11 +217,14 @@ const FONT5: Record<string, string[]> = {
 
 // ---------- geometria que o desenho e o toque compartilham ----------
 // Os estágios da cena em que cada coisa do cinema chega (estágio = nível + 1).
-const STAGE_RUG = 4;
-const STAGE_CURTAIN = 8;
-const STAGE_BIG_SCREEN = 10;
-const STAGE_MARQUEE = 11;
-// a área de imagem da tela (cresce com a "tela grande", nível 9)
+// 11/12/2026: os níveis novos (lib/personaWorld.ts): o tapete no 5, a cortina
+// no 8, o letreiro no 11, o tapete persa no 13 e a tela grande no 14.
+const STAGE_RUG = 6;
+const STAGE_CURTAIN = 9;
+const STAGE_MARQUEE = 12;
+const STAGE_PERSIAN = 14;
+const STAGE_BIG_SCREEN = 15;
+// a área de imagem da tela (cresce com a "tela grande", nível 14)
 const screenRect = (stage: number) => (stage >= STAGE_BIG_SCREEN ? { u: 5, v: 8, w: 43, h: 36 } : { u: 8, v: 13, w: 38, h: 29 });
 export const SCREEN_SIZE = (stage: number): { w: number; h: number } => {
   const r = screenRect(stage);
@@ -492,7 +495,7 @@ export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: 
     }
   }
   if (st.stage >= STAGE_CURTAIN) {
-    // a cortina da tela (nível 7): dois panos de veludo e o bandô
+    // a cortina da tela (nível 8): dois panos de veludo e o bandô
     const velvet = '#8E1F2F';
     wallRect(ctx, 'L', screen.u - 1, screen.v - 1, 4, screen.h + 2, velvet);
     wallRect(ctx, 'L', screen.u + screen.w - 3, screen.v - 1, 4, screen.h + 2, velvet);
@@ -512,17 +515,26 @@ export function drawRoom(ctx: Ctx, st: WorldState, world: PersonaWorld, images: 
     else miniPoster(ctx, 'L', u, v, poster.path);
   });
   if (st.stage >= STAGE_MARQUEE) {
-    // o letreiro de lâmpadas (nível 10), no alto das duas paredes
+    // o letreiro de lâmpadas (nível 11), no alto das duas paredes
     for (let b = 2; b < WALL_R; b += 4) wallRect(ctx, 'R', b, WALL - 4, 1, 1, GOLD);
     for (let b = 2; b < WALL_L; b += 4) wallRect(ctx, 'L', b, WALL - 4, 1, 1, GOLD);
   }
   // o rifle de parede (móvel da Cobra, 17/11/2026)
   if (hasCobraItem(world, COBRA_RIFLE)) drawRifle(ctx);
 
-  // ---- o tapete (nível 3): fica no chão, por baixo de tudo ----
-  if (st.stage >= STAGE_RUG) {
-    poly(ctx, [iso(1.1, 1.9), iso(3.7, 1.9), iso(3.7, 4.6), iso(1.1, 4.6)], mix(t3, NIGHT, 0.5));
-    poly(ctx, [iso(1.4, 2.2), iso(3.4, 2.2), iso(3.4, 4.3), iso(1.4, 4.3)], mix(t3, NIGHT, 0.36));
+  // ---- o tapete (nível 5): fica no chão, por baixo de tudo ----
+  // 11/12/2026 (Bruno: "900 tapete persa"): no nível 13 ele vira o persa, cor
+  // de vinho, com a barra dourada, o campo azul e o medalhão no meio.
+  const rug = (inset: number, c: string) => poly(ctx, [iso(1.1 + inset, 1.9 + inset), iso(3.7 - inset, 1.9 + inset), iso(3.7 - inset, 4.6 - inset), iso(1.1 + inset, 4.6 - inset)], c);
+  if (st.stage >= STAGE_PERSIAN) {
+    rug(0, '#7A1626');
+    rug(0.2, GOLD);
+    rug(0.3, '#1F2A5C');
+    poly(ctx, [iso(2.4, 2.5), iso(3.1, 3.25), iso(2.4, 4), iso(1.7, 3.25)], '#7A1626');
+    poly(ctx, [iso(2.4, 2.9), iso(2.75, 3.25), iso(2.4, 3.6), iso(2.05, 3.25)], GOLD);
+  } else if (st.stage >= STAGE_RUG) {
+    rug(0, mix(t3, NIGHT, 0.5));
+    rug(0.3, mix(t3, NIGHT, 0.36));
   }
 
   // ---- os lugares marcados no chão e os objetos, cada um no seu lugar (studio.ts) ----
@@ -661,8 +673,11 @@ const WING: Record<string, { len: number; a: number; b: number; sc: number; m: n
   F: { len: 0.84, a: 1.0, b: 0.5, sc: 0, m: 0, hind: 0.72, tail: 0 },
   L: { len: 0.94, a: 0.95, b: 0.8, sc: 0.16, m: 3, hind: 0.64, tail: 0 },
 };
-// o tamanho da mariposa em cada estágio (ela cresce até o nível 7)
-const SIZE = [0, 0, 0.64, 0.72, 0.8, 0.86, 0.92, 0.96, 1, 1, 1, 1];
+// o tamanho da mariposa em cada estágio (ela cresce até o nível 11)
+// 11/12/2026: com os 14 níveis novos a tabela foi refeita de modo que, com o
+// mesmo número de títulos, nenhuma mariposa ficou menor do que era (50 → 0,72;
+// 100 → 0,8; 200 → 0,86; 300 → 0,92; 500 → 0,96; 700 → 1).
+const SIZE = [0, 0, 0.64, 0.72, 0.76, 0.8, 0.83, 0.86, 0.92, 0.94, 0.96, 0.98, 1, 1, 1, 1];
 // 14/11/2026: o Patrono (a mariposa feita de luz, fora da cabine) é desenhado
 // sempre do mesmo tamanho, qualquer que seja o nível; ele divide a meia
 // envergadura por este fator antes de chamar drawMoth.
@@ -753,7 +768,7 @@ export function drawMoth(ctx: Ctx, cx: number, cy: number, half: number, spec: M
           if (th >= FORE[0] && th <= FORE[1]) {
             const t = (th - FORE[0]) / (FORE[1] - FORE[0]);
             let R = W.len * Math.pow(Math.sin(Math.PI * Math.pow(t, W.a)), W.b);
-            if (W.sc && spec.stage >= 4) R *= 1 - W.sc * 0.5 * (1 + Math.cos(2 * Math.PI * W.m * t));
+            if (W.sc && spec.stage >= 5) R *= 1 - W.sc * 0.5 * (1 + Math.cos(2 * Math.PI * W.m * t));
             const r = Math.sqrt(dx * dx + dy * dy);
             if (r <= R) {
               d = r / R;
@@ -769,7 +784,7 @@ export function drawMoth(ctx: Ctx, cx: number, cy: number, half: number, spec: M
             if (th2 >= HIND[0] && th2 <= HIND[1]) {
               const t2 = (th2 - HIND[0]) / (HIND[1] - HIND[0]);
               let R2 = W.hind * Math.pow(Math.sin(Math.PI * Math.pow(t2, 0.8)), 0.75);
-              if (W.tail && spec.stage >= 5) R2 += W.tail * Math.exp(-Math.pow((t2 - 0.72) / 0.08, 2));
+              if (W.tail && spec.stage >= 7) R2 += W.tail * Math.exp(-Math.pow((t2 - 0.72) / 0.08, 2));
               const r2 = Math.sqrt(ex * ex + ey * ey);
               if (r2 <= R2) d = r2 / R2;
             }
@@ -891,7 +906,7 @@ export function drawMoth(ctx: Ctx, cx: number, cy: number, half: number, spec: M
     const ay = top - ai;
     px(ctx, cx - 1 - ax, ay, ai > an - 2 ? tip : MIST);
     px(ctx, cx + ax, ay, ai > an - 2 ? tip : MIST);
-    if (spec.stage >= 4 && ai % 2 === 0 && U > 12) {
+    if (spec.stage >= 5 && ai % 2 === 0 && U > 12) {
       px(ctx, cx - 2 - ax, ay + 1, MIST);
       px(ctx, cx + 1 + ax, ay + 1, MIST);
     }

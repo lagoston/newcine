@@ -114,6 +114,14 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  /* 11/12/2026: oito passos por página (eram seis). Onde não cabem, a lista
+     rola dentro da folha em vez de vazar por baixo dela. */
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.sg-trail::-webkit-scrollbar {
+  display: none;
 }
 .sg-step {
   position: relative;
@@ -125,6 +133,8 @@
   padding: 1px 6px 1px 0;
 }
 .sg-step.is-here {
+  /* a linha de hoje traz a barra e uma frase a mais: nunca encolhe abaixo do que tem dentro */
+  flex: 1 0 auto;
   background: rgba(181, 23, 158, 0.09);
   box-shadow: inset 0 0 0 2px rgba(181, 23, 158, 0.6);
 }

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { overlays } from '../../overlays';
+import { copyInvite, getMyInvite, shareInvite } from '../../lib/invite';
 import { PopcornError, type PopcornState, type PopTab } from '../../lib/popcorn';
 import type { PopCopy } from './copy';
 import type { Film } from './species';
@@ -20,6 +21,8 @@ export interface TabProps {
   apply: (next: PopcornState, changed?: { studio?: boolean; chips?: boolean }) => void;
   reload: () => void;
   go: (tab: PopTab) => void;
+  // 11/12/2026: abre o Guia de Pesca por cima da aba (para quem o comprou)
+  openGuide: () => void;
 }
 
 // 05:12:40
@@ -88,9 +91,25 @@ export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { ton
   </button>
 );
 
+// Convidar um amigo: abre a folha de compartilhar com o convite da pessoa (ou
+// copia o link, onde não há folha). O amigo que entra traz o robô pipoqueiro e
+// o Zima Blue (11/12/2026: o convite saiu da aba da máquina para servir às duas).
+export async function inviteFriend(c: PopCopy): Promise<void> {
+  try {
+    const mine = await getMyInvite();
+    const how = await shareInvite(mine.link);
+    if (how === 'copied' || (how === 'failed' && (await copyInvite(mine.link)))) say(c.machine.inviteCopied);
+    else if (how === 'failed') say(c.machine.inviteFailed);
+  } catch (error) {
+    console.error('Pipoqueira (convite):', error);
+    say(c.machine.inviteFailed);
+  }
+}
+
 // O filme de onde o peixe (ou o enfeite) veio: abre o menu do título no catálogo.
-export const FilmLink: React.FC<{ film: Film; isPt: boolean; label: string }> = ({ film, isPt, label }) => (
-  <button type="button" className="pop-film" onClick={() => overlays.open('title', { id: film.id, mediaType: 'movie' })}>
+// (tv = é uma série: a de onde veio o Zima Blue)
+export const FilmLink: React.FC<{ film: Film; isPt: boolean; label: string; tv?: boolean }> = ({ film, isPt, label, tv = false }) => (
+  <button type="button" className="pop-film" onClick={() => overlays.open('title', { id: film.id, mediaType: tv ? 'tv' : 'movie' })}>
     {label} <span className="pop-film-title">{isPt ? film.pt : film.en}</span>
   </button>
 );

@@ -30,7 +30,8 @@ export interface Mission {
 
 export interface ShopItem {
   id: string;
-  kind: 'studio' | 'kit' | 'decor';
+  // 11/12/2026: 'guide' = o Guia de Pesca (compra uma vez); 'chip' = a ficha comum (quantas quiser)
+  kind: 'studio' | 'kit' | 'decor' | 'guide' | 'chip';
   price: number;
   open: boolean;
   requires: string | null;
@@ -55,7 +56,9 @@ export interface Tank {
   bait: number;
   bait_cap: number;
   cleaned_at: string | null;
-  // quando dá para limpar de novo (null = agora)
+  // 11/12/2026: o Zima Blue (de quem trouxe um amigo) limpa sozinho a cada 20 h
+  zima?: boolean;
+  // sem o Zima Blue: quando dá para limpar de novo (null = agora); com ele: quando ele limpa de novo
   clean_at: string | null;
   dirty: number;
   // o peixe no balde, esperando a decisão
@@ -72,6 +75,9 @@ export interface PopcornState {
   // quando o próximo saquinho fica pronto (null = bandeja cheia)
   next_at: string | null;
   robot: boolean;
+  zima?: boolean;
+  // só a Conta Diretor: o painel de teste aparece
+  tester?: boolean;
   missions: Mission[];
   resets_at: string;
   chips: Record<ChipKind, number>;
@@ -205,6 +211,27 @@ export async function sellFish(fish: number): Promise<{ prize: ChipKind; species
 // recolher um peixe morto do PRÓPRIO aquário (no perfil, quem toca primeiro leva)
 export async function collectDead(owner: string, fish: number): Promise<{ prize: 'chip' | 'special'; species: string }> {
   return unwrap(await supabase.rpc('aquarium_collect', { p_owner: owner, p_fish: fish }));
+}
+
+// O Guia de Pesca (11/12/2026): cada espécie, onde mora e com que tempo
+// aparece (null = com qualquer um; a lua vale por si, com qualquer céu).
+export interface GuideSpecies {
+  id: string;
+  rarity: Rarity;
+  zones: string[];
+  skies: Sky[] | null;
+  periods: Period[] | null;
+  moons: Moon[] | null;
+  predator: boolean;
+  caught: boolean;
+}
+export async function fetchGuide(): Promise<GuideSpecies[]> {
+  return unwrap<{ species: GuideSpecies[] }>(await supabase.rpc('get_fishing_guide')).species;
+}
+
+// O painel de teste, que o banco só atende para a Conta Diretor.
+export async function testPanel(what: 'friends' | 'popcorn' | 'bait' | 'dirty', n?: number): Promise<PopcornState> {
+  return unwrap<PopcornState>(await supabase.rpc('popcorn_test', { p_what: what, p_n: n ?? null }));
 }
 
 // quanto vale um peixe vivo na banca (a mesma regra do banco, só para o rótulo)

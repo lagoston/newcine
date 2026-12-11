@@ -31,6 +31,8 @@ export interface TankFeed {
   fish: { id: number | string; sp: string; hp: number; dead: boolean }[];
   decor: string[];
   dirty: number;
+  // 11/12/2026: o Zima Blue limpa este aquário (o dono trouxe um amigo)
+  zima?: boolean;
 }
 
 interface Props {
@@ -176,7 +178,7 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
     const scene = sceneRef.current;
     if (!tank || banner !== 'aquarium' || !scene) return;
     (scene as AquariumScene).setFish(feedFish(tank));
-    (scene as AquariumScene).setTank({ decor: tank.decor, dirty: tank.dirty });
+    (scene as AquariumScene).setTank({ decor: tank.decor, dirty: tank.dirty, zima: tank.zima });
     if (frozen) paintOnce();
   }, [tank, banner, ownerId, isLive, fed, frozen, paintOnce]);
 
@@ -268,7 +270,7 @@ const LiveBannerStage: React.FC<Props> = ({ banner, ownerId = null, live = false
         // quem veste o banner sem ter o aquário (data.tank falso) mostra o casal de mostruário
         const real = ok && data.tank !== false;
         (scene as AquariumScene).setFish(real ? feedFish(data as TankFeed) : DECOR_FISH);
-        if (real) (scene as AquariumScene).setTank({ decor: (data.decor as string[]) ?? [], dirty: Number(data.dirty) || 0 });
+        if (real) (scene as AquariumScene).setTank({ decor: (data.decor as string[]) ?? [], dirty: Number(data.dirty) || 0, zima: data.zima === true });
       } else {
         canActRef.current = ok && !!data.can_kiss;
         const s: SwampState = ok ? { prince: !!data.prince, glint: !!data.glint, kissed: !!data.kissed } : { prince: false, glint: false, kissed: false };

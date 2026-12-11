@@ -69,8 +69,9 @@ export interface FishState {
 
 export interface AquariumScene extends LiveScene {
   setFish(fish: FishState[]): void;
-  // os enfeites comprados com pipoca e a sujeira do vidro (0 limpo, 1, 2)
-  setTank(tank: { decor: string[]; dirty: number }): void;
+  // os enfeites comprados com pipoca, a sujeira do vidro (0 limpo, 1, 2) e,
+  // de quem trouxe um amigo, o Zima Blue limpando a areia (11/12/2026)
+  setTank(tank: { decor: string[]; dirty: number; zima?: boolean }): void;
 }
 
 // ---------------------------------------------------------------------------
@@ -198,6 +199,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
   const fish = new Map<string, Fish>();
   let decor: string[] = [];
   let dirty = 0;
+  let zima = false;
   const bubbles: Bubble[] = [];
   const ripples: { x: number; y: number; at: number }[] = [];
   const pops: Pop[] = [];
@@ -782,6 +784,27 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     }
   }
 
+  // O Zima Blue (11/12/2026): vai e volta pela areia, devagar, com a escova na
+  // frente; atrás dos peixes, na frente dos enfeites. Uma ida e volta leva 50 s.
+  function drawZima(ctx: Ctx, now: number) {
+    if (!zima) return;
+    const img = decorSprite(`zima:${Math.floor(now / 420) % 2}`);
+    if (!img) return;
+    const u = (now % 50000) / 50000;
+    const right = u < 0.5;
+    const cx = Math.round(10 + (right ? u * 2 : 2 - u * 2) * (W - 20));
+    const top = floorAt(cx) - img.height + 2;
+    if (right) {
+      ctx.drawImage(img, Math.round(cx - img.width / 2), top);
+      return;
+    }
+    ctx.save();
+    ctx.translate(Math.round(cx + img.width / 2), top);
+    ctx.scale(-1, 1);
+    ctx.drawImage(img, 0, 0);
+    ctx.restore();
+  }
+
   // O vidro por limpar: o limo sobe pelos cantos (1) e toma o vidro (2).
   function drawDirt(ctx: Ctx) {
     if (dirty <= 0) return;
@@ -817,6 +840,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
     setTank(tank) {
       decor = tank.decor;
       dirty = tank.dirty;
+      zima = Boolean(tank.zima);
     },
     step(dt, now) {
       if (now - lastLampCheck > 30000) {
@@ -874,6 +898,7 @@ export function createAquarium(opts: { seedKey: string; live: boolean; ownerKey:
       drawAnemone(ctx, now, false);
       drawChest(ctx, now);
       drawDecor(ctx);
+      drawZima(ctx, now);
       const list = [...fish.values()];
       const swimming = list.filter((f) => f.status === 'alive' && !f.bagAt && !f.net);
       // o peixe-palhaço escondido fica entre os tentáculos (atrás dos da frente)

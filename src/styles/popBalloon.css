@@ -1,0 +1,39 @@
+/* O balão em cima da pipoqueira do estúdio (11/12/2026; popcorn/PopBalloon.tsx).
+   O vidro, o aro, as estrelas e o rabicho são os do balão da ficha do dia
+   (posterJackpot.css, .pj-daily*). Aqui fica só o que muda: ele nasce
+   centrado sobre o móvel, com o rabicho no meio, e leva pipocas no lugar da
+   ficha. As peças levam também uma classe pop-balloon-* própria: este arquivo
+   não repete nenhum nome de posterJackpot.css (scripts/check-css-names.mjs).
+   Só baixa para quem tem saquinho pronto. */
+.pop-balloon {
+  bottom: 9px;
+  left: 0;
+  transform: translateX(-50%);
+}
+.pop-balloon .pop-balloon-anchor {
+  transform-origin: 50% 100%;
+  animation: pop-balloon-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s backwards;
+}
+.pop-balloon .pop-balloon-pill {
+  gap: 3px;
+  padding: 4px;
+}
+.pop-balloon .pop-balloon-tail {
+  left: calc(50% - 7px);
+}
+.pop-balloon-kernel {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55));
+}
+@keyframes pop-balloon-in {
+  from {
+    opacity: 0;
+    transform: scale(0.25) translateY(14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pop-balloon .pop-balloon-anchor {
+    animation: none;
+  }
+}

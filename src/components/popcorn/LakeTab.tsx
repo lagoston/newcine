@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { PopcornError, castBait, decideCatch, fetchLake, popcornChanged, sellChip, type CastResult, type Lake, type Tile, type WeatherBlock } from '../../lib/popcorn';
 import { fill } from './copy';
-import { Bait, Bobber, Chip, FishSprite, Junk, SignArt, SkyIcon, ZoneArt, weatherUrl } from './art';
+import { Bait, Bobber, Chip, FishSprite, Junk, ShopSprite, SignArt, SkyIcon, ZoneArt, weatherUrl } from './art';
 import { SPECIES, ZONES } from './species';
 import { Btn, FilmLink, onFail, say, type TabProps } from './ui';
 
@@ -28,7 +28,7 @@ const Found: React.FC<{ tile: Tile }> = ({ tile }) =>
 const hourOf = (iso: string) => `${new Date(iso).getHours()}h`;
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
-const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go }) => {
+const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go, openGuide }) => {
   const l = c.lake;
   const hasTank = !!state.tank;
   const [lake, setLake] = useState<Lake | null>(null);
@@ -178,6 +178,18 @@ const LakeTab: React.FC<TabProps> = ({ c, isPt, state, apply, reload, go }) => {
             <li key={tip}>{tip}</li>
           ))}
         </ul>
+        {/* 11/12/2026: o Guia de Pesca (comprado na Banca da Cobra) abre daqui, onde é usado */}
+        <div className="pop-bulletin-guide">
+          {state.shop.some((item) => item.id === 'guide' && item.owned) ? (
+            <Btn tone="cream" small onClick={openGuide}>
+              <ShopSprite item="guide" scale={1} /> {l.guide}
+            </Btn>
+          ) : (
+            <Btn tone="cream" small onClick={() => go('shop')}>
+              <ShopSprite item="guide" scale={1} /> {l.guideAt}
+            </Btn>
+          )}
+        </div>
       </section>
 
       {bucket && bucketInfo ? (

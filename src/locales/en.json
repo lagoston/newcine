@@ -4527,10 +4527,7 @@
         "nav": "Guide chapters"
       },
       "evolutions": {
-        "title": "The evolutions",
-        "first": "from the egg to level 4",
-        "second": "from level 5 to 10",
-        "and": "{{a}} and {{b}}"
+        "title": "The evolutions"
       },
       "steps": {
         "eggNeeds": "before the 1st rating",

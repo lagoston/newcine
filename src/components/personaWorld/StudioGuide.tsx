@@ -15,6 +15,7 @@ import { LayerScope, useLayerEntry } from '../../overlays';
 import { PersonaCard } from '../PersonaBits';
 import { drawLarva, drawMoth, drawRoom, filmTones, GOLD, mothSpec, NO_IMAGES, paintFrame, RH, RW, studioSpots, type FilmSize, type MothSpec } from './draw';
 import { LEVEL_ITEMS, MOVABLE, NO_EXTRAS, type ItemId, type StudioExtras } from './studio';
+import { TRAIL_PAGES, furnitureName } from './levelNames';
 import '../../styles/studioGuide.css';
 
 // O guia do estúdio: o livro da estante.
@@ -308,6 +309,8 @@ function whatChanged(now: HTMLCanvasElement, before: HTMLCanvasElement): { lit: 
 // para os doze passos (01/12/2026: um formato só) e para a mesa de pôquer, ao
 // lado da poltrona do nível 2.
 const STEP = { w: 32, h: 22 };
+// quantos passos da trilha de evoluções cabem numa página
+const TRAIL = 8;
 // As duas fotos do nível 2 (a poltrona e a mesa) são mais estreitas, para as
 // duas caberem numa linha com a mesma altura das outras (chaves "3:n" e "table:n").
 const NARROW = 24;
@@ -810,7 +813,10 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
     </span>
   );
 
-  // ---- 1. as evoluções: uma trilha de doze passos, seis por página ----
+  // ---- 1. as evoluções: uma trilha de dezesseis passos, oito por página ----
+  // 11/12/2026: com os 14 níveis novos são dezesseis passos (o ovo, a lagarta e
+  // os catorze níveis), oito em cada uma das duas páginas. Em tela baixa, onde
+  // oito não cabem, a lista rola dentro da página (studioGuide.css, .sg-trail).
   // 01/12/2026 (Bruno: "página 1 para em 3 fases da evolução em lista, derrepente
   // metade da folha em branco, seguimos para a outra e por razão nenhuma o
   // formato de lista é trocado para dois itens lado a lado"): os doze passos (o
@@ -829,13 +835,14 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
       stage: level + 1,
       name: t('personaWorld.level.short', { n: level }) as string,
       needs: g('steps.needs', { n: whole(LEVEL_AT[level]) }),
-      // o nível 2 traz a poltrona e a mesa de pôquer (duas fotos)
-      brings: level === 2 ? g('evolutions.and', { a: t('personaWorld.furniture.armchair'), b: t('studio.items.table') }) : (t(`personaWorld.furniture.${FURNITURE[level]}`) as string),
-      arts: level === 2 ? ['3:n', 'table:n'] : [String(level + 1)],
+      // 11/12/2026 (Bruno: "50 poltrona, 75 poker"): a mesa de pôquer saiu do
+      // nível 2 e ganhou o dela, o 3 (a foto é a da mesa, com as luzes acesas)
+      brings: furnitureName(t, i18n.language, FURNITURE[level]),
+      arts: [FURNITURE[level] === 'table' ? 'table' : String(level + 1)],
     })),
   ];
   // a foto cresce quando a linha tem altura para ela
-  const stepK = (innerH - 44) / 6 >= 80 ? 3 : 2;
+  const stepK = (innerH - 44) / TRAIL >= 80 ? 3 : 2;
   const hereLine = () => {
     const threshold = world.persona?.threshold || PERSONA_THRESHOLD;
     return st.stage === 0
@@ -883,7 +890,7 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
   const trailPage = (from: number, aside: string) => (
     <>
       {pageHead(0, g('evolutions.title'), aside)}
-      <ol className="sg-trail">{steps.slice(from, from + 6).map((step, i) => stepRow(step, from + i))}</ol>
+      <ol className="sg-trail">{steps.slice(from, from + TRAIL).map((step, i) => stepRow(step, from + i))}</ol>
     </>
   );
 
@@ -1183,8 +1190,8 @@ const StudioGuide: React.FC<StudioGuideProps> = ({ world, isOwn, ownerName, extr
     </>
   );
   const pages: { title: string; node: () => React.ReactNode }[] = [
-    { title: g('evolutions.title'), node: () => trailPage(0, g('evolutions.first')) },
-    { title: g('evolutions.title'), node: () => trailPage(6, g('evolutions.second')) },
+    { title: g('evolutions.title'), node: () => trailPage(0, TRAIL_PAGES[0][pt ? 0 : 1]) },
+    { title: g('evolutions.title'), node: () => trailPage(TRAIL, TRAIL_PAGES[1][pt ? 0 : 1]) },
     { title: g('shelves.title'), node: shelfPage },
     { title: g('shelves.readTitle'), node: readPage },
     { title: g('personas.title'), node: personasPage },

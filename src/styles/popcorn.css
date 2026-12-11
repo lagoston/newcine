@@ -252,6 +252,10 @@
 .pop-btn--water {
   background: var(--water);
 }
+/* 11/12/2026: o "ligado" do painel de teste */
+.pop-btn--moss {
+  background: var(--moss);
+}
 .pop-btn--small {
   min-height: 40px;
   padding: 4px 12px;
@@ -1147,6 +1151,145 @@
 }
 
 /* Reduzir movimento: tudo para no primeiro quadro (o estado continua legível parado). */
+/* ------------------------------------------- 11/12/2026: os ajustes do Bruno */
+/* o Zima Blue desligado (quem ainda não trouxe um amigo), como o robô */
+.pop-zima.is-off {
+  filter: grayscale(0.85);
+  opacity: 0.75;
+}
+.pop-zima.is-off img {
+  animation: none;
+}
+.pop-btn .pop-pixel {
+  vertical-align: -2px;
+}
+.pop-bulletin-guide {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+
+/* o painel de teste da Conta Diretor: tracejado, para não parecer parte do jogo */
+.pop-test {
+  border-style: dashed;
+  background: #efe9f7;
+}
+.pop-test-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+/* o Guia de Pesca */
+.pop-guide-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pop-guide-head .pop-h {
+  margin: 0;
+}
+.pop-guide-count {
+  margin-left: auto;
+}
+.pop-guide-parts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.pop-guide-part {
+  min-height: 40px;
+  padding: 4px 6px;
+  border: 3px solid var(--ink);
+  border-bottom-width: 6px;
+  background: var(--paper);
+  font-weight: 700;
+  clip-path: var(--notch);
+}
+.pop-guide-part.is-on {
+  background: var(--butter);
+}
+.pop-guide-list {
+  display: grid;
+  gap: 9px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pop-guide-zone,
+.pop-guide-sky {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  margin-top: 0;
+}
+/* a região como no lago: um quadro de água com o desenho dela pousado embaixo */
+.pop-guide-zone-art {
+  position: relative;
+  width: 84px;
+  height: 60px;
+  border: 3px solid var(--ink);
+  background: #3a8cc4;
+  overflow: hidden;
+}
+.pop-guide-zone-art .pop-zone-art {
+  bottom: 2px;
+  opacity: 1;
+}
+.pop-guide-sky + .pop-guide-sky,
+.pop-guide-list > .pop-guide-text + .pop-guide-text {
+  padding-top: 8px;
+  border-top: 3px dashed rgba(27, 20, 32, 0.25);
+}
+.pop-guide-text {
+  min-width: 0;
+}
+.pop-guide-text .pop-h,
+.pop-guide-text p {
+  margin: 0;
+}
+.pop-guide-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+}
+.pop-guide-minis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pop-guide-mini {
+  display: grid;
+  place-items: center;
+}
+.pop-guide-when {
+  align-items: center;
+}
+.pop-guide-fish {
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+/* nunca pescado: só a sombra (o nome vira "???") */
+.pop-guide-mini.is-unknown .pop-pixel,
+.pop-guide-fish.is-unknown .pop-fish-art .pop-pixel {
+  filter: brightness(0);
+  opacity: 0.45;
+}
+.pop-guide-fish.is-unknown {
+  background: #e7e0cf;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pop-actor .pop-f0,
   .pop-actor .pop-f1,

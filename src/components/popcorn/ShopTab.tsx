@@ -16,11 +16,15 @@ import { Btn, FilmLink, onFail, say, type TabProps } from './ui';
 // aquário".
 //
 // Comprar pede dois toques (o segundo confirma): trinta pipocas são um mês.
+//
+// 11/12/2026 (Bruno, 10/12, 22h35): a aba passou a se chamar "Banca da Cobra" e
+// ganhou o Guia de Pesca (5 pipocas, compra uma vez e abre daqui ou do lago) e
+// a ficha comum do Jackpot (3 pipocas cada, quantas a pessoa quiser).
 
 // o kit que cada item veste no perfil
 const KIT_OF: Record<string, string> = { 'kit-aquarium': 'aquarium', 'kit-swamp': 'swamp' };
 
-const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go }) => {
+const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide }) => {
   const s = c.shop;
   const [busy, setBusy] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
@@ -46,8 +50,15 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go }) => {
     setBusy(item.id);
     try {
       const out = await buyItem(item.id);
-      apply(out.state, { studio: true });
-      say(fill(s.bought, { item: nameOf(item.id) }));
+      // 11/12/2026 (Bruno: "comprar fichas básicas com 3 pipocas também na
+      // banca"): a ficha não fica na estante; cai na carteira do Jackpot
+      if (item.kind === 'chip') {
+        apply(out.state, { chips: true });
+        say(s.boughtChip);
+      } else {
+        apply(out.state, { studio: true });
+        say(fill(s.bought, { item: nameOf(item.id) }));
+      }
     } catch (error) {
       onFail(error, c, apply, { out_of_order: s.outOfOrder });
     } finally {
@@ -98,6 +109,10 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go }) => {
               // o aquário é outro modal: a banca abre a porta
               <Btn tone="water" small onClick={() => go('tank')}>
                 {s.openTank}
+              </Btn>
+            ) : item.kind === 'guide' ? (
+              <Btn tone="water" small onClick={openGuide}>
+                {s.openGuide}
               </Btn>
             ) : (
               <span className="pop-stamp">{s.owned}</span>
