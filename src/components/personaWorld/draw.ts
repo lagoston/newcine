@@ -1086,6 +1086,29 @@ export function paintFrame(
   ctx.clearRect(0, 0, RW, RH);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(room, 0, 0);
+  // 11/12/2026, tarde (Bruno: "a transição está muito abrupta"): na troca de
+  // favorito, o pôster de antes some aos poucos por cima do novo; e o
+  // holográfico e o dourado ganham a passada de luz na diagonal, como no Jackpot
+  const frame = posterFrame();
+  const fade = extras.posterFade;
+  if (fade) {
+    const box = wallBox('L', frame.u, frame.v, frame.w, frame.h);
+    ctx.globalAlpha = fade.alpha;
+    ctx.drawImage(fade.from, box.x, box.y, box.w, box.h, box.x, box.y, box.w, box.h);
+    ctx.globalAlpha = 1;
+  }
+  const favs = world.favPosters;
+  const shown = favs.length > 0 ? favs[(((extras.posterTurn ?? 0) % favs.length) + favs.length) % favs.length] : null;
+  if (shown && !still && !fade && (shown.effect === 'holo' || shown.effect === 'gold')) {
+    // uma passada a cada 6 s (48 quadros): 22 quadros atravessando, o resto em pausa
+    const pass = ((tick % 48) * 2) - 2;
+    for (let r = 0; r < POSTER_SIZE.h; r += 1) {
+      for (let c = 0; c < POSTER_SIZE.w; c += 1) {
+        const k = c + r - pass;
+        if (k >= -1 && k <= 1) wallRect(ctx, 'L', frame.u + 1 + c, frame.v + 1 + r, 1, 1, shown.effect === 'gold' ? `rgba(255,236,170,${k ? 0.35 : 0.8})` : `rgba(255,255,255,${k ? 0.25 : 0.6})`);
+      }
+    }
+  }
   if (st.hasTrio && st.neighbor === 'cocoon' && st.nextCode) drawCocoon(ctx, COCOON_AT[0], COCOON_AT[1], st.nextCode);
   if (st.stage >= STAGE_MARQUEE && !still) {
     // as lâmpadas do letreiro piscam alternadas

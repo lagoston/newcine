@@ -48,7 +48,10 @@ const BUDGET = {
   shellKB: 290, // casca: entrada + eixos + CSS global + 1 idioma (18/11/2026: 268)
   // 01/12/2026: 406 (era 405), com o OK do Bruno: o porteiro do Guia dos Oráculos
   // (App.tsx) mora na casca; o guia em si é um pedaço que só baixa para novatos.
-  homeKB: 406, // abertura logada: casca + Home, com o CSS (18/11/2026: 375)
+  // 11/12/2026: 407, com o OK do Bruno ("Acho que não tem problema aumentar para
+  // 407"): o estúdio maior, o pôster grande com os favoritos e os efeitos deles
+  // são desenhados pela Home (o cartão do estúdio).
+  homeKB: 407, // abertura logada: casca + Home, com o CSS (18/11/2026: 375)
   libraryKB: 430, // casca + Biblioteca (18/11/2026: 396)
   chunkKB: 120, // qualquer pedaço sozinho (os maiores em 18/11/2026: xlsx 112, Blefe 64, director 60)
   iconsKB: 12, // o pedaço dos ícones (18/11/2026: 8,8)

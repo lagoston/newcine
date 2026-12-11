@@ -165,14 +165,18 @@ export const PersonaScene: React.FC<{
   const picked = arrange?.picked ?? null;
   const carrying = Boolean(arrange?.carrying);
   // 11/12/2026 (Bruno: "todos os favoritos rotacionam e aparecem no estúdio"):
-  // os pôsteres favoritos se revezam no quadro grande, um a cada 8 segundos
+  // os pôsteres favoritos se revezam no quadro grande. À tarde (Bruno: "a
+  // transição está muito abrupta. Podemos deixar mais tempo que aparecem, pra
+  // 30 segundos"): cada um fica 30 s, e o de antes some aos poucos (1,5 s).
   const favCount = world.favPosters.length;
   const [posterTurn, setPosterTurn] = useState(0);
   useEffect(() => {
     if (favCount < 2 || !animated) return undefined;
-    const timer = window.setInterval(() => setPosterTurn((turn) => turn + 1), 8000);
+    const timer = window.setInterval(() => setPosterTurn((turn) => turn + 1), 30000);
     return () => window.clearInterval(timer);
   }, [favCount, animated]);
+  const turnRef = useRef(posterTurn);
+  const fadeRef = useRef<{ from: HTMLCanvasElement; at: number } | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -180,6 +184,16 @@ export const PersonaScene: React.FC<{
     if (!canvas || !ctx) return;
     const room = roomRef.current ?? document.createElement('canvas');
     roomRef.current = room;
+    const still = !animated || Boolean(reduceMotion);
+    // trocou o favorito: guarda a sala de antes (com o pôster de antes) para a troca suave
+    if (turnRef.current !== posterTurn && !still && room.width === RW && room.height === RH) {
+      const from = document.createElement('canvas');
+      from.width = RW;
+      from.height = RH;
+      from.getContext('2d')?.drawImage(room, 0, 0);
+      fadeRef.current = { from, at: performance.now() };
+    }
+    turnRef.current = posterTurn;
     room.width = RW;
     room.height = RH;
     const roomCtx = room.getContext('2d');
@@ -187,9 +201,12 @@ export const PersonaScene: React.FC<{
     const lounge: StudioExtras = { jackpot, poker, treeGift, posterTurn };
     const moving = arranging ? { picked, carrying } : null;
     drawRoom(roomCtx, state, world, images, lounge, moving);
-    const still = !animated || Boolean(reduceMotion);
     const glow = new Set(glowKey ? (glowKey.split(',') as SpotKind[]) : []);
     const paint = () => {
+      const fade = fadeRef.current;
+      const left = fade ? 1 - (performance.now() - fade.at) / 1500 : 0;
+      if (fade && left <= 0) fadeRef.current = null;
+      lounge.posterFade = fade && left > 0 ? { from: fade.from, alpha: left } : undefined;
       paintFrame(ctx, room, state, world, spec, tickRef.current, still, lounge, glow, moving);
     };
     paint();

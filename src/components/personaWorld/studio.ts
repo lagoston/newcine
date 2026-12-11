@@ -107,6 +107,9 @@ export interface StudioExtras {
   treeGift?: boolean;
   // 11/12/2026: a vez do pôster grande (qual dos favoritos aparece; PersonaScene avança)
   posterTurn?: number;
+  // 11/12/2026, tarde: a troca suave entre um favorito e o próximo (a sala de
+  // antes, com o pôster de antes, e quanto dele ainda aparece por cima)
+  posterFade?: { from: HTMLCanvasElement; alpha: number };
 }
 export const NO_EXTRAS: StudioExtras = { jackpot: 'on', poker: false };
 
