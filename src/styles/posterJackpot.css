@@ -2585,3 +2585,25 @@
 .pj-sheet .pj-contract-pick .rounded-lg {
   border-radius: 0;
 }
+
+/* 11/12/2026: o repetido na mesa do contrato */
+.pj-contract-flag.is-dup {
+  color: #e0e7ff;
+  background: rgba(55, 48, 163, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(165, 180, 252, 0.6);
+}
+
+/* 11/12/2026: quantas cópias na coleção (os repetidos) */
+.pj-copies-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  color: #e0e7ff;
+  background: rgba(30, 27, 75, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(165, 180, 252, 0.7), 0 4px 10px -2px rgba(0, 0, 0, 0.7);
+}

@@ -386,9 +386,10 @@ const Machine: React.FC<{
       tickets: res.tickets,
       ...specialFields(res.specialWeekly, res.specialTickets),
       ...(res.legendTickets != null ? { legendTickets: res.legendTickets } : {}),
-      owned: state.owned + 1,
-      remaining: Math.max(0, state.remaining - 1),
-      remainingSpecial: Math.max(0, state.remainingSpecial - (res.effect !== 'none' ? 1 : 0)),
+      // 11/12/2026: um repetido não é versão nova (a coleção e o que falta não mudam).
+      owned: state.owned + (res.duplicate ? 0 : 1),
+      remaining: res.duplicate ? state.remaining : Math.max(0, state.remaining - 1),
+      remainingSpecial: res.duplicate ? state.remainingSpecial : Math.max(0, state.remainingSpecial - (res.effect !== 'none' ? 1 : 0)),
     });
     onCollectionChanged();
     await (reelRef.current?.spinTo(prize, { reduceMotion }) ?? Promise.resolve());
@@ -615,7 +616,16 @@ const Machine: React.FC<{
               ) : null
             }
             note={
-              result.luckyEarned ? (
+              result.duplicate ? (
+                <p
+                  data-duplicate-note
+                  className="mt-3 mx-auto max-w-[300px] rounded-2xl px-3 py-2 text-[12.5px] font-semibold leading-snug"
+                  style={{ background: 'rgba(99,102,241,0.16)', color: '#E0E7FF', boxShadow: 'inset 0 0 0 1px rgba(165,180,252,0.55)' }}
+                >
+                  {t('jackpot.machine.duplicate', { count: result.copies })}
+                  {result.luckyEarned ? <span className="block mt-1" style={{ color: '#FFE8A3' }}>{t('jackpot.lucky.earned')}</span> : null}
+                </p>
+              ) : result.luckyEarned ? (
                 <p
                   className="mt-3 mx-auto inline-flex items-center gap-2 rounded-full pl-2 pr-3 py-1.5 text-[12.5px] font-semibold leading-snug"
                   style={{ background: 'rgba(244,196,84,0.14)', color: '#FFE8A3', boxShadow: 'inset 0 0 0 1px rgba(244,196,84,0.55)' }}
@@ -808,7 +818,7 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
               <button
                 type="button"
                 onClick={() => setOpen(poster)}
-                aria-label={titleOf(poster, isPt)}
+                aria-label={(poster.copies ?? 1) > 1 ? `${titleOf(poster, isPt)}, ${t('jackpot.collection.copies', { count: poster.copies })}` : titleOf(poster, isPt)}
                 className={`group relative block w-full rounded-xl ${FOCUS_RING}`}
               >
                 <PosterArt
@@ -822,6 +832,13 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
                 {poster.equipped && (
                   <span className="absolute top-1.5 right-1.5 grid place-items-center w-6 h-6 rounded-full bg-emerald-500 text-white shadow-lg" title={t('jackpot.collection.equipped')}>
                     <Check className="w-3.5 h-3.5" aria-hidden />
+                  </span>
+                )}
+                {/* 11/12/2026: os repetidos (quantas cópias a pessoa tem; as
+                    extras servem nos contratos da Cobra) */}
+                {(poster.copies ?? 1) > 1 && (
+                  <span data-copies-badge className="pj-copies-badge absolute bottom-1.5 right-1.5" title={t('jackpot.collection.copies', { count: poster.copies })}>
+                    ×{poster.copies}
                   </span>
                 )}
                 {/* 11/12/2026: o coração dos favoritos (os do pôster grande do estúdio) */}

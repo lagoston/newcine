@@ -16,7 +16,8 @@ import { Q, fetchCached, invalidate, ownerNow, patchCached, peekCached, takeBoot
 
 // Poster Jackpot (30/10/2026): a roleta do Oracle Hub que sorteia pôsteres
 // alternativos (escolhidos à mão no TMDB) em 4 raridades e 3 efeitos
-// especiais, sem nunca repetir um pôster. Todo sorteio, ticket e missão roda
+// especiais. Até 11/12/2026 nunca repetia um pôster; desde então o giro com
+// ficha comum pode trazer um repetido (mais uma cópia, que serve nos contratos). Todo sorteio, ticket e missão roda
 // no banco (migrações 20261030300000, 20261030400000 e 20261030410000); aqui
 // ficam os tipos, as chamadas e o pôster equipado de cada pessoa (que troca
 // a capa na biblioteca dela e no menu do título).
@@ -73,6 +74,9 @@ export interface PosterItem {
 
 export interface OwnedPoster extends PosterItem {
   effect: PosterEffect;
+  // 11/12/2026: quantas cópias da versão a pessoa tem (os repetidos). Ausente
+  // nos servidores antigos (vale como 1).
+  copies?: number;
   equipped: boolean;
   in_library: boolean;
   first_pulled_at: string;
@@ -163,7 +167,8 @@ export interface JackpotState {
   missions: JackpotMission[];
   catalog: Record<PosterRarity | 'total', number>;
   owned: number;
-  // Versões novas que ainda podem sair (nunca sai repetido): em qualquer
+  // Versões novas que ainda podem sair (desde 11/12/2026 a ficha comum também
+  // pode trazer um repetido, que não conta aqui): em qualquer
   // ticket / no especial (só as com efeito).
   remaining: number;
   remainingSpecial: number;
@@ -276,6 +281,10 @@ export interface PullResult {
   luckySpins: number;
   // Este giro completou a barra (ganhou um Giro da Sorte).
   luckyEarned: boolean;
+  // 11/12/2026: veio um repetido (mais uma cópia de uma versão que a pessoa já
+  // tinha) e quantas cópias ela tem agora.
+  duplicate: boolean;
+  copies: number;
 }
 
 // Monta os campos da ficha especial a partir da semanal e das guardadas.
@@ -542,6 +551,8 @@ export async function pullJackpot(chip: PullChip): Promise<PullResult> {
     luckyProgress: num(raw.lucky_progress),
     luckySpins: num(raw.lucky_spins),
     luckyEarned: raw.lucky_earned === true,
+    duplicate: raw.duplicate === true,
+    copies: Math.max(1, num(raw.copies)),
   };
 }
 
@@ -634,6 +645,11 @@ export interface ContractPoster extends PosterItem {
   // Está numa proposta de troca aberta (a proposta cai se o contrato fechar).
   in_trade: boolean;
   lock: ContractLock | null;
+  // 11/12/2026 (repetidos): cada cópia vira um pôster na mesa. copy 0 é a
+  // versão em si (a que pode estar equipada ou numa troca); as outras são os
+  // repetidos, sempre livres. copies é o total da versão.
+  copy: number;
+  copies: number;
 }
 
 export interface ContractTier {
@@ -695,16 +711,25 @@ export async function getContractBoard(): Promise<ContractBoard> {
     return { from, to: CONTRACT_TO[from], left: row ? Math.max(0, num(row.left)) : 0 };
   });
   const rows = (Array.isArray(raw.posters) ? (raw.posters as Row[]) : []).filter((p) => p && CONTRACT_EFFECTS.has(p.effect as PosterEffect));
-  const toPoster = (p: Row): ContractPoster => ({
-    ...(p as unknown as PosterItem),
-    effect: p.effect as PosterEffect,
-    first_pulled_at: typeof p.first_pulled_at === 'string' ? p.first_pulled_at : '',
-    equipped: p.equipped === true,
-    in_trade: p.in_trade === true,
-    lock: p.lock === 'prize' || p.lock === 'staked' ? p.lock : null,
-  });
-  const posters = rows.filter((p) => CONTRACT_FROM.includes(p.rarity as ContractRarity)).map(toPoster);
-  const legendPosters = rows.filter((p) => p.rarity === 'legendary').map(toPoster);
+  // Uma versão com repetidos vira uma peça por cópia: os repetidos primeiro
+  // (livres, nunca equipados nem em troca), a versão em si por último.
+  const toPosters = (p: Row): ContractPoster[] => {
+    const copies = Math.max(1, Math.min(99, Math.floor(num(p.copies) || 1)));
+    const base: ContractPoster = {
+      ...(p as unknown as PosterItem),
+      effect: p.effect as PosterEffect,
+      first_pulled_at: typeof p.first_pulled_at === 'string' ? p.first_pulled_at : '',
+      equipped: p.equipped === true,
+      in_trade: p.in_trade === true,
+      lock: p.lock === 'prize' || p.lock === 'staked' ? p.lock : null,
+      copy: 0,
+      copies,
+    };
+    const spares = Array.from({ length: copies - 1 }, (_, i) => ({ ...base, equipped: false, in_trade: false, copy: i + 1 }));
+    return [...spares, base];
+  };
+  const posters = rows.filter((p) => CONTRACT_FROM.includes(p.rarity as ContractRarity)).flatMap(toPosters);
+  const legendPosters = rows.filter((p) => p.rarity === 'legendary').flatMap(toPosters);
   const legendRaw = (raw.legend && typeof raw.legend === 'object' ? raw.legend : {}) as Row;
   const size = num(raw.size) || 6;
   return {

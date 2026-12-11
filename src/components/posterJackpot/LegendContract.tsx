@@ -36,7 +36,7 @@ import '../../styles/posterJackpotVault.css';
 
 // a Cobra é o Cypher: o retrato dele em pixel (03/12/2026; a foto padrão é das contas novas)
 const COBRA_AVATAR = '/oracles/cypher-v1.png';
-const keyOf = (p: { id: number; effect: string }) => `${p.id}:${p.effect}`;
+const keyOf = (p: { id: number; effect: string; copy?: number }) => `${p.id}:${p.effect}:${p.copy ?? 0}`;
 
 // 08/12/2026, pedido do Bruno: "o lendário está muito 'complexo' e nem parece
 // fazer parte da mesma situação [...] Repense esses 4 botões para ficarem

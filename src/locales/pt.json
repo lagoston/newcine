@@ -2665,7 +2665,7 @@
       "spinShort": "Girar",
       "skip": "Pular",
       "skipAria": "Pular até o prêmio",
-      "tagline": "Cada giro traz um pôster que você ainda não tem.",
+      "tagline": "A ficha comum pode trazer repetidos, que servem nos contratos da Cobra.",
       "noTickets": "Sem fichas. Complete as missões da semana para ganhar.",
       "noSpecial": "Sem fichas especiais. Elas vêm da trilha da semana (o 7º dia seguido da ficha do dia) e dos convites.",
       "error": "A roleta travou. Tente de novo.",
@@ -2682,7 +2682,9 @@
       "legendTagline": "Ficha lendária: este giro sempre traz um pôster lendário.",
       "legendHint": "A ficha lendária sempre traz um lendário que você ainda não tem.",
       "legendComplete": "Você já tem todos os lendários. Guarde a ficha: novos pôsteres chegam à roleta.",
-      "noLegend": "Sem fichas lendárias. Elas vêm do contrato lendário da Cobra, no Mercado Negro."
+      "noLegend": "Sem fichas lendárias. Elas vêm do contrato lendário da Cobra, no Mercado Negro.",
+      "duplicate_one": "Repetido! Agora você tem {{count}} cópia deste pôster. A cópia extra pode entrar num contrato da Cobra.",
+      "duplicate_other": "Repetido! Agora você tem {{count}} cópias deste pôster. As extras podem entrar num contrato da Cobra."
     },
     "collection": {
       "title": "Seus pôsteres",
@@ -2700,7 +2702,9 @@
       "unequippedToast": "Voltou a capa original.",
       "equipError": "Não deu para trocar o pôster agora.",
       "openTitle": "Abrir {{title}}",
-      "openHint": "Toque no pôster para abrir o título."
+      "openHint": "Toque no pôster para abrir o título.",
+      "copies_one": "{{count}} cópia",
+      "copies_other": "{{count}} cópias"
     },
     "missions": {
       "rate_oracle": "Avalie um título do {{oracle}}",
@@ -2719,7 +2723,7 @@
       "resets_one": "Missões novas em {{count}} dia, toda segunda.",
       "resets_other": "Missões novas em {{count}} dias, toda segunda.",
       "resetsMonday": "Missões novas toda segunda.",
-      "noRepeatsRule": "Nenhum pôster se repete: cada giro traz uma versão que você ainda não tem.",
+      "noRepeatsRule": "A ficha comum pode trazer repetidos, mais ainda quando você já tem boa parte da coleção. As cópias extras entram nos contratos da Cobra. Fichas especiais e lendárias sempre trazem um pôster novo.",
       "effectsRule": "Quando sai efeito: holográfico {{holo}}%, negativo {{negative}}%, ultra vermelho {{ultra}}%.",
       "luckyRule": "A cada {{count}} giros com fichas, a barra da sorte enche e o próximo giro com ficha comum vira um Giro da Sorte: raro 20%, épico 50%, lendário 30%. O Giro da Sorte não anda a barra."
     },
@@ -2890,7 +2894,7 @@
         "bad_rarity": "Este contrato não existe mais. A mesa foi recarregada: escolha o contrato de novo.",
         "bad_size": "O contrato precisa de exatamente {{count}} pôsteres. A mesa foi recarregada: confira e assine de novo.",
         "bad_item": "Um dos pôsteres chegou com dados errados. A mesa foi recarregada: escolha de novo.",
-        "duplicate": "Há um pôster repetido no contrato. Escolha {{count}} versões diferentes.",
+        "duplicate": "Você pôs mais cópias de um pôster do que tem. A mesa foi atualizada: escolha de novo.",
         "not_owned": "Um dos pôsteres não está mais na sua coleção. A mesa foi atualizada: troque-o e assine de novo.",
         "wrong_rarity": "Os {{count}} pôsteres precisam ser da mesma raridade. A mesa foi atualizada: escolha de novo.",
         "exclusive": "Pôsteres do Pôster Poker não entram no contrato. A mesa foi atualizada: escolha outro.",
@@ -2952,7 +2956,8 @@
           "chip": "Uma ficha das minhas. A roleta não discute com ela."
         },
         "rule": "Contrato lendário, também no Mercado Negro: {{count}} pôsteres lendários viram um item da Cobra: um kit que você ainda não tem ou uma ficha lendária, que sempre dá um lendário."
-      }
+      },
+      "duplicate": "Repetido"
     },
     "kits": {
       "ribbon": "Item da Cobra",

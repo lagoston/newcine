@@ -75,7 +75,8 @@ import '../../styles/posterJackpot.css';
 type Phase = 'idle' | 'sealing' | 'revealed';
 type CobraMood = 'idle' | 'partial' | 'full' | 'fullFx' | 'maxFx' | 'short' | 'complete' | 'sealing' | 'signed' | 'closed';
 
-const keyOf = (p: { id: number; effect: PosterEffect }) => `${p.id}:${p.effect}`;
+// 11/12/2026: com os repetidos, cada cópia é uma peça (copy 0 é a versão em si).
+const keyOf = (p: { id: number; effect: PosterEffect; copy?: number }) => `${p.id}:${p.effect}:${p.copy ?? 0}`;
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 // Efeitos que entram num contrato, na ordem da roleta (holo, negativo, ultra).
 const FX: Exclude<PosterEffect, 'none' | 'gold'>[] = ['holo', 'negative', 'ultra_red'];
@@ -466,6 +467,7 @@ const PickGrid: React.FC<{
         const label = [
           titleOf(poster, isPt),
           poster.effect !== 'none' ? t(`jackpot.effect.${poster.effect}`) : null,
+          poster.copy > 0 ? t('jackpot.contract.duplicate') : null,
           poster.equipped ? t('jackpot.contract.equipped') : null,
           poster.in_trade ? t('jackpot.contract.inTrade') : null,
           poster.lock ? t(`jackpot.contract.lock.${poster.lock}`) : null,
@@ -498,8 +500,9 @@ const PickGrid: React.FC<{
                   <Check className="w-4 h-4" strokeWidth={3} />
                 </span>
               )}
-              {(poster.equipped || poster.in_trade) && !locked && (
+              {(poster.equipped || poster.in_trade || poster.copy > 0) && !locked && (
                 <span className="absolute top-1 left-1 flex flex-col items-start gap-0.5" aria-hidden>
+                  {poster.copy > 0 && <span className="pj-contract-flag is-dup">{t('jackpot.contract.duplicate')}</span>}
                   {poster.equipped && <span className="pj-contract-flag is-equipped">{t('jackpot.contract.equipped')}</span>}
                   {poster.in_trade && <span className="pj-contract-flag is-trade">{t('jackpot.contract.inTrade')}</span>}
                 </span>
@@ -751,7 +754,13 @@ const ContractPanel: React.FC<{
     const room = size - pickedPosters.length;
     if (room <= 0) return;
     const spare = eligible.filter((p) => !p.equipped && !p.in_trade && !pickedSet.has(keyOf(p)));
-    const ordered = [...spare.filter((p) => p.effect === 'none'), ...spare.filter((p) => p.effect !== 'none')];
+    // 11/12/2026: os repetidos entram antes de tudo (a versão fica na coleção).
+    const ordered = [
+      ...spare.filter((p) => p.copy > 0 && p.effect === 'none'),
+      ...spare.filter((p) => p.copy > 0 && p.effect !== 'none'),
+      ...spare.filter((p) => p.copy === 0 && p.effect === 'none'),
+      ...spare.filter((p) => p.copy === 0 && p.effect !== 'none'),
+    ];
     if (!ordered.length) {
       toast(t('jackpot.contract.autoNone'), { id: 'pj-contract-auto', style: JACKPOT_TOAST_STYLE });
       return;

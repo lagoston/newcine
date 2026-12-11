@@ -2660,7 +2660,7 @@
       "spinShort": "Spin",
       "skip": "Skip",
       "skipAria": "Skip to the prize",
-      "tagline": "Every spin brings a poster you don't have yet.",
+      "tagline": "The regular chip can bring duplicates, which go into the Cobra contracts.",
       "noTickets": "No chips. Finish this week's missions to earn some.",
       "noSpecial": "No special chips. They come from the weekly trail (day 7 in a row of the daily chip) and from invites.",
       "error": "The reel jammed. Try again.",
@@ -2677,7 +2677,9 @@
       "legendTagline": "Legendary chip: this spin always brings a legendary poster.",
       "legendHint": "The legendary chip always brings a legendary you don't have yet.",
       "legendComplete": "You already have every legendary. Keep the chip: new posters are coming to the roulette.",
-      "noLegend": "No legendary chips. They come from the Snake's legendary contract, on the Black Market."
+      "noLegend": "No legendary chips. They come from the Snake's legendary contract, on the Black Market.",
+      "duplicate_one": "Duplicate! You now have {{count}} copy of this poster. The extra copy can go into one of the Cobra contracts.",
+      "duplicate_other": "Duplicate! You now have {{count}} copies of this poster. The extras can go into one of the Cobra contracts."
     },
     "collection": {
       "title": "Your posters",
@@ -2695,7 +2697,9 @@
       "unequippedToast": "Back to the original cover.",
       "equipError": "Couldn't change the poster right now.",
       "openTitle": "Open {{title}}",
-      "openHint": "Tap the poster to open the title."
+      "openHint": "Tap the poster to open the title.",
+      "copies_one": "{{count}} copy",
+      "copies_other": "{{count}} copies"
     },
     "missions": {
       "rate_oracle": "Rate a title from {{oracle}}",
@@ -2714,7 +2718,7 @@
       "resets_one": "New missions in {{count}} day, every Monday.",
       "resets_other": "New missions in {{count}} days, every Monday.",
       "resetsMonday": "New missions every Monday.",
-      "noRepeatsRule": "No poster ever repeats: every spin brings a version you don't have yet.",
+      "noRepeatsRule": "The regular chip can bring duplicates, more often once you own a good part of the collection. Extra copies go into the Cobra contracts. Special and legendary chips always bring a new poster.",
       "effectsRule": "When an effect comes up: holographic {{holo}}%, negative {{negative}}%, ultra red {{ultra}}%.",
       "luckyRule": "Every {{count}} spins with chips, the luck meter fills and your next regular chip spin becomes a Lucky Spin: 20% rare, 50% epic, 30% legendary. The Lucky Spin does not fill the meter."
     },
@@ -2885,7 +2889,7 @@
         "bad_rarity": "This contract no longer exists. The table was reloaded: pick the contract again.",
         "bad_size": "The contract needs exactly {{count}} posters. The table was reloaded: check and sign again.",
         "bad_item": "One of the posters arrived with bad data. The table was reloaded: pick again.",
-        "duplicate": "There's a repeated poster in the contract. Pick {{count}} different versions.",
+        "duplicate": "You added more copies of a poster than you have. The table was refreshed: pick again.",
         "not_owned": "One of the posters is no longer in your collection. The table was updated: swap it and sign again.",
         "wrong_rarity": "The {{count}} posters must share the same rarity. The table was updated: pick again.",
         "exclusive": "Poster Poker posters can't go in the contract. The table was updated: pick another one.",
@@ -2947,7 +2951,8 @@
           "chip": "One of my chips. The roulette doesn't argue with it."
         },
         "rule": "Legendary contract, also on the Black Market: {{count}} legendary posters become a Snake item: a kit you don't have yet or a legendary chip, which always gives a legendary."
-      }
+      },
+      "duplicate": "Duplicate"
     },
     "kits": {
       "ribbon": "Snake's item",
