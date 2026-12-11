@@ -253,6 +253,11 @@ const CustomizeModal: React.FC<CustomizeModalProps> = ({ isOpen, onClose, onSave
     // Com o jogo aberto (11/12, madrugada), o do Aquário diz "pipocas" (customize.kit.popcorn); o do
     // Pântano, fora de serviço na banca, segue "em breve".
     const kit = item.kit === 'aquarium' ? ('pop' as const) : item.kit === 'enchanted-swamp' ? ('soon' as const) : Boolean(item.kit);
+    // 11/12/2026 (pedido do Bruno): os kits do Aquário e do Pântano são só do Premium. Quem comprou e
+    // não é Premium guarda o kit, mas ele fica trancado com o selo Premium (o banco diz o mesmo).
+    if ((kit === 'pop' || kit === 'soon') && !isPremium && !isDirector) {
+      return { isPremiumLocked: true, unlockInfo: null, progress: 0, required: 0, tagMet: true, isLocked: true, kit };
+    }
     if (isDirector || (grantKey && grants.has(grantKey))) {
       return { isPremiumLocked: false, unlockInfo: null, progress: 0, required: 0, tagMet: true, isLocked: false, kit };
     }

@@ -60,7 +60,7 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide, ope
         say(fill(s.bought, { item: nameOf(item.id) }));
       }
     } catch (error) {
-      onFail(error, c, apply, { out_of_order: s.outOfOrder });
+      onFail(error, c, apply, { out_of_order: s.outOfOrder, premium: s.premiumToast });
     } finally {
       setBusy(null);
     }
@@ -73,7 +73,7 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide, ope
       setWorn(out.banner_id);
       say(s.equippedToast);
     } catch (error) {
-      onFail(error, c, apply);
+      onFail(error, c, apply, { premium: s.premiumToast });
     } finally {
       setBusy(null);
     }
@@ -85,6 +85,8 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide, ope
     const kit = KIT_OF[item.id];
     const wearing = kit && (worn === kit || (worn === null && state.equipped?.banner === kit && state.equipped?.frame === kit));
     const film = DECOR[item.id]?.film;
+    // 11/12/2026: kits do Aquário e do Pântano e enfeites são do Premium (quem tem guarda, mas não usa)
+    const locked = Boolean(item.premium) && !state.premium;
     return (
       <li key={item.id} className={`pop-good pop-good--${item.kind} ${item.owned ? 'is-owned' : ''} ${item.open ? '' : 'is-closed'}`}>
         <span className="pop-good-art">
@@ -98,7 +100,9 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide, ope
         <span className="pop-good-buy">
           {item.owned ? (
             kit ? (
-              wearing ? (
+              locked ? (
+                <span className="pop-stamp pop-stamp--closed">{s.premiumOnly}</span>
+              ) : wearing ? (
                 <span className="pop-stamp">{s.equipped}</span>
               ) : (
                 <Btn tone="water" small busy={busy === item.id} onClick={() => wear(item)}>
@@ -124,6 +128,8 @@ const ShopTab: React.FC<TabProps> = ({ c, isPt, state, apply, go, openGuide, ope
               </span>
               {!item.open ? (
                 <span className="pop-stamp pop-stamp--closed">{s.outOfOrder}</span>
+              ) : locked ? (
+                <span className="pop-stamp pop-stamp--closed">{s.premiumOnly}</span>
               ) : need ? (
                 <span className="pop-fine pop-need">{fill(s.needs, { item: nameOf(need) })}</span>
               ) : item.kind === 'ticket' ? (

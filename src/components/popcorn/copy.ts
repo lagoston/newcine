@@ -55,6 +55,9 @@ const pt = {
     missing: 'Faltam {n}',
     needs: 'Leve antes: {item}',
     outOfOrder: 'Fora de serviço',
+    // 11/12/2026: kits do Aquário e do Pântano e enfeites
+    premiumOnly: 'Só Premium',
+    premiumToast: 'Esse item é só para quem é Premium.',
     bought: '{item}: é seu.',
     equip: 'Vestir no perfil',
     equipped: 'No seu perfil',
@@ -289,6 +292,8 @@ const en: typeof pt = {
     missing: '{n} short',
     needs: 'Get first: {item}',
     outOfOrder: 'Out of order',
+    premiumOnly: 'Premium only',
+    premiumToast: 'This item is for Premium members only.',
     bought: '{item}: yours.',
     equip: 'Wear on profile',
     equipped: 'On your profile',

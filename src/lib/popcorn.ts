@@ -37,6 +37,8 @@ export interface ShopItem {
   open: boolean;
   requires: string | null;
   owned: boolean;
+  // 11/12/2026: só Premium compra e veste (kits do Aquário e do Pântano, enfeites)
+  premium?: boolean;
 }
 
 export interface TankFish {
@@ -91,6 +93,8 @@ export interface PopcornState {
   missions: Mission[];
   resets_at: string;
   chips: Record<ChipKind, number>;
+  // 11/12/2026: a pessoa é Premium (ou Diretor)
+  premium?: boolean;
   shop: ShopItem[];
   equipped: { frame: string | null; banner: string | null } | null;
   tank: Tank | null;
