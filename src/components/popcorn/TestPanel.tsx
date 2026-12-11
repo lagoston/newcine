@@ -11,7 +11,14 @@ import { Btn, onFail, type TabProps } from './ui';
 // robô, o Zima Blue, a banca e o lago antes de abrir. O banco só atende a
 // Conta Diretor (popcorn_test); para qualquer outra pessoa o painel nem aparece
 // (state.tester vem do banco).
-const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'>> = ({ c, state, apply }) => {
+//
+// 11/12/2026 (Bruno: "da mesma forma que consigo ativar a sujeira do aquario
+// para testar com a conta diretor, seria interessante eu ter controle para
+// simular a alimentação e morte dos peixes"): na aba Aquário (tank), um peixe
+// sorteado a mais e a última comida dos peixes vivos voltando no tempo: 25
+// horas (a comida liberada), 8 dias (com fome), 9 dias e meio (quase morrendo)
+// e 10 dias (morrem). As regras são as de sempre, no banco.
+const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boolean }> = ({ c, state, apply, tank }) => {
   const x = c.machine.test;
   const [busy, setBusy] = useState<string | null>(null);
   if (!state.tester) return null;
@@ -20,7 +27,7 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'>> = ({ c, state
     try {
       apply(await testPanel(what, n), { studio: true });
     } catch (error) {
-      onFail(error, c, apply);
+      onFail(error, c, apply, { no_tank: x.noTank, no_fish: x.noFish, tank_full: x.tankFull });
     } finally {
       setBusy(null);
     }
@@ -48,7 +55,33 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'>> = ({ c, state
         <Btn tone="cream" small busy={busy === 'dirty'} onClick={() => run('dirty')}>
           {x.dirty}
         </Btn>
+        {tank ? (
+          <Btn tone="water" small busy={busy === 'fish'} onClick={() => run('fish')}>
+            {x.fish}
+          </Btn>
+        ) : null}
       </div>
+      {tank ? (
+        <>
+          <p className="pop-fine">
+            <b>{x.hunger}</b> {x.hungerHint}
+          </p>
+          <div className="pop-test-row" role="group" aria-label={x.hunger}>
+            {(
+              [
+                [25, x.fed25, 'moss'],
+                [192, x.fed8d, 'butter'],
+                [228, x.fed9d, 'cream'],
+                [241, x.starve, 'red'],
+              ] as const
+            ).map(([hours, label, tone]) => (
+              <Btn key={hours} tone={tone} small busy={busy === `hunger${hours}`} onClick={() => run('hunger', hours)}>
+                {label}
+              </Btn>
+            ))}
+          </div>
+        </>
+      ) : null}
     </section>
   );
 };

@@ -321,7 +321,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
           {t.decor}
         </Btn>
       </div>
-      <TestPanel c={c} state={state} apply={apply} />
+      <TestPanel c={c} state={state} apply={apply} tank />
     </>
   );
 };
