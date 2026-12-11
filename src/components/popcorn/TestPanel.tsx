@@ -29,6 +29,7 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boo
   const [busy, setBusy] = useState<string | null>(null);
   const [species, setSpecies] = useState(0);
   if (!state.tester) return null;
+  const friends = state.zima ? 2 : state.robot ? 1 : 0;
   const run = async (what: Parameters<typeof testPanel>[0], n?: number) => {
     setBusy(`${what}${n ?? ''}`);
     try {
@@ -43,14 +44,14 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boo
     <section className="pop-card pop-test">
       <h3 className="pop-h">{x.title}</h3>
       <p className="pop-fine">{x.hint}</p>
+      {/* 11/12/2026: 1 amigo = o robô; 2 = o robô e o Zima Blue */}
       <div className="pop-test-row" role="group" aria-label={x.friend}>
         <span>{x.friend}</span>
-        <Btn tone={state.robot ? 'moss' : 'cream'} small aria-pressed={state.robot} busy={busy === 'friends1'} onClick={() => run('friends', 1)}>
-          {x.yes}
-        </Btn>
-        <Btn tone={state.robot ? 'cream' : 'moss'} small aria-pressed={!state.robot} busy={busy === 'friends0'} onClick={() => run('friends', 0)}>
-          {x.no}
-        </Btn>
+        {[0, 1, 2].map((n) => (
+          <Btn key={n} tone={friends === n ? 'moss' : 'cream'} small aria-pressed={friends === n} busy={busy === `friends${n}`} onClick={() => run('friends', n)}>
+            {String(n)}
+          </Btn>
+        ))}
       </div>
       <div className="pop-test-row">
         <Btn tone="butter" small busy={busy === 'popcorn10'} onClick={() => run('popcorn', 10)}>
