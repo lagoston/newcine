@@ -212,9 +212,33 @@ export function robotGrid(frame: number, off = false): Grid {
   pieEye(g, 14, 12 + b, TIN);
   pieEye(g, 21, 12 + b, TIN);
   g.dots(INK, 15, 17 + b, 16, 18 + b, 17, 18 + b, 18, 18 + b, 19, 18 + b, 20, 18 + b, 21, 17 + b);
-  // a antena
-  g.rect(18, 5 + b, 1, 3, INK);
-  g.ball(18, 3 + b, 1.5, 1.5, off ? '#8a6a22' : frame ? '#fff2a8' : BUTTER);
+  // 11/12/2026 (Bruno: o robô "vestido de pipoqueiro", "alterando o mínimo
+  // possível do design dele"): o chapéu de papel listrado, de vendedor de
+  // pipoca, com a faixa vermelha, e a gravata-borboleta. O resto é o de sempre.
+  // o chapéu: a copa listrada afina para cima; a faixa vermelha passa um
+  // ponto para fora da cabeça dos dois lados, para ler como chapéu
+  const crown: [number, number][] = [
+    [13, 23],
+    [12, 24],
+    [11, 25],
+  ];
+  g.rect(13, 4 + b, 11, 1, INK);
+  crown.forEach(([x0, x1], i) => {
+    const y = 5 + b + i;
+    g.set(x0 - 1, y, INK);
+    g.set(x1 + 1, y, INK);
+    for (let x = x0; x <= x1; x += 1) g.set(x, y, x % 3 === 0 ? RED : WHITE);
+  });
+  g.rect(8, 8 + b, 21, 3, INK);
+  g.rect(9, 8 + b, 19, 2, RED);
+  g.rect(9, 8 + b, 19, 1, '#e0414e');
+  // a gravata-borboleta, entre a cabeça e a barriga
+  g.dots(INK, 15, 19 + b, 17, 19 + b, 19, 19 + b, 21, 19 + b, 15, 20 + b, 21, 20 + b, 15, 21 + b, 17, 21 + b, 19, 21 + b, 21, 21 + b);
+  g.dots(RED, 16, 19 + b, 20, 19 + b, 16, 20 + b, 17, 20 + b, 18, 20 + b, 19, 20 + b, 20, 20 + b, 16, 21 + b, 20, 21 + b);
+  g.set(18, 20 + b, '#8a1520');
+  // a antena atravessa o chapéu
+  g.rect(18, 3 + b, 1, 1, INK);
+  g.ball(18, 1.5 + b, 1.5, 1.5, off ? '#8a6a22' : frame ? '#fff2a8' : BUTTER);
   return g;
 }
 

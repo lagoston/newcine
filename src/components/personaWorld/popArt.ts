@@ -124,6 +124,7 @@ const TIN_DARK = '#7B8090';
 const RED = '#C8202F';
 const CREAM = '#F6E7A8';
 const BULB = '#F4C454';
+const PAPER = '#FFF8E0';
 
 function drawRobot(k: Kit, ctx: Ctx, x: number, y: number, tick: number, still: boolean, whole: boolean) {
   const { w, d } = ROBOT;
@@ -146,6 +147,13 @@ function drawRobot(k: Kit, ctx: Ctx, x: number, y: number, tick: number, still: 
     k.px(ctx, belly[0] + span + 3, belly[1] + (span >> 1) - 6, '#F3EAD3', 2, 2);
     // a cabeça de lata
     k.box(ctx, x + 0.1, y + 0.14, 10, w - 0.2, d - 0.28, 5, TIN);
+    // 11/12/2026 (Bruno: o robô "vestido de pipoqueiro"): o chapéu de papel
+    // de vendedor de pipoca, listrado, com a faixa vermelha embaixo
+    k.box(ctx, x + 0.13, y + 0.17, 15, w - 0.26, d - 0.34, 3, PAPER);
+    const cap = k.iso(x + 0.13, y + d - 0.17, 15);
+    const capW = Math.round((w - 0.26) * 12);
+    faceY(ctx, cap, 0, 0, capW, 1, RED);
+    for (let u = 1; u < capW; u += 3) faceY(ctx, cap, u, 1, 1, 2, RED);
   }
   // o rosto (a cada quadro: pisca) e a antena
   const face = k.iso(x + 0.1, y + d - 0.14, 10);
@@ -155,7 +163,8 @@ function drawRobot(k: Kit, ctx: Ctx, x: number, y: number, tick: number, still: 
   faceY(ctx, face, 1, 2, 1, blink ? 1 : 2, '#1B1420');
   faceY(ctx, face, head - 2, 2, 1, blink ? 1 : 2, '#1B1420');
   faceY(ctx, face, 1, 0, head - 2, 1, TIN_DARK);
-  const tip = k.iso(x + w / 2, y + d / 2, 15);
+  // a antena sai do chapéu
+  const tip = k.iso(x + w / 2, y + d / 2, 18);
   k.px(ctx, tip[0], tip[1] - 2 - hop, TIN_DARK, 1, 3);
   const lit = still || tick % 16 < 8 || hop;
   k.px(ctx, tip[0] - 1, tip[1] - 4 - hop, lit ? BULB : '#8A6A22', 3, 2);

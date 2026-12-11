@@ -32,11 +32,11 @@ const pt = {
     harvestFirst: 'Colha primeiro: a bandeja está cheia.',
     robot: 'Robô pipoqueiro',
     robotOn: 'Trabalhando. A máquina estoura em dobro, para sempre.',
-    // 11/12/2026: só convites novos (de 11/12 em diante), de quem convida (os
-    // ajustes do estudo da economia). À noite (Bruno: "o robô pipoqueiro ganho,
-    // o Zima blue precisaria de um NOVO convite"): o primeiro amigo traz o robô,
-    // o segundo, o Zima Blue. O amigo ganha as 3 fichas especiais do convite.
-    robotOff: 'Convide um amigo novo: quando ele entrar pelo seu convite, você ganha o robô, que dobra a velocidade da máquina para sempre, e vocês dois ganham 3 fichas especiais do Jackpot. O segundo amigo traz o Zima Blue.',
+    // 11/12/2026: só convites novos (de 11/12 em diante). À noite (Bruno: "o
+    // robô pipoqueiro ganho, o Zima blue precisaria de um NOVO convite" e
+    // "Vamos dar sim o robô pipoqueiro, para os dois"): o amigo e quem convida
+    // ganham o robô, sem fichas; o segundo amigo traz o Zima Blue a quem convida.
+    robotOff: 'Convide um amigo novo: quando ele entrar pelo seu convite, vocês dois ganham o robô, que dobra a velocidade da máquina para sempre. O segundo amigo traz o Zima Blue para você.',
     invite: 'Convidar um amigo',
     inviteCopied: 'Convite copiado.',
     inviteFailed: 'Não deu para pegar o convite.',
@@ -325,7 +325,7 @@ const en: typeof pt = {
     harvestFirst: 'Collect first: the tray is full.',
     robot: 'Popcorn robot',
     robotOn: 'Working. The cart pops twice as fast, forever.',
-    robotOff: 'Invite a new friend: when they join with your invite, you get the robot, which doubles the cart speed forever, and you both get 3 special Jackpot chips. The second friend brings Zima Blue.',
+    robotOff: 'Invite a new friend: when they join with your invite, you both get the robot, which doubles the cart speed forever. Your second friend brings you Zima Blue.',
     invite: 'Invite a friend',
     inviteCopied: 'Invite copied.',
     inviteFailed: "Couldn't get the invite.",

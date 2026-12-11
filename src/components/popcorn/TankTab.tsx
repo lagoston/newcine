@@ -4,7 +4,7 @@ import { GROW_AT, cleanTank, collectDead, feedTank, sellFish, sizeChip, sizeOf, 
 import { fill, plural } from './copy';
 import { Bait, FishSprite, ShopSprite, Worth, Zima, algaeUrl, listScale } from './art';
 import { GUARDS, SPECIES } from './species';
-import { Btn, FilmLink, Life, fmtClock, inviteFriend, onFail, say, useSecond, type TabProps } from './ui';
+import { Btn, FilmLink, Life, fmtClock, inviteFriend, onFail, say, useInvitePoster, useSecond, type TabProps } from './ui';
 import TestPanel from './TestPanel';
 
 // O aquário da pessoa (11/12/2026).
@@ -61,6 +61,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   const waitClean = tank?.clean_at ? Date.parse(tank.clean_at) - clock() : 0;
   const waitFeed = tank?.feed_at ? Date.parse(tank.feed_at) - clock() : 0;
   useSecond(waitClean > 0 || waitFeed > 0);
+  useInvitePoster(!!tank && !tank.zima, isPt);
 
   // 11/12/2026 (Bruno: "ao clicar em sujar o vidro ele dá uma pequena sujada
   // nas bordas, mas só ao clicar em limpar que spawna a sujeira"): o limo

@@ -94,8 +94,17 @@ export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { ton
 );
 
 // Convidar um amigo: abre a folha de compartilhar com o convite da pessoa (ou
-// copia o link, onde não há folha). O amigo que entra traz o robô pipoqueiro e
-// o Zima Blue (11/12/2026: o convite saiu da aba da máquina para servir às duas).
+// copia o link, onde não há folha). 11/12/2026, noite: o amigo que entra e
+// quem convida ganham o robô; o 2º amigo traz o Zima Blue a quem convida. O
+// convite vai com o cartaz do robô (lib/invitePoster.ts).
+// o cartaz do convite já baixado, para estar pronto no toque de Convidar
+// (na web, o compartilhamento exige um toque recente)
+export function useInvitePoster(on: boolean, isPt: boolean): void {
+  useEffect(() => {
+    if (on) void import('../../lib/invitePoster').then((m) => m.preloadInvitePoster(isPt ? 'pt' : 'en'));
+  }, [on, isPt]);
+}
+
 export async function inviteFriend(c: PopCopy): Promise<void> {
   try {
     const mine = await getMyInvite();

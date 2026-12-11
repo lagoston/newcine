@@ -3,8 +3,14 @@ import { supabase } from './supabase';
 import { IS_NATIVE_APP } from './platform';
 import i18n from '../i18n';
 
-// Convites (31/10/2026): quem cria a conta pelo link de alguém ganha 3
+// Convites (31/10/2026): quem cria a conta pelo link de alguém ganhava 3
 // fichas especiais do Poster Jackpot, e quem convidou também.
+//
+// 11/12/2026 (Bruno: "Vamos dar sim o robô pipoqueiro, para os dois"): o
+// convite de amigo não dá mais fichas; os dois ganham o Robô Pipoqueiro (e
+// quem convida ganha o Zima Blue com o 2º amigo), sem limite de amigos. O
+// convite vai com o cartaz do robô (invitePoster.ts). O convite de campanha
+// (o QUERO do reel) continua com as fichas.
 //
 // Caminho do código:
 //   1. o link é https://www.cineoracle.com/auth?signup=true&convite=<código>;
@@ -172,10 +178,19 @@ export async function redeemPendingInvite() {
 }
 
 // Compartilhar o convite: folha do Android no app, Web Share no celular,
-// senão copia o link.
+// senão copia o link. 11/12/2026: onde dá para mandar arquivo, o convite vai
+// com o cartaz do robô (o link vai dentro do texto, porque com arquivo alguns
+// apps descartam o endereço).
 export async function shareInvite(link: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   const text = i18n.t('invite.shareText', { count: INVITE_REWARD });
   const title = 'CineOracle';
+  try {
+    const { sharePosterInvite } = await import('./invitePoster');
+    const route = await sharePosterInvite(i18n.language || 'pt', { title, text: `${text} ${link}`, dialogTitle: i18n.t('invite.shareDialog') });
+    if (route) return route;
+  } catch (error) {
+    console.error('Convite (cartaz):', error);
+  }
   try {
     if (IS_NATIVE_APP) {
       const { Share } = await import('@capacitor/share');

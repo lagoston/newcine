@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { claimMission, harvestPopcorn } from '../../lib/popcorn';
 import { fill, plural } from './copy';
 import { Bag, Cart, Robot, burstUrl } from './art';
-import { Btn, fmtClock, inviteFriend, onFail, say, useSecond, type TabProps } from './ui';
+import { Btn, FilmLink, fmtClock, inviteFriend, onFail, say, useInvitePoster, useSecond, type TabProps } from './ui';
 import TestPanel from './TestPanel';
 
 // A aba da Pipoqueira (11/12/2026): a bandeja, as missões e o robô.
@@ -12,9 +12,15 @@ import TestPanel from './TestPanel';
 // até um convite de amigo que adiciona o item robô pipoqueiro que acelera a
 // fabricação das pipocas em 2x para sempre."
 
-const MachineTab: React.FC<TabProps> = ({ c, state, clock, apply, reload }) => {
+// 11/12/2026 (Bruno: "na arte poderia inserir os filmes/séries a qual
+// pertencem"; das opções, "Robô Selvagem"): o robô segue com o desenho nosso,
+// vestido de pipoqueiro, e o cartão cita o filme pelo nome, como os peixes.
+const ROBOT_FILM = { id: 1184918, pt: 'Robô Selvagem', en: 'The Wild Robot' };
+
+const MachineTab: React.FC<TabProps> = ({ c, isPt, state, clock, apply, reload }) => {
   const m = c.machine;
   const [busy, setBusy] = useState<string | null>(null);
+  useInvitePoster(!state.robot, isPt);
   const cooking = state.ready < state.cap && !!state.next_at;
   useSecond(cooking);
   const left = cooking ? Date.parse(state.next_at as string) - clock() : 0;
@@ -141,6 +147,7 @@ const MachineTab: React.FC<TabProps> = ({ c, state, clock, apply, reload }) => {
         <div>
           <h3 className="pop-h">{m.robot}</h3>
           <p className="pop-fine">{state.robot ? m.robotOn : m.robotOff}</p>
+          <FilmLink film={ROBOT_FILM} isPt={isPt} label={c.film} />
           {state.robot ? null : (
             <Btn tone="cream" small busy={busy === 'invite'} onClick={invite}>
               {m.invite}

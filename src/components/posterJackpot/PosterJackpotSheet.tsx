@@ -899,11 +899,20 @@ const Collection: React.FC<{ list: OwnedPoster[] | null; onChanged: () => void; 
 // Convidar um amigo: os dois ganham 3 fichas especiais
 // ---------------------------------------------------------------------------
 
+// 11/12/2026 (Bruno: "Vamos dar sim o robô pipoqueiro, para os dois"): o
+// convite dá o Robô Pipoqueiro aos dois, no lugar das fichas, e vai com o
+// cartaz do robô. O cartão mostra o cartaz pequeno e já baixa o grande, para
+// ele estar pronto no toque de Compartilhar (lib/invitePoster.ts).
 const InviteCard: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [invite, setInvite] = useState<MyInvite | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const posterLang = i18n.language?.startsWith('en') ? 'en' : 'pt';
+
+  useEffect(() => {
+    void import('../../lib/invitePoster').then((m) => m.preloadInvitePoster(posterLang));
+  }, [posterLang]);
 
   useEffect(() => {
     let alive = true;
@@ -947,13 +956,16 @@ const InviteCard: React.FC = () => {
     >
       <span className="pj-stars" aria-hidden />
       <div className="relative flex items-start gap-3.5">
-        <span className="relative w-12 h-12 shrink-0" aria-hidden>
-          <ChipFace kind="special" className="absolute left-0 bottom-0 w-9 h-9 -rotate-12" />
-          <ChipFace kind="special" className="absolute right-0 top-1 w-8 h-8 rotate-12" />
-          <span className="absolute -top-1.5 -right-1.5 grid place-items-center min-w-[1.5rem] h-6 px-1 rounded-full text-[12px] font-bold" style={{ background: '#F4C454', color: '#2A1A00' }}>
-            +{INVITE_REWARD}
-          </span>
-        </span>
+        <img
+          src={`/convite/robo-pipoqueiro-${posterLang}-mini.jpg`}
+          alt=""
+          aria-hidden
+          width={60}
+          height={75}
+          loading="lazy"
+          className="w-[60px] h-[75px] shrink-0 rounded-md -rotate-3"
+          style={{ boxShadow: '0 0 0 2px #F4C454, 0 8px 18px rgba(0,0,0,0.55)' }}
+        />
         <div className="min-w-0 flex-1">
           <h3 id="pj-invite-title" className="text-[16px] font-semibold leading-snug" style={{ color: PAPER }}>
             {t('invite.title')}
@@ -997,8 +1009,8 @@ const InviteCard: React.FC = () => {
             </button>
           </div>
           <p className="relative mt-2.5 text-[12.5px] leading-relaxed" style={{ color: MIST }}>
-            {/* 18/11/2026: 3 convites por pessoa; a linha diz quantos sobram */}
-            {invite ? (invite.left > 0 ? t('invite.left', { count: invite.left, limit: invite.limit }) : t('invite.used', { limit: invite.limit })) : t('invite.howItWorks')}
+            {/* 11/12/2026: sem fichas, o limite de 3 convites saiu; a linha diz como o robô chega */}
+            {t('invite.howItWorks')}
           </p>
         </>
       )}
