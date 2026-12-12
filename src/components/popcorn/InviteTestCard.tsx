@@ -102,7 +102,7 @@ const InviteTestCard: React.FC<{ message?: string | null; onOpen: (tab: 'machine
         {copy.sent}
       </p>
       <img
-        src={invitePosterUrl(lang)}
+        src={invitePosterUrl(lang, false, kind)}
         alt=""
         loading="lazy"
         width={1080}

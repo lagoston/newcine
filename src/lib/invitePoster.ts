@@ -16,30 +16,42 @@ import { shareImageFile } from './shareImage';
 // na web o navigator.share exige um toque recente, e o arquivo precisa estar
 // pronto na hora. Onde o navegador não manda arquivo (o computador, quase
 // sempre), o convite segue como antes, só com o texto e o link.
+//
+// 12/12/2026 (Bruno: "vamos separar, um convite para o robo pipoqueiro e um
+// convite para o zima blue, apenas com um personagem por imagem"): são dois
+// cartazes, cada um com um personagem só. O do robô vai quando o convite sai
+// da pipoqueira ou do Jackpot; o do Zima Blue, quando sai do cartão do Zima
+// Blue no aquário. O link e o que cada um ganha são os mesmos.
 
+export type InvitePosterKind = 'robot' | 'zima';
+const FILE: Record<InvitePosterKind, string> = { robot: 'robo-pipoqueiro', zima: 'zima-blue' };
 const langOf = (lang: string) => (lang.startsWith('en') ? 'en' : 'pt');
-export const invitePosterUrl = (lang: string, mini = false) => `/convite/robo-pipoqueiro-${langOf(lang)}${mini ? '-mini' : ''}.jpg`;
+export const invitePosterUrl = (lang: string, mini = false, kind: InvitePosterKind = 'robot') => `/convite/${FILE[kind]}-${langOf(lang)}${mini ? '-mini' : ''}.jpg`;
 
-let cached: Promise<Blob | null> | null = null;
-let cachedLang = '';
+const cached = new Map<string, Promise<Blob | null>>();
 
-export function preloadInvitePoster(lang: string): Promise<Blob | null> {
-  const key = langOf(lang);
-  if (!cached || cachedLang !== key) {
-    cachedLang = key;
-    cached = fetch(invitePosterUrl(key))
+export function preloadInvitePoster(lang: string, kind: InvitePosterKind = 'robot'): Promise<Blob | null> {
+  const key = `${kind}:${langOf(lang)}`;
+  let hit = cached.get(key);
+  if (!hit) {
+    hit = fetch(invitePosterUrl(lang, false, kind))
       .then((reply) => (reply.ok ? reply.blob() : null))
       .catch(() => null);
+    cached.set(key, hit);
   }
-  return cached;
+  return hit;
 }
 
 // Compartilha o cartaz com o texto (que leva o link). Devolve null quando não
 // deu para mandar o arquivo: quem chama segue o caminho de antes.
-export async function sharePosterInvite(lang: string, opts: { title: string; text: string; dialogTitle: string }): Promise<'shared' | 'cancelled' | null> {
-  const blob = await preloadInvitePoster(lang);
+export async function sharePosterInvite(
+  lang: string,
+  opts: { title: string; text: string; dialogTitle: string },
+  kind: InvitePosterKind = 'robot',
+): Promise<'shared' | 'cancelled' | null> {
+  const blob = await preloadInvitePoster(lang, kind);
   if (!blob) return null;
-  const name = `cineoracle-robo-pipoqueiro-${langOf(lang)}.jpg`;
+  const name = `cineoracle-${FILE[kind]}-${langOf(lang)}.jpg`;
   if (!IS_NATIVE_APP) {
     let canShare = false;
     try {

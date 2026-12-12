@@ -61,7 +61,8 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
   const waitClean = tank?.clean_at ? Date.parse(tank.clean_at) - clock() : 0;
   const waitFeed = tank?.feed_at ? Date.parse(tank.feed_at) - clock() : 0;
   useSecond(waitClean > 0 || waitFeed > 0);
-  useInvitePoster(!!tank && !tank.zima, isPt);
+  // 12/12/2026: o convite do cartão do Zima Blue vai com o cartaz do Zima Blue
+  useInvitePoster(!!tank && !tank.zima, isPt, 'zima');
 
   // 11/12/2026 (Bruno: "ao clicar em sujar o vidro ele dá uma pequena sujada
   // nas bordas, mas só ao clicar em limpar que spawna a sujeira"): o limo
@@ -135,7 +136,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
 
   const invite = async () => {
     setBusy('invite');
-    await inviteFriend(c);
+    await inviteFriend(c, 'zima');
     setBusy(null);
   };
 

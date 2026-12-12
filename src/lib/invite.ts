@@ -181,12 +181,13 @@ export async function redeemPendingInvite() {
 // senão copia o link. 11/12/2026: onde dá para mandar arquivo, o convite vai
 // com o cartaz do robô (o link vai dentro do texto, porque com arquivo alguns
 // apps descartam o endereço).
-export async function shareInvite(link: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+// 12/12/2026: poster = qual cartaz vai junto (o do robô ou o do Zima Blue).
+export async function shareInvite(link: string, poster: 'robot' | 'zima' = 'robot'): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
   const text = i18n.t('invite.shareText', { count: INVITE_REWARD });
   const title = 'CineOracle';
   try {
     const { sharePosterInvite } = await import('./invitePoster');
-    const route = await sharePosterInvite(i18n.language || 'pt', { title, text: `${text} ${link}`, dialogTitle: i18n.t('invite.shareDialog') });
+    const route = await sharePosterInvite(i18n.language || 'pt', { title, text: `${text} ${link}`, dialogTitle: i18n.t('invite.shareDialog') }, poster);
     if (route) return route;
   } catch (error) {
     console.error('Convite (cartaz):', error);

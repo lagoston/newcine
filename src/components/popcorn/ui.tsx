@@ -112,19 +112,20 @@ export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { ton
 // Convidar um amigo: abre a folha de compartilhar com o convite da pessoa (ou
 // copia o link, onde não há folha). 11/12/2026, noite: o amigo que entra e
 // quem convida ganham o robô; o 2º amigo traz o Zima Blue a quem convida. O
-// convite vai com o cartaz do robô (lib/invitePoster.ts).
+// convite vai com o cartaz do robô (lib/invitePoster.ts); 12/12/2026: o do
+// cartão do Zima Blue vai com o cartaz do Zima Blue.
 // o cartaz do convite já baixado, para estar pronto no toque de Convidar
 // (na web, o compartilhamento exige um toque recente)
-export function useInvitePoster(on: boolean, isPt: boolean): void {
+export function useInvitePoster(on: boolean, isPt: boolean, poster: 'robot' | 'zima' = 'robot'): void {
   useEffect(() => {
-    if (on) void import('../../lib/invitePoster').then((m) => m.preloadInvitePoster(isPt ? 'pt' : 'en'));
-  }, [on, isPt]);
+    if (on) void import('../../lib/invitePoster').then((m) => m.preloadInvitePoster(isPt ? 'pt' : 'en', poster));
+  }, [on, isPt, poster]);
 }
 
-export async function inviteFriend(c: PopCopy): Promise<void> {
+export async function inviteFriend(c: PopCopy, poster: 'robot' | 'zima' = 'robot'): Promise<void> {
   try {
     const mine = await getMyInvite();
-    const how = await shareInvite(mine.link);
+    const how = await shareInvite(mine.link, poster);
     if (how === 'copied' || (how === 'failed' && (await copyInvite(mine.link)))) say(c.machine.inviteCopied);
     else if (how === 'failed') say(c.machine.inviteFailed);
   } catch (error) {
