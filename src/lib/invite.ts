@@ -45,7 +45,11 @@ export function captureInviteFromUrl() {
     if (!code) return;
     window.localStorage.setItem(KEY, JSON.stringify({ code, at: Date.now() }));
     // 12/12/2026: o prêmio vem junto com o código (o último link aberto vale)
-    if (url.searchParams.get('premio') === 'zima') window.localStorage.setItem(PRIZE_KEY, 'zima');
+    // 12/12/2026 (Bruno: "Os novos convites do robo pipoqueiro e do zima sao
+    // outros convites, não é para mistura-los"): `premio=robo` e `premio=zima`
+    // são os convites dos personagens; sem `premio` é o convite do Jackpot (fichas)
+    const premio = url.searchParams.get('premio');
+    if (premio === 'zima' || premio === 'robo') window.localStorage.setItem(PRIZE_KEY, premio === 'zima' ? 'zima' : 'robot');
     else window.localStorage.removeItem(PRIZE_KEY);
     url.searchParams.delete('convite');
     url.searchParams.delete('premio');
@@ -97,9 +101,10 @@ export function getPendingOrigin(): string | null {
 export function getPendingInvitePrize(): InvitePrize | null {
   if (!getPendingInvite()) return null;
   try {
-    return window.localStorage.getItem(PRIZE_KEY) === 'zima' ? 'zima' : 'robot';
+    const prize = window.localStorage.getItem(PRIZE_KEY);
+    return prize === 'zima' || prize === 'robot' ? prize : null;
   } catch {
-    return 'robot';
+    return null;
   }
 }
 
@@ -107,7 +112,8 @@ export function getPendingInvitePrize(): InvitePrize | null {
 export function pendingInviteMeta(): { invite_code?: string; invite_prize?: InvitePrize } {
   const code = getPendingInvite();
   if (!code) return {};
-  return getPendingInvitePrize() === 'zima' ? { invite_code: code, invite_prize: 'zima' } : { invite_code: code };
+  const prize = getPendingInvitePrize();
+  return prize ? { invite_code: code, invite_prize: prize } : { invite_code: code };
 }
 
 export function getPendingInvite(): string | null {
@@ -148,8 +154,9 @@ export function clearPendingInvite() {
   }
 }
 
-export const inviteLink = (code: string, prize: InvitePrize = 'robot') =>
-  `${SITE_URL}/auth?signup=true&convite=${encodeURIComponent(code)}${prize === 'zima' ? '&premio=zima' : ''}`;
+// sem `prize`, o link é o do convite do Jackpot (3 fichas para cada um)
+export const inviteLink = (code: string, prize?: InvitePrize) =>
+  `${SITE_URL}/auth?signup=true&convite=${encodeURIComponent(code)}${prize === 'zima' ? '&premio=zima' : prize === 'robot' ? '&premio=robo' : ''}`;
 
 // Quantos convites cada pessoa tem (o banco é quem manda; isto é só a reserva).
 export const INVITE_LIMIT = 3;
@@ -203,7 +210,7 @@ export async function redeemPendingInvite() {
     const res = (data || {}) as { status?: string; inviter?: string | null; campaign?: boolean; reward?: number; prize?: string };
     if (res.status === 'ok') {
       const count = Number(res.reward) || INVITE_REWARD;
-      const friend = res.prize === 'zima' ? 'invite.redeemedZima' : 'invite.redeemed';
+      const friend = res.prize === 'zima' ? 'invite.redeemedZima' : res.prize === 'robot' ? 'invite.redeemedRobot' : 'invite.redeemed';
       toast.success(res.campaign ? i18n.t('invite.redeemedCampaign', { count }) : i18n.t(friend, { name: res.inviter || '', count }), { duration: 6000 });
     }
   } finally {
@@ -217,15 +224,19 @@ export async function redeemPendingInvite() {
 // apps descartam o endereço).
 // 12/12/2026: poster = qual cartaz vai junto (o do robô ou o do Zima Blue),
 // e o texto fala do personagem daquele convite.
-export async function shareInvite(link: string, poster: InvitePrize = 'robot'): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
-  const text = i18n.t(poster === 'zima' ? 'invite.shareTextZima' : 'invite.shareText', { count: INVITE_REWARD });
+// 12/12/2026: sem `poster` é o convite do Jackpot, que vai só com o texto das
+// fichas; o do Robô Pipoqueiro e o do Zima Blue vão com o cartaz de cada um.
+export async function shareInvite(link: string, poster?: InvitePrize): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  const text = i18n.t(poster === 'zima' ? 'invite.shareTextZima' : poster === 'robot' ? 'invite.shareTextRobot' : 'invite.shareText', { count: INVITE_REWARD });
   const title = 'CineOracle';
-  try {
-    const { sharePosterInvite } = await import('./invitePoster');
-    const route = await sharePosterInvite(i18n.language || 'pt', { title, text: `${text} ${link}`, dialogTitle: i18n.t('invite.shareDialog') }, poster);
-    if (route) return route;
-  } catch (error) {
-    console.error('Convite (cartaz):', error);
+  if (poster) {
+    try {
+      const { sharePosterInvite } = await import('./invitePoster');
+      const route = await sharePosterInvite(i18n.language || 'pt', { title, text: `${text} ${link}`, dialogTitle: i18n.t('invite.shareDialog') }, poster);
+      if (route) return route;
+    } catch (error) {
+      console.error('Convite (cartaz):', error);
+    }
   }
   try {
     if (IS_NATIVE_APP) {

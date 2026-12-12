@@ -505,3 +505,258 @@ a.jn-ref:focus-visible {
     animation-duration: 0.01ms;
   }
 }
+
+/* ── A Previsão da Semana, uma seção da folha (12/12/2026). Pedido do Bruno:
+   "acoplar de maneira smooth e bonita no jornal". O mesmo papel, a mesma tinta
+   e as mesmas réguas; o selo é o das seções (verde-água do tempo). ── */
+.jn-wx-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-family: 'Pixelify Sans', 'Trebuchet MS', Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  background: #d3efe6;
+  color: #14553f;
+}
+.jn-wx-body {
+  font-family: Georgia, 'Times New Roman', Times, serif;
+  font-size: 17px;
+  line-height: 1.55;
+  color: #1b1433;
+}
+.jn-wx-link {
+  min-height: 44px;
+  padding: 0 2px;
+  font-size: 14px;
+  color: #5e5577;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.jn-wx-link:hover {
+  color: #1b1433;
+}
+.jn-wx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  font-family: 'Pixelify Sans', 'Trebuchet MS', Arial, sans-serif;
+  font-size: 16px;
+  background: #1b1433;
+  color: #f3ead3;
+  box-shadow: 3px 3px 0 rgba(27, 20, 51, 0.28);
+}
+.jn-wx-btn:hover:not(:disabled) {
+  background: #2b1a4a;
+}
+.jn-wx-btn:disabled {
+  opacity: 0.5;
+}
+.jn-wx-btn:focus-visible,
+.jn-wx-link:focus-visible,
+.jn-wx-open:focus-visible,
+.jn-wx-place:focus-visible,
+.jn-wx-x:focus-visible {
+  outline: 2px solid #1b1433;
+  outline-offset: 3px;
+}
+
+/* o cupom de quem ainda não escolheu a cidade: recorte tracejado, como o do ingresso */
+.jn-wx-coupon {
+  padding: 18px 18px 20px;
+  outline: 2px dashed rgba(27, 20, 51, 0.45);
+  outline-offset: -2px;
+  background: rgba(27, 20, 51, 0.04);
+}
+
+/* os sete dias: uma régua fina, da terça à segunda */
+.jn-wx-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 16px;
+  border-top: 1px solid rgba(27, 20, 51, 0.35);
+  border-bottom: 1px solid rgba(27, 20, 51, 0.35);
+}
+.jn-wx-days li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 0 7px;
+}
+.jn-wx-days li + li {
+  border-left: 1px dashed rgba(27, 20, 51, 0.25);
+}
+.jn-wx-days li.is-today {
+  background: rgba(27, 20, 51, 0.07);
+}
+.jn-wx-day {
+  font-family: 'Pixelify Sans', 'Trebuchet MS', Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1;
+  color: #5e5577;
+  text-transform: uppercase;
+}
+.jn-wx-days li.is-today .jn-wx-day {
+  color: #1b1433;
+}
+.jn-wx-temp {
+  min-height: 14px;
+  font-size: 12px;
+  line-height: 1;
+  color: #5e5577;
+}
+.jn-wx-dot {
+  display: inline-block;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(27, 20, 51, 0.3) 0 2px, transparent 3px);
+}
+
+/* as 3 recomendações: no celular em fila; no computador lado a lado */
+.jn-wx-recs {
+  display: grid;
+  gap: 0;
+  margin-top: 6px;
+}
+.jn-wx-rec {
+  padding: 16px 0;
+}
+.jn-wx-rec + .jn-wx-rec {
+  border-top: 2px dashed rgba(27, 20, 51, 0.22);
+}
+.jn-wx-open {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+}
+.jn-wx-poster {
+  display: block;
+  flex: none;
+  width: 76px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #1b1433;
+  box-shadow: 0 0 0 2px #1b1433, 4px 4px 0 rgba(27, 20, 51, 0.25);
+}
+.jn-wx-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.jn-wx-open:hover .jn-wx-poster img {
+  opacity: 0.9;
+}
+.jn-wx-why {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #5e5577;
+}
+.jn-wx-title {
+  display: block;
+  margin-top: 6px;
+  font-size: 22px;
+  line-height: 1.15;
+  color: #1b1433;
+}
+.jn-wx-open:hover .jn-wx-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.jn-wx-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: #5e5577;
+}
+@media (min-width: 720px) {
+  .jn-wx-recs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 22px;
+    margin-top: 10px;
+  }
+  .jn-wx-rec + .jn-wx-rec {
+    border-top: 0;
+    border-left: 2px dashed rgba(27, 20, 51, 0.22);
+    padding-left: 22px;
+  }
+  .jn-wx-open {
+    flex-direction: column;
+  }
+  .jn-wx-poster {
+    width: 112px;
+  }
+}
+
+/* o aviso da cidade: uma tira do mesmo papel por cima da página */
+.jn-wx-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(7, 4, 15, 0.78);
+  overflow-y: auto;
+}
+.jn-wx-note {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  padding: 22px 20px 20px;
+  background: #f3ead3;
+  color: #1b1433;
+  box-shadow: 0 0 0 3px #1b1433, 8px 8px 0 #07040f;
+}
+.jn-wx-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #1b1433;
+}
+.jn-wx-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 16px;
+  background: #fffaf0;
+  color: #1b1433;
+  border: 2px solid #1b1433;
+  outline: none;
+}
+.jn-wx-input:focus {
+  box-shadow: 3px 3px 0 rgba(27, 20, 51, 0.28);
+}
+.jn-wx-input::placeholder {
+  color: #8a819f;
+}
+.jn-wx-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 15px;
+  color: #1b1433;
+  border: 1px solid rgba(27, 20, 51, 0.45);
+  background: rgba(27, 20, 51, 0.04);
+}
+.jn-wx-place:hover:not(:disabled) {
+  background: rgba(27, 20, 51, 0.1);
+}

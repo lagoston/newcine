@@ -1,9 +1,15 @@
 import { supabase } from './supabase';
 
-// Previsão da Semana no jornal (11/12/2026): a cidade de cada pessoa, sete
-// títulos da semana (terça a segunda) e um título extra pelo clima.
-// Funções jornal_wx_* e get_jornal_forecast da migração
-// 20261211180000_jornal_previsao_clima.sql. Quem fala com o Nominatim
+// A Previsão da Semana do jornal: a cidade de cada pessoa e 3 recomendações
+// pela semana de lá.
+//
+// 11/12/2026: nasceu como sete títulos (um por dia) e um título extra pelo
+// clima (migração 20261211180000_jornal_previsao_clima.sql).
+// 12/12/2026 (Bruno: "no próximo jornal virão 3 recomendações para a semana
+// com base no clima, nao uma todo dia, voce vai interpretar a semana"): a tela
+// passou a ler get_jornal_week (migração 20261212160000_jornal_semana_tres.sql),
+// que divide a semana em até 3 momentos e dá um título a cada um. A cidade, a
+// busca e o tempo são os mesmos de antes. Quem fala com o Nominatim
 // (OpenStreetMap) e com a MET Norway é o banco, nunca o aparelho.
 
 export type WxClimate = 'sol' | 'calor' | 'nublado' | 'chuva' | 'tempestade' | 'neblina' | 'neve' | 'frio' | 'vento';
@@ -29,31 +35,6 @@ export interface WxDay {
   climate: WxClimate | null;
   tmax: number | null;
   tmin: number | null;
-  pick: WxPick | null;
-}
-
-export interface WxNamed {
-  key: string;
-  pt: string;
-  en: string;
-}
-
-export interface WxTag extends WxNamed {
-  kind: 'season' | 'epoch' | 'fest';
-}
-
-export interface WxFest extends WxNamed {
-  from: string;
-  on: boolean;
-}
-
-export interface WxPrefs {
-  moods: string[];
-  oracles: WxOracle[];
-  media: WxMedia[];
-  use_season: boolean;
-  use_epoch: boolean;
-  fest_off: string[];
 }
 
 export interface WxCity {
@@ -63,25 +44,33 @@ export interface WxCity {
   cc: string | null;
 }
 
-export type WxForecast =
+// Um momento da semana e o título dele:
+//   week    = o clima que domina a semana
+//   weekend = o fim de semana, quando o clima dele é outro
+//   days    = outro clima que aparece, com os dias ('AAAA-MM-DD')
+//   tag     = uma festa, a época ou a estação da região (sem clima)
+//   free    = sem nada disso: um título das prateleiras
+export interface WxMoment {
+  kind: 'week' | 'weekend' | 'days' | 'tag' | 'free';
+  climate?: WxClimate | null;
+  days?: string[];
+  tag?: { key: string; kind: 'season' | 'epoch' | 'fest'; pt: string; en: string } | null;
+  pick: WxPick | null;
+}
+
+export type WxWeek =
   | { status: 'off' }
-  | { status: 'needs_setup'; moods: WxNamed[] }
+  | { status: 'needs_city' }
   | {
       status: 'ok';
-      moods: WxNamed[];
       city: WxCity;
       week_start: string;
       today: string;
+      // pending = o tempo ainda está chegando (items vem null; a tela pergunta de novo)
       weather: 'ok' | 'pending' | 'error';
       climate: WxClimate | null;
-      climate_moods: string[] | null;
       days: WxDay[];
-      bonus: WxPick | null;
-      bonus_climate: WxClimate | null;
-      bonus_pending: boolean;
-      tags: WxTag[];
-      fests: WxFest[];
-      prefs: WxPrefs;
+      items: WxMoment[] | null;
     };
 
 export interface WxPlace {
@@ -97,10 +86,10 @@ export type WxSearch =
   | { status: 'ok'; q: string; results: WxPlace[] }
   | { status: 'pending' | 'error' | 'limit' | 'short' };
 
-export async function fetchForecast(): Promise<WxForecast> {
-  const { data, error } = await supabase.rpc('get_jornal_forecast');
+export async function fetchWeek(): Promise<WxWeek> {
+  const { data, error } = await supabase.rpc('get_jornal_week');
   if (error) throw error;
-  return data as WxForecast;
+  return data as WxWeek;
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -120,19 +109,6 @@ export async function searchCity(q: string, lang: 'pt' | 'en'): Promise<WxSearch
 
 export async function setCity(q: string, lang: 'pt' | 'en', index: number): Promise<boolean> {
   const { data, error } = await supabase.rpc('jornal_wx_set_city', { p_q: q, p_lang: lang, p_index: index });
-  if (error) throw error;
-  return Boolean((data as { ok?: boolean } | null)?.ok);
-}
-
-export async function setPrefs(p: WxPrefs): Promise<boolean> {
-  const { data, error } = await supabase.rpc('jornal_wx_set_prefs', {
-    p_moods: p.moods,
-    p_oracles: p.oracles,
-    p_media: p.media,
-    p_use_season: p.use_season,
-    p_use_epoch: p.use_epoch,
-    p_fest_off: p.fest_off,
-  });
   if (error) throw error;
   return Boolean((data as { ok?: boolean } | null)?.ok);
 }

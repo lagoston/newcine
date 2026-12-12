@@ -415,6 +415,7 @@ export default function JornalEdition({
   onTicketChange,
   chip = null,
   onChipClaim,
+  week,
 }: {
   edition: JornalEditionView;
   lang: 'pt' | 'en';
@@ -429,6 +430,11 @@ export default function JornalEdition({
   // a ficha escondida (07/12/2026): só na página do jornal, nunca na prévia
   chip?: HiddenChipView | null;
   onChipClaim?: () => void;
+  // 12/12/2026 (Bruno: a previsão "deve ser acoplado na estrutura do jornal"):
+  // a Previsão da Semana entra como a última seção da folha, depois da matéria
+  // e das seções da edição. Só a página manda (na edição mais recente); a
+  // prévia do Diretor não tem.
+  week?: ReactNode;
 }) {
   const c = COPY[lang];
   const sections = (e.sections ?? []).filter(sectionFilled);
@@ -697,6 +703,8 @@ export default function JornalEdition({
             </div>
           </>
         )}
+
+        {week}
 
         <div className="jn-rule mt-6" aria-hidden />
         <p className="pt-3 text-center text-xs" style={{ color: MUTED }}>

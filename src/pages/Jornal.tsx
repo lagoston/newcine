@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import JornalEdition from '../components/jornal/JornalEdition';
-import WeatherForecast from '../components/jornal/WeatherForecast';
+import WeekForecast from '../components/jornal/WeekForecast';
 import {
   claimJornalChip,
   fetchJornalChip,
@@ -240,7 +240,6 @@ export default function Jornal() {
               </Link>
             )}
           </div>
-          <WeatherForecast lang={lang} />
         </>
       ) : (
         <>
@@ -252,6 +251,9 @@ export default function Jornal() {
             onTicketChange={refreshTicket}
             chip={chip && chip.seed >= 0 ? { ...chip, busy: chipBusy } : null}
             onChipClaim={() => void claimChip()}
+            // 12/12/2026: a Previsão da Semana é uma seção da folha, só na edição
+            // mais recente (é a previsão desta semana)
+            week={edition.next ? undefined : <WeekForecast lang={lang} edition={edition.number} />}
           />
 
           {(edition.prev || edition.next) && (
@@ -272,9 +274,6 @@ export default function Jornal() {
               )}
             </nav>
           )}
-
-          {/* Previsão da Semana (11/12/2026): migração 20261211180000 */}
-          <WeatherForecast lang={lang} />
 
           {archive.length > 1 && (
             <section className="mt-10" aria-label={c.archive}>
