@@ -19,6 +19,7 @@ import { fetchStory, markStoryViewed, storyPoster, storyTitle, type FeedStory } 
 import StoryViewer from './feed/StoryViewer';
 import JackpotInviteCard from './posterJackpot/JackpotInviteCard';
 import PopcornLaunchCard, { popcornLaunchTitle } from './popcorn/PopcornLaunchCard';
+import InviteTestCard, { inviteTestTitle } from './popcorn/InviteTestCard';
 import GameChestPanel, { ChestIcon, gameChestTitle } from './GameChestPanel';
 
 // 12/12/2026: desde quando uma tag de Jogos nova chega com baú
@@ -55,7 +56,9 @@ interface Whisper {
     // popcorn_launch (11/12/2026): o anúncio da Pipoqueira e da pesca, com 10 pipocas (sistema)
     | 'popcorn_launch'
     // game_chest (12/12/2026): o baú com os prêmios das tags de Jogos já ganhas (sistema)
-    | 'game_chest';
+    | 'game_chest'
+    // popcorn_invite_test (12/12/2026): o convite de teste do robô ou do Zima Blue, só na Conta Diretor (message = 'robot' | 'zima')
+    | 'popcorn_invite_test';
   trade_id?: number | null;
   poker_room_id?: string | null;
   movie_id?: number;
@@ -94,7 +97,7 @@ const isStoryWhisper = (type: Whisper['type']) => type === 'story_like' || type 
 // indicação fica junto das indicações
 // 03/11/2026: o convite do Pôster Poker entra no mesmo filtro dos jogos (Jackpot).
 const isJackpotWhisper = (type: Whisper['type']) =>
-  type === 'jackpot_invite' || type === 'poster_trade' || type === 'poster_trade_result' || type === 'poker_invite' || type === 'popcorn_launch' || type === 'game_chest';
+  type === 'jackpot_invite' || type === 'poster_trade' || type === 'poster_trade_result' || type === 'poker_invite' || type === 'popcorn_launch' || type === 'game_chest' || type === 'popcorn_invite_test';
 const filterOf = (type: Whisper['type']): Filter =>
   isStoryWhisper(type) ? 'story' : isJackpotWhisper(type) ? 'jackpot' : type === 'whisper_like' ? 'movie' : (type as Filter);
 
@@ -514,6 +517,13 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
         </span>
       );
     }
+    if (whisper.type === 'popcorn_invite_test') {
+      return (
+        <span className="w-10 h-10 rounded-full grid place-items-center ring-1 ring-white/15 text-xl" style={{ background: VELVET }} aria-hidden>
+          🎟️
+        </span>
+      );
+    }
     if (whisper.type === 'popcorn_launch') {
       return (
         <span className="w-10 h-10 rounded-full grid place-items-center ring-1 ring-white/15 text-xl" style={{ background: VELVET }} aria-hidden>
@@ -561,6 +571,8 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
             ? popcornLaunchTitle(lang)
           : whisper.type === 'game_chest'
             ? gameChestTitle(lang)
+          : whisper.type === 'popcorn_invite_test'
+            ? inviteTestTitle(lang, whisper.message)
           : whisper.type === 'tag_unlocked'
             ? t('indications.tagUnlockedHeader')
             : t('indications.newEpisodeLabel')}
@@ -680,6 +692,8 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
         return <PopcornLaunchCard onPlay={() => overlays.open('popcorn', {})} />;
       case 'game_chest':
         return <GameChestPanel variant="whisper" />;
+      case 'popcorn_invite_test':
+        return <InviteTestCard message={whisper.message} onOpen={(tab) => overlays.open('popcorn', tab === 'tank' ? { tab: 'tank' } : {})} />;
       case 'poster_trade':
       case 'poster_trade_result': {
         const trade = whisper.trade_id ? trades.get(whisper.trade_id) : undefined;
@@ -780,7 +794,7 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
       );
     }
 
-    if (whisper.type === 'jackpot_invite' || whisper.type === 'popcorn_launch' || whisper.type === 'game_chest') return null;
+    if (whisper.type === 'jackpot_invite' || whisper.type === 'popcorn_launch' || whisper.type === 'game_chest' || whisper.type === 'popcorn_invite_test') return null;
 
     // Convite para a mesa com amigos: aposta da sala e Entrar/Recusar ali mesmo (03/11/2026).
     if (whisper.type === 'poker_invite') {

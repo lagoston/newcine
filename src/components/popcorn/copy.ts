@@ -45,6 +45,11 @@ const pt = {
       hint: 'Só a Conta Diretor vê isto.',
       // 11/12/2026: 1 amigo = o robô; 2 = o robô e o Zima Blue
       friend: 'Amigos trazidos',
+      // 12/12/2026: o convite de teste chega nos sussurros da Conta Diretor
+      invite: 'Convite de teste',
+      inviteRobot: 'Robô Pipoqueiro',
+      inviteZima: 'Zima Blue',
+      inviteSent: 'O convite de teste chegou nos seus sussurros.',
       popcorn: '+10 pipocas',
       bait: '+1 isca',
       dirty: 'Sujar o vidro',
@@ -333,6 +338,10 @@ const en: typeof pt = {
       title: 'Test panel',
       hint: 'Only the Director account sees this.',
       friend: 'Friends brought',
+      invite: 'Test invite',
+      inviteRobot: 'Popcorn Robot',
+      inviteZima: 'Zima Blue',
+      inviteSent: 'The test invite is in your whispers.',
       popcorn: '+10 popcorn',
       bait: '+1 bait',
       dirty: 'Dirty the glass',

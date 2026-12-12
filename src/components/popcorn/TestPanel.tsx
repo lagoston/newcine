@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import toast from 'react-hot-toast';
 import { testPanel } from '../../lib/popcorn';
 import { Btn, onFail, type TabProps } from './ui';
 import { SPECIES } from './species';
@@ -23,6 +24,12 @@ import { SPECIES } from './species';
 // 11/12/2026 (o aquário que cresce): o peixe a mais pode ser escolhido (para
 // ver o tubarão, as baleias de guarda e os tamanhos) e "Crescer" dá comidas de
 // crescimento aos peixes vivos sem mexer na fome.
+//
+// 12/12/2026 (Bruno: "Permita o diretor entregar um convite fake do pipoqueiro
+// e Zima blue para teste"): "Convite de teste" manda um convite de mentira para
+// os sussurros da própria Conta Diretor (o do robô = 1º amigo, o do Zima Blue
+// = 2º). Aceitar lá liga o robô ou o Zima Blue como se o amigo tivesse
+// entrado. Não mexe em convites reais, pipocas nem fichas.
 const ORDER = Object.keys(SPECIES);
 const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boolean; isPt?: boolean }> = ({ c, state, apply, tank, isPt = true }) => {
   const x = c.machine.test;
@@ -34,6 +41,7 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boo
     setBusy(`${what}${n ?? ''}`);
     try {
       apply(await testPanel(what, n), { studio: true });
+      if (what === 'invite') toast.success(x.inviteSent);
     } catch (error) {
       onFail(error, c, apply, { no_tank: x.noTank, no_fish: x.noFish, tank_full: x.tankFull });
     } finally {
@@ -52,6 +60,16 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boo
             {String(n)}
           </Btn>
         ))}
+      </div>
+      {/* 12/12/2026: o convite de teste vai para os sussurros da própria Conta Diretor */}
+      <div className="pop-test-row" role="group" aria-label={x.invite}>
+        <span>{x.invite}</span>
+        <Btn tone="butter" small busy={busy === 'invite1'} onClick={() => run('invite', 1)}>
+          {x.inviteRobot}
+        </Btn>
+        <Btn tone="water" small busy={busy === 'invite2'} onClick={() => run('invite', 2)}>
+          {x.inviteZima}
+        </Btn>
       </div>
       <div className="pop-test-row">
         <Btn tone="butter" small busy={busy === 'popcorn10'} onClick={() => run('popcorn', 10)}>

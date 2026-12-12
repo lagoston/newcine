@@ -310,7 +310,8 @@ export async function travelTo(city: string): Promise<{ city: City; paid: number
 
 // O painel de teste, que o banco só atende para a Conta Diretor.
 // 11/12/2026: 'fish' (um peixe sorteado no aquário) e 'hunger' (a última comida há n horas)
-export async function testPanel(what: 'friends' | 'popcorn' | 'bait' | 'dirty' | 'fish' | 'hunger' | 'grow', n?: number): Promise<PopcornState> {
+// 12/12/2026: 'invite' (o convite de teste nos sussurros: 1 = robô, 2 = Zima Blue) e 'accept' (aceitá-lo)
+export async function testPanel(what: 'friends' | 'popcorn' | 'bait' | 'dirty' | 'fish' | 'hunger' | 'grow' | 'invite' | 'accept', n?: number): Promise<PopcornState> {
   return unwrap<PopcornState>(await supabase.rpc('popcorn_test', { p_what: what, p_n: n ?? null }));
 }
 
