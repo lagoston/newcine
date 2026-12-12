@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Session, User, AuthError } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { getPendingInvite, getPendingOrigin, redeemPendingInvite } from './invite';
+import { getPendingOrigin, pendingInviteMeta, redeemPendingInvite } from './invite';
 import i18n from '../i18n';
 // 19/11/2026 (Reborn, onda 2b): a casca numa ida só. Importa dos arquivos, não
 // de './data' (o index passa por use.ts, que importa este arquivo: círculo).
@@ -290,7 +290,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             lang: i18n.language?.startsWith('pt') ? 'pt' : 'en',
             // Convite (Poster Jackpot): o banco credita os dois quando o
             // e-mail for confirmado.
-            ...(getPendingInvite() ? { invite_code: getPendingInvite() } : {}),
+            ...pendingInviteMeta(),
             // De onde veio (08/12/2026; a Sala do Diretor, /diretor/contas): o
             // primeiro ?r= que este navegador viu nos últimos 30 dias.
             origem: 'site',

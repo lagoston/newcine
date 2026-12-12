@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { overlays } from '../../overlays';
-import { copyInvite, getMyInvite, shareInvite } from '../../lib/invite';
+import { copyInvite, getMyInvite, inviteLink, shareInvite } from '../../lib/invite';
 import { PopcornError, type PopcornState, type PopTab } from '../../lib/popcorn';
 import type { PopCopy } from './copy';
 import type { Film } from './species';
@@ -111,9 +111,10 @@ export const Btn: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { ton
 
 // Convidar um amigo: abre a folha de compartilhar com o convite da pessoa (ou
 // copia o link, onde não há folha). 11/12/2026, noite: o amigo que entra e
-// quem convida ganham o robô; o 2º amigo traz o Zima Blue a quem convida. O
-// convite vai com o cartaz do robô (lib/invitePoster.ts); 12/12/2026: o do
-// cartão do Zima Blue vai com o cartaz do Zima Blue.
+// quem convida ganham o robô. O convite vai com o cartaz do robô
+// (lib/invitePoster.ts). 12/12/2026: o do cartão do Zima Blue vai com o cartaz
+// do Zima Blue e o link com &premio=zima, e dá o Zima Blue aos dois, seja qual
+// for a ordem dos amigos.
 // o cartaz do convite já baixado, para estar pronto no toque de Convidar
 // (na web, o compartilhamento exige um toque recente)
 export function useInvitePoster(on: boolean, isPt: boolean, poster: 'robot' | 'zima' = 'robot'): void {
@@ -125,8 +126,9 @@ export function useInvitePoster(on: boolean, isPt: boolean, poster: 'robot' | 'z
 export async function inviteFriend(c: PopCopy, poster: 'robot' | 'zima' = 'robot'): Promise<void> {
   try {
     const mine = await getMyInvite();
-    const how = await shareInvite(mine.link, poster);
-    if (how === 'copied' || (how === 'failed' && (await copyInvite(mine.link)))) say(c.machine.inviteCopied);
+    const link = inviteLink(mine.code, poster);
+    const how = await shareInvite(link, poster);
+    if (how === 'copied' || (how === 'failed' && (await copyInvite(link)))) say(c.machine.inviteCopied);
     else if (how === 'failed') say(c.machine.inviteFailed);
   } catch (error) {
     console.error('Pipoqueira (convite):', error);

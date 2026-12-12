@@ -1,4 +1,5 @@
 # Os cartazes do convite (12/12/2026): um com o Robô Pipoqueiro, outro com o Zima Blue.
+# 12/12/2026, noite: cada convite dá o seu personagem aos dois, sem ordem de amigos.
 # Como refazer: esbuild de scripts/convite/dump-sprites.ts -> node -> sprites.json;
 # fontes Limelight e Pixelify (public/fonts) convertidas para .ttf com fontTools;
 # ajuste a pasta D abaixo e rode: python3 make-posters.py public/convite/
@@ -182,9 +183,9 @@ T = {
         'zima_title': ['Zima', 'Blue'],
         'zima_tag': ['Limpa o aquário sozinho.', 'E ainda guarda a isca da pesca.'],
         'zima_t1': 'Entre pelo meu convite',
-        'zima_t2': 'você ganha o robô, e eu, o Zima Blue',
+        'zima_t2': 'e ganhe o Zima Blue em cineoracle.com',
         'zima_foot': [[('Zima Blue, da série ', 0), ('Love, Death & Robots', 1), ('.', 0)],
-                      [('Ele chega para quem convida, com o segundo amigo que entra pelo convite.', 0)]],
+                      [('Ele limpa o aquário do seu estúdio. Quem convida ganha também.', 0)]],
     },
     'en': {
         'presents': 'CineOracle presents',
@@ -197,9 +198,9 @@ T = {
         'zima_title': ['Zima', 'Blue'],
         'zima_tag': ['Cleans the tank by itself.', 'And saves the bait for fishing.'],
         'zima_t1': 'Join with my invite',
-        'zima_t2': 'you get the robot, and I get Zima Blue',
+        'zima_t2': 'and get Zima Blue at cineoracle.com',
         'zima_foot': [[('Zima Blue, from the series ', 0), ('Love, Death & Robots', 1), ('.', 0)],
-                      [('It goes to whoever invites, with the second friend who joins.', 0)]],
+                      [('It cleans the tank in your studio. Whoever invites gets one too.', 0)]],
     },
 }
 

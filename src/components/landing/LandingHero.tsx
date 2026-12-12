@@ -5,7 +5,7 @@ import { Star } from 'lucide-react';
 import type { Movie } from '../../lib/tmdb';
 import OracleCardFan from '../OracleCardFan';
 import { FOCUS_RING, INK, MIST, PAPER, PIXEL, VELVET } from '../../lib/oracleTheme';
-import { getInvitePreview, getPendingInvite, INVITE_REWARD, type InvitePreview } from '../../lib/invite';
+import { getInvitePreview, getPendingInvite, getPendingInvitePrize, INVITE_REWARD, type InvitePreview } from '../../lib/invite';
 import { LogoMark } from '../Logo';
 import { HiddenPill, SignInButton, SignUpButton } from './LandingBits';
 import { asMovie, formatScore, ORACLE_SHELF, titlePoster } from './landingData';
@@ -53,7 +53,7 @@ const InviteBanner: React.FC = () => {
       <p className="text-sm leading-snug" style={{ color: PAPER }}>
         {inviter.campaign
               ? t('invite.campaignBanner', { count: inviter.reward || INVITE_REWARD })
-              : t('invite.signupBanner', { name: inviter.username, count: INVITE_REWARD })}
+              : t(getPendingInvitePrize() === 'zima' ? 'invite.signupBannerZima' : 'invite.signupBanner', { name: inviter.username, count: INVITE_REWARD })}
       </p>
     </div>
   );

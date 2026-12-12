@@ -35,16 +35,21 @@ const pt = {
     // 11/12/2026: só convites novos (de 11/12 em diante). À noite (Bruno: "o
     // robô pipoqueiro ganho, o Zima blue precisaria de um NOVO convite" e
     // "Vamos dar sim o robô pipoqueiro, para os dois"): o amigo e quem convida
-    // ganham o robô, sem fichas; o segundo amigo traz o Zima Blue a quem convida.
-    robotOff: 'Convide um amigo novo: quando ele entrar pelo seu convite, vocês dois ganham o robô, que dobra a velocidade da máquina para sempre. O segundo amigo traz o Zima Blue para você.',
+    // ganham o robô, sem fichas. 12/12/2026: o Zima Blue vem do convite dele
+    // (no aquário), não do segundo amigo.
+    robotOff: 'Convide um amigo novo: quando ele entrar pelo seu convite, vocês dois ganham o robô, que dobra a velocidade da máquina para sempre.',
     invite: 'Convidar um amigo',
     inviteCopied: 'Convite copiado.',
     inviteFailed: 'Não deu para pegar o convite.',
     test: {
       title: 'Painel de teste',
       hint: 'Só a Conta Diretor vê isto.',
-      // 11/12/2026: 1 amigo = o robô; 2 = o robô e o Zima Blue
-      friend: 'Amigos trazidos',
+      // 12/12/2026: o que os convites já deram (o robô, o Zima Blue ou os dois)
+      friend: 'Ganhos pelo convite',
+      friendNone: 'Nada',
+      friendRobot: 'Robô',
+      friendZima: 'Zima',
+      friendBoth: 'Os dois',
       // 12/12/2026: o convite de teste chega nos sussurros da Conta Diretor
       invite: 'Convite de teste',
       inviteRobot: 'Robô Pipoqueiro',
@@ -168,8 +173,8 @@ const pt = {
     zimaNext: 'Zima Blue limpa de novo em',
     zimaOn: 'Limpa o vidro sozinho a cada 20 horas e guarda a isca de cada limpeza.',
     zimaFull: 'Pote de iscas cheio: ele segue limpando, mas só guarda isca quando houver lugar.',
-    zimaOff: 'Vem com o segundo amigo novo que entrar pelo seu convite (o primeiro traz o robô pipoqueiro). Ele limpa o vidro a cada 20 horas e guarda até 5 iscas.',
-    zimaOffNext: 'Falta um amigo: o próximo que entrar pelo seu convite traz o Zima Blue, que limpa o vidro a cada 20 horas e guarda até 5 iscas.',
+    // 12/12/2026: vem do convite do Zima Blue, seja qual for a ordem dos amigos
+    zimaOff: 'Convide um amigo novo por aqui: quando ele entrar por este convite, vocês dois ganham o Zima Blue. Ele limpa o vidro a cada 20 horas e guarda até 5 iscas.',
     zimaShow: 'Love, Death & Robots',
   },
   lake: {
@@ -330,14 +335,18 @@ const en: typeof pt = {
     harvestFirst: 'Collect first: the tray is full.',
     robot: 'Popcorn robot',
     robotOn: 'Working. The cart pops twice as fast, forever.',
-    robotOff: 'Invite a new friend: when they join with your invite, you both get the robot, which doubles the cart speed forever. Your second friend brings you Zima Blue.',
+    robotOff: 'Invite a new friend: when they join with your invite, you both get the robot, which doubles the cart speed forever.',
     invite: 'Invite a friend',
     inviteCopied: 'Invite copied.',
     inviteFailed: "Couldn't get the invite.",
     test: {
       title: 'Test panel',
       hint: 'Only the Director account sees this.',
-      friend: 'Friends brought',
+      friend: 'Won through invites',
+      friendNone: 'None',
+      friendRobot: 'Robot',
+      friendZima: 'Zima',
+      friendBoth: 'Both',
       invite: 'Test invite',
       inviteRobot: 'Popcorn Robot',
       inviteZima: 'Zima Blue',
@@ -456,8 +465,7 @@ const en: typeof pt = {
     zimaNext: 'Zima Blue cleans again in',
     zimaOn: 'Cleans the glass by itself every 20 hours and keeps the bait from each cleaning.',
     zimaFull: 'Bait jar full: it keeps cleaning, but only stores bait when there is room.',
-    zimaOff: 'Comes with the second new friend who joins with your invite (the first one brings the popcorn robot). It cleans the glass every 20 hours and stores up to 5 bait.',
-    zimaOffNext: 'One friend to go: the next one who joins with your invite brings Zima Blue, which cleans the glass every 20 hours and stores up to 5 bait.',
+    zimaOff: 'Invite a new friend from here: when they join with this invite, you both get Zima Blue. It cleans the glass every 20 hours and stores up to 5 bait.',
     zimaShow: 'Love, Death & Robots',
   },
   lake: {

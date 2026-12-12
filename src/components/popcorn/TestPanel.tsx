@@ -27,16 +27,18 @@ import { SPECIES } from './species';
 //
 // 12/12/2026 (Bruno: "Permita o diretor entregar um convite fake do pipoqueiro
 // e Zima blue para teste"): "Convite de teste" manda um convite de mentira para
-// os sussurros da própria Conta Diretor (o do robô = 1º amigo, o do Zima Blue
-// = 2º). Aceitar lá liga o robô ou o Zima Blue como se o amigo tivesse
-// entrado. Não mexe em convites reais, pipocas nem fichas.
+// os sussurros da própria Conta Diretor. Aceitar lá liga o robô ou o Zima Blue
+// como se o amigo tivesse entrado. Não mexe em convites reais, pipocas nem
+// fichas. 12/12/2026, noite: cada convite dá o seu personagem, sem ordem, e
+// "Ganhos pelo convite" escolhe nada, o robô, o Zima Blue ou os dois.
 const ORDER = Object.keys(SPECIES);
 const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boolean; isPt?: boolean }> = ({ c, state, apply, tank, isPt = true }) => {
   const x = c.machine.test;
   const [busy, setBusy] = useState<string | null>(null);
   const [species, setSpecies] = useState(0);
   if (!state.tester) return null;
-  const friends = state.zima ? 2 : state.robot ? 1 : 0;
+  // 1 = o robô, 2 = o Zima Blue, 3 = os dois (popcorn_players.test_friends)
+  const friends = (state.robot ? 1 : 0) | (state.zima ? 2 : 0);
   const run = async (what: Parameters<typeof testPanel>[0], n?: number) => {
     setBusy(`${what}${n ?? ''}`);
     try {
@@ -52,12 +54,17 @@ const TestPanel: React.FC<Pick<TabProps, 'c' | 'state' | 'apply'> & { tank?: boo
     <section className="pop-card pop-test">
       <h3 className="pop-h">{x.title}</h3>
       <p className="pop-fine">{x.hint}</p>
-      {/* 11/12/2026: 1 amigo = o robô; 2 = o robô e o Zima Blue */}
+      {/* 12/12/2026: o que os convites deram, sem ordem de amigos */}
       <div className="pop-test-row" role="group" aria-label={x.friend}>
         <span>{x.friend}</span>
-        {[0, 1, 2].map((n) => (
+        {([
+          [0, x.friendNone],
+          [1, x.friendRobot],
+          [2, x.friendZima],
+          [3, x.friendBoth],
+        ] as const).map(([n, label]) => (
           <Btn key={n} tone={friends === n ? 'moss' : 'cream'} small aria-pressed={friends === n} busy={busy === `friends${n}`} onClick={() => run('friends', n)}>
-            {String(n)}
+            {label}
           </Btn>
         ))}
       </div>

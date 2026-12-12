@@ -28,8 +28,9 @@ import TestPanel from './TestPanel';
 // robozinho azul na areia e, no lugar do botão de limpar, o relógio da próxima
 // limpeza dele; o banco credita a isca de cada uma (popcorn_player).
 // 11/12/2026, noite (Bruno: "o robô pipoqueiro ganho, o Zima blue precisaria
-// de um NOVO convite"): o Zima Blue vem com o segundo amigo; o cartão diz se
-// falta um (com o robô) ou dois.
+// de um NOVO convite"): o Zima Blue vem com o segundo amigo.
+// 12/12/2026 (Bruno: "independente da ordem que foi feito"): o Zima Blue vem
+// do convite deste cartão, para os dois, seja qual for a ordem dos amigos.
 //
 // 11/12/2026 (Bruno: "porque o usuário deveria ficar alimentando os peixes se
 // não houver um benefício real além do estético?"; das opções, "Cresce e vale
@@ -334,7 +335,7 @@ const TankTab: React.FC<TabProps> = ({ c, isPt, state, userId, clock, apply, rel
         <Zima off={!tank.zima} />
         <div>
           <h3 className="pop-h">{t.zima}</h3>
-          <p className="pop-fine">{tank.zima ? (tank.bait >= tank.bait_cap ? t.zimaFull : t.zimaOn) : state.robot ? t.zimaOffNext : t.zimaOff}</p>
+          <p className="pop-fine">{tank.zima ? (tank.bait >= tank.bait_cap ? t.zimaFull : t.zimaOn) : t.zimaOff}</p>
           <FilmLink film={ZIMA_SHOW} isPt={isPt} label={c.series} tv />
           {tank.zima ? null : (
             <Btn tone="cream" small busy={busy === 'invite'} onClick={invite}>

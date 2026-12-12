@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 import { AuthShell, AuthHeading, AuthTabs, AuthField, AuthError, AuthSubmit, AuthTextButton } from '../components/AuthUI';
 import { VELVET, PAPER, MIST } from '../lib/oracleTheme';
 import { useTranslation } from 'react-i18next';
-import { getInvitePreview, getPendingInvite, INVITE_REWARD, type InvitePreview } from '../lib/invite';
+import { getInvitePreview, getPendingInvite, getPendingInvitePrize, INVITE_REWARD, type InvitePreview } from '../lib/invite';
 import { LogoMark } from '../components/Logo';
 import { supabase } from '../lib/supabase';
 import AuthCodeSignIn, { codeSignInCopy } from '../components/AuthCodeSignIn';
@@ -615,7 +615,7 @@ export default function Auth() {
           <p className="text-sm leading-snug" style={{ color: PAPER }}>
             {inviter.campaign
               ? t('invite.campaignBanner', { count: inviter.reward || INVITE_REWARD })
-              : t('invite.signupBanner', { name: inviter.username, count: INVITE_REWARD })}
+              : t(getPendingInvitePrize() === 'zima' ? 'invite.signupBannerZima' : 'invite.signupBanner', { name: inviter.username, count: INVITE_REWARD })}
           </p>
         </div>
       )}

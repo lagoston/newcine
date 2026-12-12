@@ -1,6 +1,6 @@
 import { supabase } from './supabase';
 import { parseUserPersona, mapPersonaEntry, type PersonaEntry, type UserPersona } from './persona';
-import { getPendingInvite } from './invite';
+import { pendingInviteMeta } from './invite';
 
 // As portas dos reels (05/12/2026; claude/ponte-reels.md).
 //
@@ -268,7 +268,6 @@ export async function sendDoorCode(email: string, slug: string, ref: string | nu
   if (!isNoAccount(existing.error)) throw existing.error;
 
   const username = await freshUsername(email);
-  const invite = getPendingInvite();
   const { error } = await supabase.auth.signInWithOtp({
     email,
     options: {
@@ -279,7 +278,7 @@ export async function sendDoorCode(email: string, slug: string, ref: string | nu
         lang: language.startsWith('pt') ? 'pt' : 'en',
         origem: `porta:${slug}`,
         ...(ref ? { origem_ref: ref } : {}),
-        ...(invite ? { invite_code: invite } : {}),
+        ...pendingInviteMeta(),
       },
     },
   });

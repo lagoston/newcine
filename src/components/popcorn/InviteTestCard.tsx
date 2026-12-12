@@ -10,43 +10,50 @@ import { FOCUS_RING } from '../../lib/oracleTheme';
 // Pedido do Bruno (12/12/2026): "Permita o diretor entregar um convite fake do
 // pipoqueiro e Zima blue para teste". A Conta Diretor não convida ninguém de
 // verdade, então o painel de teste da pipoqueira manda este convite para os
-// sussurros dela mesma (popcorn_test 'invite', migração 20261212020000): o do
-// Robô Pipoqueiro é o 1º amigo, o do Zima Blue é o 2º. O cartão mostra o
-// cartaz e o texto que o amigo recebe, e "Aceitar" liga o robô ou o Zima Blue
-// como se o amigo tivesse entrado (popcorn_test 'accept'). Nada aqui mexe em
-// convites reais, pipocas ou fichas, e o banco só atende a Conta Diretor.
+// sussurros dela mesma (popcorn_test 'invite', migração 20261212020000). O
+// cartão mostra o cartaz e o texto que o amigo recebe, e "Aceitar" liga o robô
+// ou o Zima Blue como se o amigo tivesse entrado (popcorn_test 'accept'). Nada
+// aqui mexe em convites reais, pipocas ou fichas, e o banco só atende a Conta
+// Diretor. 12/12/2026, noite: cada convite dá o seu personagem aos dois, seja
+// qual for a ordem dos amigos (migração 20261212030000).
 
 export type InviteTestKind = 'robot' | 'zima';
 
 const COPY = {
   pt: {
     header: (k: InviteTestKind) => (k === 'zima' ? 'Convite de teste: Zima Blue' : 'Convite de teste: Robô Pipoqueiro'),
-    title: (k: InviteTestKind) => (k === 'zima' ? 'Seu 2º amigo entrou pelo convite' : 'Seu 1º amigo entrou pelo convite'),
+    title: (k: InviteTestKind) => (k === 'zima' ? 'Um amigo entrou pelo convite do Zima Blue' : 'Um amigo entrou pelo convite do robô'),
     body: (k: InviteTestKind) =>
       k === 'zima'
-        ? 'O segundo amigo traz o Zima Blue, que limpa o aquário sozinho.'
+        ? 'Vocês dois ganham o Zima Blue, que limpa o aquário sozinho.'
         : 'Vocês dois ganham o Robô Pipoqueiro, que trabalha na pipoqueira do estúdio.',
     sent: 'O convite que o amigo recebeu:',
-    shared: 'Vem pro CineOracle! Criando a conta pelo meu link, você ganha o Robô Pipoqueiro, e eu também.',
+    shared: (k: InviteTestKind) =>
+      k === 'zima'
+        ? 'Vem pro CineOracle! Criando a conta pelo meu link, você ganha o Zima Blue, e eu também.'
+        : 'Vem pro CineOracle! Criando a conta pelo meu link, você ganha o Robô Pipoqueiro, e eu também.',
     accept: 'Aceitar (teste)',
     done: (k: InviteTestKind) => (k === 'zima' ? 'O Zima Blue já está no seu aquário.' : 'O Robô Pipoqueiro já está na sua pipoqueira.'),
     open: (k: InviteTestKind) => (k === 'zima' ? 'Abrir o aquário' : 'Abrir a pipoqueira'),
-    fine: 'Teste da Conta Diretor: não dá pipocas nem fichas e não conta nos convites. "Amigos trazidos" no painel de teste volta a 0.',
+    fine: 'Teste da Conta Diretor: não dá pipocas nem fichas e não conta nos convites. "Ganhos pelo convite" no painel de teste desfaz.',
     error: 'Não deu para aceitar agora. Tente de novo.',
   },
   en: {
     header: (k: InviteTestKind) => (k === 'zima' ? 'Test invite: Zima Blue' : 'Test invite: Popcorn Robot'),
-    title: (k: InviteTestKind) => (k === 'zima' ? 'Your 2nd friend joined through your invite' : 'Your 1st friend joined through your invite'),
+    title: (k: InviteTestKind) => (k === 'zima' ? 'A friend joined through your Zima Blue invite' : 'A friend joined through your robot invite'),
     body: (k: InviteTestKind) =>
       k === 'zima'
-        ? 'The second friend brings Zima Blue, who cleans the tank by itself.'
+        ? 'You both get Zima Blue, who cleans the tank by itself.'
         : 'You both get the Popcorn Robot, who works the popcorn machine in the studio.',
     sent: 'The invite your friend got:',
-    shared: 'Come to CineOracle! Sign up with my link and you get the Popcorn Robot, and so do I.',
+    shared: (k: InviteTestKind) =>
+      k === 'zima'
+        ? 'Join me on CineOracle! Sign up with my link and you get Zima Blue, and so do I.'
+        : 'Join me on CineOracle! Sign up with my link and you get the Popcorn Robot, and so do I.',
     accept: 'Accept (test)',
     done: (k: InviteTestKind) => (k === 'zima' ? 'Zima Blue is in your tank.' : 'The Popcorn Robot is at your popcorn machine.'),
     open: (k: InviteTestKind) => (k === 'zima' ? 'Open the tank' : 'Open the popcorn machine'),
-    fine: 'Director account test: no popcorn or chips, and it does not count as an invite. "Friends brought" in the test panel goes back to 0.',
+    fine: 'Director account test: no popcorn or chips, and it does not count as an invite. "Won through invites" in the test panel undoes it.',
     error: 'Could not accept right now. Try again.',
   },
 };
@@ -111,7 +118,7 @@ const InviteTestCard: React.FC<{ message?: string | null; onOpen: (tab: 'machine
         style={{ boxShadow: '0 0 0 2px #F4C454, 0 10px 24px rgba(0,0,0,0.55)' }}
       />
       <p className="mt-2.5 mx-auto max-w-sm text-[13px] leading-relaxed italic" style={{ color: '#D9D2F2' }}>
-        “{copy.shared}”
+        “{copy.shared(kind)}”
       </p>
       {on ? (
         <>

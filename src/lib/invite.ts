@@ -12,16 +12,25 @@ import i18n from '../i18n';
 // convite vai com o cartaz do robô (invitePoster.ts). O convite de campanha
 // (o QUERO do reel) continua com as fichas.
 //
+// 12/12/2026 (Bruno: "Apenas é mais um convite de amigos qualquer que libera o
+// robo em questão independente da ordem que foi feito"): cada convite libera
+// o seu personagem, para os dois. O do cartão do Zima Blue no aquário leva
+// &premio=zima no link e dá o Zima Blue; os outros dão o robô. A ordem dos
+// amigos não conta mais (migração 20261212030000).
+//
 // Caminho do código:
 //   1. o link é https://www.cineoracle.com/auth?signup=true&convite=<código>;
 //      ao abrir o site, captureInviteFromUrl() guarda o código neste
 //      navegador e tira o parâmetro da barra de endereço;
-//   2. no cadastro, o código vai junto (raw_user_meta_data.invite_code);
+//   2. no cadastro, o código vai junto (raw_user_meta_data.invite_code), e o
+//      prêmio do link, se for o Zima Blue (invite_prize);
 //   3. quando o e-mail é confirmado, o banco credita os dois (gatilho
 //      zz_jackpot_invite_on_confirm). No primeiro login o site ainda chama
 //      redeem_invite como segunda chance, e avisa a pessoa.
 
 const KEY = 'cineoracle:invite';
+const PRIZE_KEY = 'cineoracle:invite-prize';
+export type InvitePrize = 'robot' | 'zima';
 const MAX_AGE = 30 * 86400000;
 export const SITE_URL = 'https://www.cineoracle.com';
 export const INVITE_REWARD = 3;
@@ -35,7 +44,11 @@ export function captureInviteFromUrl() {
     const code = clean(url.searchParams.get('convite'));
     if (!code) return;
     window.localStorage.setItem(KEY, JSON.stringify({ code, at: Date.now() }));
+    // 12/12/2026: o prêmio vem junto com o código (o último link aberto vale)
+    if (url.searchParams.get('premio') === 'zima') window.localStorage.setItem(PRIZE_KEY, 'zima');
+    else window.localStorage.removeItem(PRIZE_KEY);
     url.searchParams.delete('convite');
+    url.searchParams.delete('premio');
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
   } catch {
     // sem armazenamento: o convite não é guardado
@@ -80,6 +93,23 @@ export function getPendingOrigin(): string | null {
   }
 }
 
+// 12/12/2026: qual personagem o convite guardado dá (sem convite, nenhum).
+export function getPendingInvitePrize(): InvitePrize | null {
+  if (!getPendingInvite()) return null;
+  try {
+    return window.localStorage.getItem(PRIZE_KEY) === 'zima' ? 'zima' : 'robot';
+  } catch {
+    return 'robot';
+  }
+}
+
+// o que vai no cadastro junto com o código
+export function pendingInviteMeta(): { invite_code?: string; invite_prize?: InvitePrize } {
+  const code = getPendingInvite();
+  if (!code) return {};
+  return getPendingInvitePrize() === 'zima' ? { invite_code: code, invite_prize: 'zima' } : { invite_code: code };
+}
+
 export function getPendingInvite(): string | null {
   try {
     const raw = window.localStorage.getItem(KEY);
@@ -103,6 +133,7 @@ export function rememberInvite(code: string | null | undefined) {
   if (!value || getPendingInvite()) return;
   try {
     window.localStorage.setItem(KEY, JSON.stringify({ code: value, at: Date.now() }));
+    window.localStorage.removeItem(PRIZE_KEY);
   } catch {
     // sem armazenamento: o convite não é guardado
   }
@@ -111,12 +142,14 @@ export function rememberInvite(code: string | null | undefined) {
 export function clearPendingInvite() {
   try {
     window.localStorage.removeItem(KEY);
+    window.localStorage.removeItem(PRIZE_KEY);
   } catch {
     // nada a limpar
   }
 }
 
-export const inviteLink = (code: string) => `${SITE_URL}/auth?signup=true&convite=${encodeURIComponent(code)}`;
+export const inviteLink = (code: string, prize: InvitePrize = 'robot') =>
+  `${SITE_URL}/auth?signup=true&convite=${encodeURIComponent(code)}${prize === 'zima' ? '&premio=zima' : ''}`;
 
 // Quantos convites cada pessoa tem (o banco é quem manda; isto é só a reserva).
 export const INVITE_LIMIT = 3;
@@ -167,10 +200,11 @@ export async function redeemPendingInvite() {
     const { data, error } = await supabase.rpc('redeem_invite', { p_code: code });
     if (error) return; // tenta de novo no próximo login
     clearPendingInvite();
-    const res = (data || {}) as { status?: string; inviter?: string | null; campaign?: boolean; reward?: number };
+    const res = (data || {}) as { status?: string; inviter?: string | null; campaign?: boolean; reward?: number; prize?: string };
     if (res.status === 'ok') {
       const count = Number(res.reward) || INVITE_REWARD;
-      toast.success(res.campaign ? i18n.t('invite.redeemedCampaign', { count }) : i18n.t('invite.redeemed', { name: res.inviter || '', count }), { duration: 6000 });
+      const friend = res.prize === 'zima' ? 'invite.redeemedZima' : 'invite.redeemed';
+      toast.success(res.campaign ? i18n.t('invite.redeemedCampaign', { count }) : i18n.t(friend, { name: res.inviter || '', count }), { duration: 6000 });
     }
   } finally {
     redeeming = false;
@@ -181,9 +215,10 @@ export async function redeemPendingInvite() {
 // senão copia o link. 11/12/2026: onde dá para mandar arquivo, o convite vai
 // com o cartaz do robô (o link vai dentro do texto, porque com arquivo alguns
 // apps descartam o endereço).
-// 12/12/2026: poster = qual cartaz vai junto (o do robô ou o do Zima Blue).
-export async function shareInvite(link: string, poster: 'robot' | 'zima' = 'robot'): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
-  const text = i18n.t('invite.shareText', { count: INVITE_REWARD });
+// 12/12/2026: poster = qual cartaz vai junto (o do robô ou o do Zima Blue),
+// e o texto fala do personagem daquele convite.
+export async function shareInvite(link: string, poster: InvitePrize = 'robot'): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  const text = i18n.t(poster === 'zima' ? 'invite.shareTextZima' : 'invite.shareText', { count: INVITE_REWARD });
   const title = 'CineOracle';
   try {
     const { sharePosterInvite } = await import('./invitePoster');
