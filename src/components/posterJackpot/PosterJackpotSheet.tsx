@@ -382,7 +382,7 @@ const Machine: React.FC<{
     };
     setResult(res);
     // 11/12/2026: o pôster grande da revelação já baixa enquanto a fita gira
-    const artReady = preloadPosterArt(res.item.file_path, 'w500', 6000);
+    void preloadPosterArt(res.item.file_path, 'w500', 8000);
     // As fichas saem do porta-fichas na hora; a barra só anda quando a fita
     // para (para não entregar o resultado antes).
     onState({
@@ -415,8 +415,13 @@ const Machine: React.FC<{
     }
     if (pullKind === 'special' && !res.specialWeekly && res.specialTickets <= 0) setKind('normal');
     if (pullKind === 'legend' && (res.legendTickets ?? 0) <= 0) setKind(res.tickets > 0 || !(res.specialWeekly || res.specialTickets > 0) ? 'normal' : 'special');
-    // a revelação abre com o pôster pronto (ou, com a rede lenta, no máximo 1,5 s depois)
-    await Promise.all([new Promise((r) => setTimeout(r, reduceMotion ? 200 : 950)), Promise.race([artReady, new Promise((r) => setTimeout(r, 1500))])]);
+    // 11/12/2026, 21h34 (Bruno: "alguns comuns [...] tiveram a animação antiga
+    // bugada com o aparecimento tardio, e outras funcionaram perfeitamente"): a
+    // revelação esperava o pôster grande (até 1,5 s a mais), e com a rede lenta
+    // ela abria atrasada. Agora abre na hora de sempre, com o pôster pequeno da
+    // fita (que já está guardado) por baixo do grande; o grande assume quando
+    // chega. Só se nem o pequeno estiver guardado, espera por ele (até 1,5 s).
+    await Promise.all([new Promise((r) => setTimeout(r, reduceMotion ? 200 : 950)), preloadPosterArt(res.item.file_path, 'w185', 1500)]);
     setPhase('revealed');
     busyRef.current = false;
   };

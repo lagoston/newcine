@@ -32,14 +32,20 @@ const SPARK_COLORS = ['#FFE8A3', '#F4C454', '#FF7AD9', '#8FE9FF', '#FFFFFF'];
 //     pousa com um anel de ouro e o brilho passa pela capa.
 // `land` é quando o pôster assenta: as faíscas e os textos saem a partir dele.
 // Com "reduzir movimento", só aparece (sem mexer).
+//
+// 11/12/2026, 21h34 (Bruno: alguns comuns ainda apareciam tarde): as entradas
+// não usam mais `filter` (desfoque e brilho) no pôster. No celular, animar o
+// filtro de um pôster com efeito (holográfico, ultra vermelho) obriga a
+// repintar tudo a cada quadro e podia travar a entrada; agora só mexem posição,
+// tamanho e opacidade, e o brilho do lendário é uma camada por cima que apaga.
 type Entrance = { initial: MotionProps['initial']; animate: MotionProps['animate']; transition: Transition; land: number };
 const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const ENTRANCE: Record<PosterRarity, Entrance> = {
   common: {
-    initial: { opacity: 0, y: 28, scale: 0.92, filter: 'blur(8px)' },
-    animate: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' },
-    transition: { duration: 0.7, ease: EASE_OUT },
-    land: 0.45,
+    initial: { opacity: 0, y: 30, scale: 0.9 },
+    animate: { opacity: 1, y: 0, scale: 1 },
+    transition: { duration: 0.6, ease: EASE_OUT, opacity: { duration: 0.35 } },
+    land: 0.4,
   },
   rare: {
     initial: { rotateY: -180, scale: 0.82, y: 10 },
@@ -54,12 +60,11 @@ const ENTRANCE: Record<PosterRarity, Entrance> = {
     land: 0.55,
   },
   legendary: {
-    initial: { opacity: 0, y: -150, scale: 0.5, filter: 'brightness(3) blur(8px)' },
+    initial: { opacity: 0, y: -150, scale: 0.5 },
     animate: {
       opacity: [0, 1, 1, 1],
       y: [-150, -150, 8, 0],
       scale: [0.5, 0.56, 1.06, 1],
-      filter: ['brightness(3) blur(8px)', 'brightness(2.6) blur(5px)', 'brightness(1.5) blur(0px)', 'brightness(1) blur(0px)'],
     },
     transition: { duration: 1.6, times: [0, 0.3, 0.72, 1], ease: ['easeOut', 'easeIn', 'easeOut'] },
     land: 1.15,
@@ -73,7 +78,7 @@ const Sweep: React.FC<{ delay: number; color: string }> = ({ delay, color }) => 
   <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
     <motion.span
       className="absolute inset-y-[-20%] w-1/2"
-      style={{ background: `linear-gradient(100deg, transparent, ${color}, transparent)`, mixBlendMode: 'screen' }}
+      style={{ background: `linear-gradient(100deg, transparent, ${color}, transparent)` }}
       initial={{ left: '-60%', opacity: 0 }}
       animate={{ left: ['-60%', '120%'], opacity: [0, 1, 0] }}
       transition={{ duration: 0.9, delay, ease: 'easeInOut' }}
@@ -185,7 +190,7 @@ const JackpotReveal: React.FC<{
             <motion.span
               aria-hidden
               className="pointer-events-none absolute left-1/2 -top-[60%] w-[140%] h-[220%]"
-              style={{ x: '-50%', background: `linear-gradient(180deg, transparent, ${withAlpha(meta.color, 0.55)} 35%, ${withAlpha(meta.color, 0.18)} 80%, transparent)`, filter: 'blur(14px)' }}
+              style={{ x: '-50%', background: `radial-gradient(50% 50% at 50% 45%, ${withAlpha(meta.color, 0.5)}, ${withAlpha(meta.color, 0.16)} 60%, transparent)` }}
               initial={{ opacity: 0, scaleX: 0.3 }}
               animate={{ opacity: [0, 0.95, 0.95, 0.3], scaleX: [0.3, 0.6, 1, 1] }}
               transition={{ duration: 1.9, times: [0, 0.3, 0.7, 1], ease: 'easeOut' }}
@@ -227,7 +232,18 @@ const JackpotReveal: React.FC<{
                 className="aspect-[2/3] rounded-2xl shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95)]"
                 mark={{ rarity: item.rarity, serial: item.serial, size: 'md' }}
               />
-              {!reduceMotion && big && <Sweep delay={land + 0.05} color={item.rarity === 'legendary' ? 'rgba(255,240,190,0.85)' : 'rgba(255,255,255,0.7)'} />}
+              {/* o vulto dourado do lendário: a capa coberta de luz, que apaga ao pousar */}
+              {!reduceMotion && item.rarity === 'legendary' && (
+                <motion.span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-0 rounded-2xl"
+                  style={{ background: 'radial-gradient(90% 70% at 50% 45%, #FFF8E2, #FFD76A 70%, #F4B53A)' }}
+                  initial={{ opacity: 0.95 }}
+                  animate={{ opacity: [0.95, 0.85, 0.25, 0] }}
+                  transition={{ duration: 1.6, delay: 0.08, times: [0, 0.3, 0.72, 1], ease: 'easeOut' }}
+                />
+              )}
+              {!reduceMotion && big && <Sweep delay={land + 0.05} color={item.rarity === 'legendary' ? 'rgba(255,240,190,0.75)' : 'rgba(255,255,255,0.55)'} />}
             </div>
             {/* o verso da carta do raro (aparece enquanto ela vira) */}
             {!reduceMotion && item.rarity === 'rare' && (

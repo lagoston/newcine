@@ -786,8 +786,10 @@ const ContractPanel: React.FC<{
       onReloadBoard();
       return;
     }
-    // 11/12/2026: o selo segue na tela enquanto o pôster grande baixa (no máximo 1,5 s)
-    await preloadPosterArt(res.poster.file_path, 'w500', 1500);
+    // 11/12/2026: o selo segue na tela enquanto o pôster pequeno baixa (no
+    // máximo 1,5 s); o grande baixa junto e assume quando chega
+    void preloadPosterArt(res.poster.file_path, 'w500', 8000);
+    await preloadPosterArt(res.poster.file_path, 'w185', 1500);
     setResult(res);
     setEquipped(false);
     setPicked([]);
