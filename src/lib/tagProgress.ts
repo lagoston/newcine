@@ -57,8 +57,8 @@ export interface SpecialTagStatus {
   ends_at: string | null;
   // 'special' (eventos, beta) ou 'games' (Jogos); banco antigo sem a coluna = 'special'
   category: 'special' | 'games';
-  // Jogos: { source: 'jackpot' | 'poker', metric?, goal? }
-  requirement_data: { source?: string; metric?: string; goal?: number } | null;
+  // Jogos: { source: 'jackpot' | 'poker' | 'fishing', metric?, goal?, secret? }
+  requirement_data: { source?: string; metric?: string; goal?: number; secret?: boolean } | null;
   is_unlocked: boolean;
   unlocked_at?: string;
   is_currently_active: boolean;
@@ -120,7 +120,7 @@ export const gameTagGoal = (tag: SpecialTagStatus): { metric: string | null; goa
   const data = tag.requirement_data ?? {};
   const metric = typeof data.metric === 'string' ? data.metric : local?.metric ?? null;
   const goal = typeof data.goal === 'number' ? data.goal : local?.goal ?? null;
-  const source = data.source === 'jackpot' || data.source === 'poker' ? data.source : local?.game ?? null;
+  const source = data.source === 'jackpot' || data.source === 'poker' || data.source === 'fishing' ? data.source : local?.game ?? null;
   return { metric, goal: metric ? goal : null, game: source };
 };
 

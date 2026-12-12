@@ -281,11 +281,11 @@ const ProfileIdentityCard: React.FC<ProfileIdentityCardProps> = ({
                   </div>
                   {activeTag ? (
                     onTagClick ? (
-                      <button type="button" onClick={onTagClick} className={`idc-tag ${tagCategoryStyle(activeTag.category).pill}`} title={t('profile.tagPins', { defaultValue: 'Tags' })}>
+                      <button type="button" onClick={onTagClick} className={`idc-tag ${tagCategoryStyle(activeTag.category, activeTag.name).pill}`} title={t('profile.tagPins', { defaultValue: 'Tags' })}>
                         {tagPill}
                       </button>
                     ) : (
-                      <span className={`idc-tag ${tagCategoryStyle(activeTag.category).pill}`}>{tagPill}</span>
+                      <span className={`idc-tag ${tagCategoryStyle(activeTag.category, activeTag.name).pill}`}>{tagPill}</span>
                     )
                   ) : (
                     onTagClick && (

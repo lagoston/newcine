@@ -48,7 +48,7 @@ export const AchievementBackdrop: React.FC<{ story: FeedStory }> = ({ story }) =
     );
   }
   const tag = tagAchievementOf(story);
-  const accent = tag ? tagCategoryStyle(tag.category).accent : DEFAULT_ACCENT;
+  const accent = tag ? tagCategoryStyle(tag.category, tag.name).accent : DEFAULT_ACCENT;
   return (
     <div
       aria-hidden
@@ -134,7 +134,7 @@ export const AchievementCard: React.FC<{ story: FeedStory }> = ({ story }) => {
 
   const tag = tagAchievementOf(story);
   if (!tag) return null;
-  const style = tagCategoryStyle(tag.category);
+  const style = tagCategoryStyle(tag.category, tag.name);
   const requirement = tagRequirementText(tag.category, tag.name, i18n.language);
   return (
     <div className="flex flex-col items-center text-center w-full">

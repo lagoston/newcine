@@ -191,7 +191,7 @@ const FriendsFeed: React.FC<FriendsFeedProps> = ({ userId, onMovieClick }) => {
       const tag = tagAchievementOf(story);
       const event = eventAchievementOf(story);
       const color = tag
-        ? tagCategoryStyle(tag.category).accent
+        ? tagCategoryStyle(tag.category, tag.name).accent
         : event && isSeasonalEventId(event.event_id)
           ? SEASONAL_THEMES[event.event_id].accent
           : '#A78BFA';

@@ -1527,8 +1527,11 @@
       "gamesIntro": "Tags que você ganha jogando no CineOracle",
       "game": {
         "jackpot": "Poster Jackpot",
-        "poker": "Pôster Poker"
-      }
+        "poker": "Pôster Poker",
+        "fishing": "Pesca"
+      },
+      "reward": "Prêmio: {{reward}}",
+      "secretGame": "Conquista secreta. A regra aparece quando você ganhar."
     },
     "save": "Salvar",
     "tagRemoved": "Tag removida",

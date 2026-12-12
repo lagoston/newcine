@@ -104,7 +104,7 @@ const TagsCard: React.FC = () => {
         <div className="h-full flex flex-col justify-center gap-3">
           <div className="flex flex-wrap gap-2">
             {TAGS.map((tag) => (
-              <span key={tag.name} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${tagCategoryStyle(tag.category).pill}`}>
+              <span key={tag.name} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold ${tagCategoryStyle(tag.category, tag.name).pill}`}>
                 <span aria-hidden>{tag.emoji}</span>
                 {tag.name}
               </span>

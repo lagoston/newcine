@@ -1524,8 +1524,11 @@
       "gamesIntro": "Tags you earn by playing on CineOracle",
       "game": {
         "jackpot": "Poster Jackpot",
-        "poker": "Pôster Poker"
-      }
+        "poker": "Pôster Poker",
+        "fishing": "Fishing"
+      },
+      "reward": "Reward: {{reward}}",
+      "secretGame": "Secret achievement. The rule shows up once you earn it."
     },
     "save": "Save",
     "tagRemoved": "Tag removed",

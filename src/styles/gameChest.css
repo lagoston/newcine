@@ -1,0 +1,41 @@
+/* O baú das tags de Jogos (12/12/2026): o pixel do Habbo ampliado sem suavizar,
+   o balanço antes de abrir, o pulinho da tampa e os prêmios saindo um a um.
+   Com "reduzir movimento", nada se mexe. */
+.gchest-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.gchest-shake {
+  animation: gchest-shake 0.7s steps(2, end) both;
+  transform-origin: 50% 100%;
+}
+.gchest-pop {
+  animation: gchest-pop 0.35s steps(3, end) both;
+  transform-origin: 50% 100%;
+}
+.gchest-item {
+  animation: gchest-item 0.3s steps(3, end) both;
+}
+@keyframes gchest-shake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(4deg); }
+}
+@keyframes gchest-pop {
+  0% { transform: scale(1, 1); }
+  50% { transform: scale(1.08, 0.94); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes gchest-item {
+  0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gchest-shake,
+  .gchest-pop,
+  .gchest-item {
+    animation: none;
+  }
+}

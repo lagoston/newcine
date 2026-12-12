@@ -6,7 +6,8 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../lib/auth';
 import { useDirector } from '../contexts/DirectorContext';
 import { syncMyTagsAndNotify } from '../lib/tagNotifications';
-import { PROGRESSION_TAGS, THEME_TAGS, COMMUNITY_TAGS, ORACLE_TAGS } from '../lib/tags';
+import { PROGRESSION_TAGS, THEME_TAGS, COMMUNITY_TAGS, ORACLE_TAGS, GAME_TAGS, gameRewardParts, joinParts } from '../lib/tags';
+import GameChestPanel from './GameChestPanel';
 import {
   fetchTagProgress,
   fetchMyTagProgress,
@@ -55,10 +56,12 @@ interface TagRow {
   note?: { icon: 'clock' | 'sparkles'; text: string };
   // Jogos: de qual jogo é a tag (a aba agrupa por jogo)
   game?: GameId | null;
+  // Jogos (12/12/2026): o que a tag dá ("Prêmio: 3 fichas comuns")
+  reward?: string;
 }
 
 // Os jogos da aba Jogos, na ordem em que aparecem.
-const GAME_SECTIONS: GameId[] = ['jackpot', 'poker'];
+const GAME_SECTIONS: GameId[] = ['jackpot', 'poker', 'fishing'];
 
 // Modal "Tags": as tags desbloqueadas (e qual está no perfil agora) e o
 // progresso de cada categoria. O cálculo do progresso mora em
@@ -243,21 +246,27 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
         // da tag (escrita no passado: "Dez giros na roleta…"). Progresso pela
         // métrica do banco; conquistada = barra cheia (a tag é para sempre,
         // mesmo que a contagem de hoje tenha caído, ex.: pôster trocado).
+        // 12/12/2026: cada linha mostra o prêmio da tag; a secreta ainda não
+        // ganha fica como "???" (nome, regra e contador escondidos).
         return gameTags.map((tag) => {
           const { metric, goal, game } = gameTagGoal(tag);
+          const local = GAME_TAGS.find((item) => item.id === tag.id);
+          const hidden = !tag.is_unlocked && !directorAll && (tag.requirement_data?.secret === true || local?.secret === true);
           const count = metric ? gameProgress[metric] : undefined;
-          const hasCounter = goal !== null && (tag.is_unlocked || count !== undefined);
+          const hasCounter = !hidden && goal !== null && (tag.is_unlocked || count !== undefined);
+          const parts = local ? gameRewardParts(local.reward, isPt) : [];
           return {
             key: tag.id,
-            emoji: tag.emoji,
-            name: tag.name,
-            description: (isPt && tag.requirement_description_pt) || tag.requirement_description,
+            emoji: hidden ? '❔' : tag.emoji,
+            name: hidden ? '???' : tag.name,
+            description: hidden ? t('customize.tags.secretGame') : (isPt && tag.requirement_description_pt) || tag.requirement_description,
             detail: tag.is_unlocked ? (isPt && tag.description_pt) || tag.description : undefined,
             progress: hasCounter ? (tag.is_unlocked ? Math.max(count ?? 0, goal as number) : count ?? 0) : null,
             goal: hasCounter ? goal : null,
             isUnlocked: tag.is_unlocked,
             category,
             game,
+            reward: parts.length ? t('customize.tags.reward', { reward: joinParts(parts, isPt) }) : undefined,
           };
         });
       case 'special':
@@ -296,7 +305,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
   const tagToggleButton = (name: string, emoji: string, category: TagCategoryId, compact = false) => {
     const isActive = activeTag?.name === name;
     const isSaving = savingName === name;
-    const style = tagCategoryStyle(category);
+    const style = tagCategoryStyle(category, name);
     return (
       <button
         onClick={() => handleUseTag({ name, emoji }, category)}
@@ -316,7 +325,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
   };
 
   const renderTagRow = (row: TagRow) => {
-    const { accent } = tagCategoryStyle(row.category);
+    const { accent } = tagCategoryStyle(row.category, row.game ?? row.name);
     const isActive = activeTag?.name === row.name;
     const pct = row.goal ? Math.min(100, ((row.progress || 0) / row.goal) * 100) : row.isUnlocked ? 100 : 0;
     return (
@@ -347,6 +356,11 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
             {row.detail && (
               <p className="mt-1 text-xs leading-snug" style={{ color: MIST, opacity: 0.8 }}>
                 {row.detail}
+              </p>
+            )}
+            {row.reward && (
+              <p className="mt-1.5 text-xs font-medium leading-snug" style={{ color: tagCategoryStyle(row.category, row.game ?? row.name).label }}>
+                {row.reward}
               </p>
             )}
             {row.note && (
@@ -392,7 +406,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
   const activeBlockStyle = (): React.CSSProperties => {
     if (!activeTag) return { background: VELVET, boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.1)' };
     if (activeTag.category === 'special') return { background: '#000', boxShadow: `inset 0 0 0 1px ${withAlpha(PAPER, 0.35)}` };
-    const { accent } = tagCategoryStyle(activeTag.category);
+    const { accent } = tagCategoryStyle(activeTag.category, activeTag.name);
     return {
       background: `linear-gradient(135deg, ${withAlpha(accent, 0.24)}, ${withAlpha(accent, 0.08)}), ${VELVET}`,
       boxShadow: `inset 0 0 0 1px ${withAlpha(accent, 0.45)}`,
@@ -407,13 +421,13 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
           <>
             <span
               className="grid place-items-center w-12 h-12 shrink-0 rounded-xl text-2xl leading-none"
-              style={{ background: NIGHT, boxShadow: `inset 0 0 0 1px ${withAlpha(tagCategoryStyle(activeTag.category).accent, 0.35)}` }}
+              style={{ background: NIGHT, boxShadow: `inset 0 0 0 1px ${withAlpha(tagCategoryStyle(activeTag.category, activeTag.name).accent, 0.35)}` }}
               aria-hidden
             >
               {activeTag.emoji}
             </span>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium" style={{ color: tagCategoryStyle(activeTag.category).label }}>
+              <p className="text-xs font-medium" style={{ color: tagCategoryStyle(activeTag.category, activeTag.name).label }}>
                 {t('customize.tags.currentlyActive')}
               </p>
               <p className="font-semibold truncate" style={{ color: PAPER }}>
@@ -451,7 +465,7 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
           <ul className="mt-3 flex flex-wrap gap-2.5">
             {pins.map((pin, idx) => {
               const isActive = activeTag?.name === pin.name;
-              const style = tagCategoryStyle(pin.category);
+              const style = tagCategoryStyle(pin.category, pin.name);
               return (
                 <li key={`${pin.category}-${pin.name}-${idx}`}>
                   <button
@@ -519,10 +533,12 @@ const TagPinsModal: React.FC<TagPinsModalProps> = ({ isOpen, onClose, userId, on
           </div>
         ) : category === 'games' ? (
           // Uma seção por jogo, na ordem da lista (Jackpot primeiro).
+          // 12/12/2026: o baú dos prêmios fechados fica no alto (só no próprio perfil).
           <div className="space-y-5">
+            {userId === session?.user?.id && <GameChestPanel variant="tags" />}
             {GAME_SECTIONS.filter((game) => rows.some((row) => (row.game ?? 'jackpot') === game)).map((game) => (
               <section key={game} aria-labelledby={`tags-game-${game}`}>
-                <h3 id={`tags-game-${game}`} className="mb-2.5 text-xs font-semibold uppercase tracking-wider" style={{ color: tagCategoryStyle('games').label }}>
+                <h3 id={`tags-game-${game}`} className="mb-2.5 text-xs font-semibold uppercase tracking-wider" style={{ color: tagCategoryStyle('games', game).label }}>
                   {t(`customize.tags.game.${game}`)}
                 </h3>
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">{rows.filter((row) => (row.game ?? 'jackpot') === game).map(renderTagRow)}</ul>

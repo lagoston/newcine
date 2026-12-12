@@ -441,7 +441,7 @@ export default function Community() {
           </div>
 
           {profile.active_tag && (
-            <span className={`mt-2 self-start inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium max-w-full ${tagCategoryStyle(profile.active_tag.category).pill}`}>
+            <span className={`mt-2 self-start inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-xs font-medium max-w-full ${tagCategoryStyle(profile.active_tag.category, profile.active_tag.name).pill}`}>
               <span aria-hidden>{profile.active_tag.emoji}</span>
               <span className="truncate">{profile.active_tag.name}</span>
             </span>

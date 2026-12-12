@@ -19,6 +19,10 @@ import { fetchStory, markStoryViewed, storyPoster, storyTitle, type FeedStory } 
 import StoryViewer from './feed/StoryViewer';
 import JackpotInviteCard from './posterJackpot/JackpotInviteCard';
 import PopcornLaunchCard, { popcornLaunchTitle } from './popcorn/PopcornLaunchCard';
+import GameChestPanel, { ChestIcon, gameChestTitle } from './GameChestPanel';
+
+// 12/12/2026: desde quando uma tag de Jogos nova chega com baú
+const GAME_CHEST_SINCE = Date.parse('2026-12-12T00:30:00Z');
 import PokerInviteActions from './poker/friends/PokerInviteActions';
 import { StatusPill, TradeCard } from './posterJackpot/PosterTradesPanel';
 import { acceptedToast, getMyTrades, respondTrade, tradeErrorCode, type PosterTrade } from '../lib/posterTrades';
@@ -49,7 +53,9 @@ interface Whisper {
   type: 'movie' | 'friend_request' | 'new_episode' | 'tag_unlocked' | 'story_like' | 'story_comment' | 'story_reply' | 'whisper_like'
     | 'jackpot_invite' | 'poster_trade' | 'poster_trade_result' | 'poker_invite'
     // popcorn_launch (11/12/2026): o anúncio da Pipoqueira e da pesca, com 10 pipocas (sistema)
-    | 'popcorn_launch';
+    | 'popcorn_launch'
+    // game_chest (12/12/2026): o baú com os prêmios das tags de Jogos já ganhas (sistema)
+    | 'game_chest';
   trade_id?: number | null;
   poker_room_id?: string | null;
   movie_id?: number;
@@ -88,7 +94,7 @@ const isStoryWhisper = (type: Whisper['type']) => type === 'story_like' || type 
 // indicação fica junto das indicações
 // 03/11/2026: o convite do Pôster Poker entra no mesmo filtro dos jogos (Jackpot).
 const isJackpotWhisper = (type: Whisper['type']) =>
-  type === 'jackpot_invite' || type === 'poster_trade' || type === 'poster_trade_result' || type === 'poker_invite' || type === 'popcorn_launch';
+  type === 'jackpot_invite' || type === 'poster_trade' || type === 'poster_trade_result' || type === 'poker_invite' || type === 'popcorn_launch' || type === 'game_chest';
 const filterOf = (type: Whisper['type']): Filter =>
   isStoryWhisper(type) ? 'story' : isJackpotWhisper(type) ? 'jackpot' : type === 'whisper_like' ? 'movie' : (type as Filter);
 
@@ -501,6 +507,13 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
         </span>
       );
     }
+    if (whisper.type === 'game_chest') {
+      return (
+        <span className="w-10 h-10 rounded-full grid place-items-center ring-1 ring-white/15" style={{ background: VELVET }} aria-hidden>
+          <ChestIcon />
+        </span>
+      );
+    }
     if (whisper.type === 'popcorn_launch') {
       return (
         <span className="w-10 h-10 rounded-full grid place-items-center ring-1 ring-white/15 text-xl" style={{ background: VELVET }} aria-hidden>
@@ -546,6 +559,8 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
           ? t('jackpot.launch.header')
           : whisper.type === 'popcorn_launch'
             ? popcornLaunchTitle(lang)
+          : whisper.type === 'game_chest'
+            ? gameChestTitle(lang)
           : whisper.type === 'tag_unlocked'
             ? t('indications.tagUnlockedHeader')
             : t('indications.newEpisodeLabel')}
@@ -663,6 +678,8 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
         return <JackpotInviteCard onPlay={() => overlays.open('jackpot', { tab: 'machine' })} />;
       case 'popcorn_launch':
         return <PopcornLaunchCard onPlay={() => overlays.open('popcorn', {})} />;
+      case 'game_chest':
+        return <GameChestPanel variant="whisper" />;
       case 'poster_trade':
       case 'poster_trade_result': {
         const trade = whisper.trade_id ? trades.get(whisper.trade_id) : undefined;
@@ -687,6 +704,7 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
       }
       case 'tag_unlocked':
         return (
+          <>
           <div className="mt-3 flex items-center gap-3.5">
             <span className="w-14 h-14 shrink-0 rounded-xl grid place-items-center text-3xl ring-1 ring-white/10" style={{ background: VELVET }} aria-hidden>
               {whisper.tag_emoji}
@@ -696,6 +714,10 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
               <span className="block mt-0.5 text-sm" style={{ color: MIST }}>{t('indications.tagUnlockedLabel')}</span>
             </span>
           </div>
+          {/* 12/12/2026: a tag de Jogos nova chega com um baú (só nos avisos
+              de agora em diante; os antigos já estão no baú do sussurro) */}
+          {whisper.tag_category === 'games' && new Date(whisper.created_at).getTime() >= GAME_CHEST_SINCE && <GameChestPanel variant="whisper" hideWhenEmpty />}
+          </>
         );
       default:
         return null;
@@ -758,7 +780,7 @@ export default function WhispersModal({ isOpen, onClose, onFriendAccepted }: Whi
       );
     }
 
-    if (whisper.type === 'jackpot_invite' || whisper.type === 'popcorn_launch') return null;
+    if (whisper.type === 'jackpot_invite' || whisper.type === 'popcorn_launch' || whisper.type === 'game_chest') return null;
 
     // Convite para a mesa com amigos: aposta da sala e Entrar/Recusar ali mesmo (03/11/2026).
     if (whisper.type === 'poker_invite') {

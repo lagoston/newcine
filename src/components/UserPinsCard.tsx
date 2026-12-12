@@ -45,7 +45,7 @@ const UserPinsCard: React.FC<UserPinsCardProps> = ({ userId, title, className = 
             <li
               key={`${pin.name}-${idx}`}
               title={pin.name}
-              className={`grid place-items-center w-10 h-10 rounded-xl text-xl leading-none ${tagCategoryStyle(pin.category).pill}`}
+              className={`grid place-items-center w-10 h-10 rounded-xl text-xl leading-none ${tagCategoryStyle(pin.category, pin.name).pill}`}
             >
               <span aria-hidden>{pin.emoji}</span>
               <span className="sr-only">{pin.name}</span>

@@ -1,4 +1,5 @@
 import type React from 'react';
+import { gameOfTagName, type GameId } from './tags';
 
 // Sistema visual do CineOracle — fonte única de verdade para cores, fonte
 // e os três oráculos. Toda tela redesenhada importa daqui, pra que o site
@@ -157,6 +158,17 @@ export type TagCategory = 'basic' | 'theme' | 'community' | 'oracle' | 'games' |
 export const TAG_GAMES_RED = '#D11A2A';
 export const TAG_GAMES_RED_TEXT = '#FFD4CC';
 export const TAG_GAMES_RED_LABEL = '#FF7A6E';
+// 12/12/2026 (pedido do Bruno: "ajustar tambem a cor das tags com tons de
+// vermelho diferente, salmão, etc."): cada jogo tem o seu vermelho. O Jackpot
+// fica no carmim de sempre; o pôquer vai para um escarlate mais alaranjado; a
+// pesca, para o salmão. Contraste conferido (pílula sobre VELVET / label sobre
+// NIGHT): carmim 9,7:1 e 7,5:1; escarlate 9,2:1 e 8,2:1; salmão 7,8:1 e 9,9:1.
+// As secretas usam a cor do jogo delas.
+export const GAME_TAG_COLORS: Record<GameId, { pill: string; accent: string; label: string }> = {
+  jackpot: { pill: 'bg-[#D11A2A]/35 text-[#FFD4CC] ring-1 ring-[#D11A2A]/60', accent: TAG_GAMES_RED, label: TAG_GAMES_RED_LABEL },
+  poker: { pill: 'bg-[#E8452C]/35 text-[#FFE0D2] ring-1 ring-[#E8452C]/60', accent: '#E8452C', label: '#FF8A66' },
+  fishing: { pill: 'bg-[#F28068]/30 text-[#FFE6DC] ring-1 ring-[#F28068]/60', accent: '#F28068', label: '#FFA48C' },
+};
 const tagCategoryBase = (category: string): { pill: string; accent: string } => {
   switch (category) {
     case 'games':
@@ -178,9 +190,15 @@ const tagCategoryBase = (category: string): { pill: string; accent: string } => 
 // `label`: a cor do texto miúdo na cor da categoria (título de seção, "Ativa no
 // momento", contadores) — igual ao accent, menos em Jogos, cujo accent escuro
 // não tem contraste para texto pequeno.
-export const tagCategoryStyle = (category: string): { pill: string; accent: string; label: string } => {
+// `nameOrGame` (12/12/2026): o nome da tag de Jogos (ou o jogo), para a cor do
+// jogo dela; sem ele, Jogos fica no carmim do Jackpot.
+export const tagCategoryStyle = (category: string, nameOrGame?: string | null): { pill: string; accent: string; label: string } => {
+  if (category === 'games') {
+    const game = nameOrGame && nameOrGame in GAME_TAG_COLORS ? (nameOrGame as GameId) : gameOfTagName(nameOrGame);
+    return GAME_TAG_COLORS[game ?? 'jackpot'];
+  }
   const s = tagCategoryBase(category);
-  return { ...s, label: category === 'games' ? TAG_GAMES_RED_LABEL : s.accent };
+  return { ...s, label: s.accent };
 };
 
 export type OracleId = 'bogart' | 'fincher' | 'cypher';
