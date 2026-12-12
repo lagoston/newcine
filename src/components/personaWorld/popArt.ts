@@ -3,6 +3,7 @@ import { faceX, faceY, pokeFrame, type Ctx } from './pixel';
 import type { ItemEnv, Kit } from './studio';
 
 // Os móveis da Pipoqueira no estúdio (11/12/2026): o aquário e o robô pipoqueiro.
+// 12/12/2026: e a canoa da Trilha do Brejo (no fim do arquivo).
 //
 // Pedido do Bruno (10/12/2026): "ela vende o aquário para o usuário, item de
 // estúdio", "um convite de amigo que adiciona o item robô pipoqueiro" e "O
@@ -13,7 +14,7 @@ import type { ItemEnv, Kit } from './studio';
 // morreu de fome boia em cima. O robô é um brinquedo de lata dos anos 30 com a
 // barriga de saquinho de pipoca.
 //
-// Este arquivo só baixa para quem tem um dos dois (festArtSlot.ts → popArt()).
+// Este arquivo só baixa para quem tem um deles (festArtSlot.ts → popArt()).
 
 export const FISHTANK = { w: 1.4, d: 0.7, h: 22 };
 export const ROBOT = { w: 0.6, d: 0.6, h: 18 };
@@ -173,11 +174,137 @@ function drawRobot(k: Kit, ctx: Ctx, x: number, y: number, tick: number, still: 
   if (pop >= 0) k.px(ctx, tip[0] + 2 + (pop >> 1), tip[1] - 5 - (pop < 4 ? pop : 8 - pop), '#FFF8E0', 2, 2);
 }
 
+// ---------------------------------------------------------------------------
+// A canoa da Trilha do Brejo (12/12/2026)
+// ---------------------------------------------------------------------------
+// Pedido do Bruno (11/12/2026, 22h49, com o documento do projeto): "A estufa
+// sai da loja e entra uma canoa amarrada num cais com lanterna, em pixel art
+// [...] é de onde saem os dados, como a pipoqueira solta os saquinhos" e "a
+// lanterna acende quando há dado para jogar".
+//
+// Uma canoa de madeira escura pousada numa poça do brejo, amarrada a um toco
+// de cais com o poste da lanterna. A lanterna fica acesa (verde-água, com um
+// pisca lento) enquanto world.pop.dice > 0 e apagada sem dado: é o aviso da
+// sala, por isso a canoa não tem balão. Tocada, a canoa balança.
+//
+// A poça cobre o chão inteiro do móvel, então cada quadro redesenha tudo (são
+// poucos polígonos) e nada do quadro de antes sobra.
+export const CANOE = { w: 1.3, d: 0.8, h: 20 };
+
+const BOG = '#0F2B2A';
+const BOG_LIGHT = '#16403A';
+const GLINT = '#BFF5EA';
+const HULL = '#3B2416';
+const HULL_IN = '#1A100B';
+const PIER = '#5B4630';
+const POST = '#2E2118';
+const ROPE = '#CDB98A';
+// o verde-água da lanterna acesa (#5ef2e0), também em halo
+const LANTERN = '#5EF2E0';
+const LANTERN_RGB = '94,242,224';
+
+function drawCanoe(k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv, tick: number, still: boolean) {
+  const { w, d } = CANOE;
+  const lit = (env.world.pop?.dice ?? 0) > 0;
+  const poke = still ? -1 : pokeFrame('canoe');
+  const rocking = poke >= 0 && poke < 16;
+  // parada, a canoa sobe e desce um ponto bem devagar; tocada, balança
+  const bob = rocking ? (poke % 4 < 2 ? 2 : 0) : !still && tick % 48 >= 24 ? 1 : 0;
+  // a poça: um losango de cantos cortados, com o miolo mais claro
+  const pond = (inset: number, cut: number, color: string) =>
+    k.poly(
+      ctx,
+      [
+        k.iso(x + cut, y + inset),
+        k.iso(x + w - cut, y + inset),
+        k.iso(x + w - inset, y + cut),
+        k.iso(x + w - inset, y + d - cut),
+        k.iso(x + w - cut, y + d - inset),
+        k.iso(x + cut, y + d - inset),
+        k.iso(x + inset, y + d - cut),
+        k.iso(x + inset, y + cut),
+      ],
+      color,
+    );
+  pond(0.03, 0.22, BOG);
+  pond(0.12, 0.3, BOG_LIGHT);
+  // o brilho vítreo: dois reflexos claros que escorregam um ponto de vez em quando
+  const slide = !still && (tick >> 3) % 2 ? 1 : 0;
+  const shine = k.iso(x + 0.82, y + 0.68);
+  k.px(ctx, shine[0] + slide, shine[1], GLINT, 3, 1);
+  const shine2 = k.iso(x + 1.0, y + 0.2);
+  k.px(ctx, shine2[0] - slide, shine2[1], GLINT, 2, 1);
+  // uma folha de vitória-régia e dois juncos no canto do fundo
+  const pad = k.iso(x + 1.12, y + 0.6);
+  k.px(ctx, pad[0], pad[1], '#2F7A4A', 2, 1);
+  const reed = k.iso(x + 1.16, y + 0.14);
+  k.px(ctx, reed[0], reed[1] - 6, '#2C5A3A', 1, 6);
+  k.px(ctx, reed[0], reed[1] - 8, '#6B4420', 1, 2);
+  k.px(ctx, reed[0] - 2, reed[1] - 4, '#2C5A3A', 1, 4);
+  // o toco de cais: três tábuas gastas
+  k.box(ctx, x + 0.05, y + 0.18, 0, 0.28, 0.44, 3, PIER);
+  const plank = k.iso(x + 0.05, y + 0.62, 0);
+  faceY(ctx, plank, 1, 0, 1, 2, k.dark(PIER, 0.5));
+  // a sombra da canoa na água
+  k.poly(ctx, [k.iso(x + 0.4, y + 0.42), k.iso(x + 1.26, y + 0.42), k.iso(x + 1.26, y + 0.66), k.iso(x + 0.4, y + 0.66)], k.dark(BOG, 0.35));
+  // a canoa: a proa de trás, o casco e a proa da frente (as pontas, mais altas)
+  k.box(ctx, x + 0.4, y + 0.43, bob + 1, 0.1, 0.14, 3, HULL);
+  k.box(ctx, x + 0.5, y + 0.36, bob, 0.66, 0.28, 3, HULL);
+  k.poly(ctx, [k.iso(x + 0.55, y + 0.41, bob + 3), k.iso(x + 1.11, y + 0.41, bob + 3), k.iso(x + 1.11, y + 0.59, bob + 3), k.iso(x + 0.55, y + 0.59, bob + 3)], HULL_IN);
+  // o banco
+  k.poly(ctx, [k.iso(x + 0.78, y + 0.4, bob + 3), k.iso(x + 0.88, y + 0.4, bob + 3), k.iso(x + 0.88, y + 0.6, bob + 3), k.iso(x + 0.78, y + 0.6, bob + 3)], '#7A5433');
+  k.box(ctx, x + 1.16, y + 0.43, bob + 1, 0.1, 0.14, 3, HULL);
+  // tocada: a água abre em ondinhas nas duas pontas
+  if (rocking) {
+    const stern = k.iso(x + 0.36, y + 0.68);
+    const bow = k.iso(x + 1.24, y + 0.7);
+    const out = poke >> 2;
+    k.px(ctx, stern[0] - out, stern[1], GLINT, 2, 1);
+    k.px(ctx, bow[0] + out, bow[1], GLINT, 2, 1);
+  }
+  // o poste do cais e a corda até a proa
+  const foot = k.iso(x + 0.19, y + 0.36, 3);
+  const px = Math.round(foot[0]);
+  const py = Math.round(foot[1]);
+  const tie = k.iso(x + 0.44, y + 0.5, bob + 4);
+  for (let i = 1; i <= 3; i += 1) k.px(ctx, Math.round(px + ((tie[0] - px) * i) / 3), Math.round(py - 3 + ((tie[1] - py + 3) * i) / 3) + (i === 2 ? 1 : 0), ROPE);
+  k.px(ctx, px - 1, py - 15, POST, 2, 15);
+  k.px(ctx, px - 1, py - 4, ROPE, 2, 1);
+  k.px(ctx, px - 1, py - 16, POST, 5, 1);
+  // a lanterna, pendurada no braço do poste
+  const lx = px + 2;
+  const ly = py - 15;
+  // o pisca lento: 4 segundos (32 quadros), um pouco mais fraca no fim
+  const strong = still || tick % 32 < 22;
+  if (lit) {
+    // o halo, em dois losangos; e o reflexo dela na água
+    const halo = (r: number, alpha: number) => {
+      ctx.fillStyle = `rgba(${LANTERN_RGB},${alpha})`;
+      for (let dy = -r; dy <= r; dy += 1) ctx.fillRect(lx + 1 - (r - Math.abs(dy)), ly + 2 + dy, (r - Math.abs(dy)) * 2 + 1, 1);
+    };
+    halo(strong ? 4 : 3, 0.16);
+    halo(2, strong ? 0.34 : 0.22);
+    const glow = k.iso(x + 0.3, y + 0.7);
+    ctx.fillStyle = `rgba(${LANTERN_RGB},${strong ? 0.7 : 0.4})`;
+    ctx.fillRect(Math.round(glow[0]) + slide, Math.round(glow[1]), 2, 1);
+  }
+  k.px(ctx, lx, ly, '#1B1420', 3, 1);
+  k.px(ctx, lx, ly + 1, lit ? LANTERN : '#24413D', 3, 3);
+  k.px(ctx, lx + 1, ly + 2, lit ? (strong ? '#F2FFFC' : '#B8FBF1') : '#3B5A55', 1, 1);
+  k.px(ctx, lx, ly + 4, '#1B1420', 3, 1);
+}
+
+// 12/12/2026: a canoa entrou na mesma vaga (um só arquivo sob demanda)
 registerPopArt({
-  draw: (id, k, ctx, x, y, env) => (id === 'fishtank' ? drawFishtank(k, ctx, x, y, env, 0, true, true) : drawRobot(k, ctx, x, y, 0, true, true)),
+  draw: (id, k, ctx, x, y, env) => {
+    if (id === 'canoe') drawCanoe(k, ctx, x, y, env, 0, true);
+    else if (id === 'fishtank') drawFishtank(k, ctx, x, y, env, 0, true, true);
+    else drawRobot(k, ctx, x, y, 0, true, true);
+  },
   paint: (id, k, ctx, x, y, env, tick, still) => {
     if (still) return;
-    if (id === 'fishtank') drawFishtank(k, ctx, x, y, env, tick, false, false);
+    if (id === 'canoe') drawCanoe(k, ctx, x, y, env, tick, false);
+    else if (id === 'fishtank') drawFishtank(k, ctx, x, y, env, tick, false, false);
     else drawRobot(k, ctx, x, y, tick, false, false);
   },
 });

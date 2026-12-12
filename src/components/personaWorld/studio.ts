@@ -118,7 +118,8 @@ export const NO_EXTRAS: StudioExtras = { jackpot: 'on', poker: false };
 // 17/11/2026: cada móvel de humor é tocável com o próprio nome (abre o cartão dele).
 // e (17/11/2026) os móveis da Cobra: o toca-discos e o rifle de parede (este em draw.ts).
 // 11/12/2026: a pipoqueira, o aquário e o robô (abrem o modal da Pipoqueira)
-export type SpotKind = 'jackpot' | 'poker' | 'book' | 'terror' | 'posters' | 'screen' | 'moth' | 'shelves' | 'turntable' | 'rifle' | 'tree' | 'popcorn' | 'fishtank' | 'robot' | MoodItemId;
+// 12/12/2026: a canoa (abre o modal da Trilha do Brejo)
+export type SpotKind = 'jackpot' | 'poker' | 'book' | 'terror' | 'posters' | 'screen' | 'moth' | 'shelves' | 'turntable' | 'rifle' | 'tree' | 'popcorn' | 'fishtank' | 'robot' | 'canoe' | MoodItemId;
 export interface Rect {
   x: number;
   y: number;
@@ -221,7 +222,8 @@ const WALL_GAP = 0.12;
 // 30/11/2026: saiu a caixa do Arquivo (Bruno: "Remova o item caixa do arquivo,
 // que não é ganho por progressão de estúdio nem por nada"). Um arranjo salvo
 // que ainda cite 'archive' é ignorado (resolvePlaces só olha o que a pessoa tem).
-export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | 'lamp' | 'fishtank' | 'robot' | MoodItemId;
+// 12/12/2026: e a canoa da Trilha do Brejo.
+export type ItemId = 'slot' | 'book' | 'table' | 'terror' | 'armchair' | 'popcorn' | 'plant' | 'chair' | 'fox' | 'tank' | 'turntable' | 'tree' | 'lamp' | 'fishtank' | 'robot' | 'canoe' | MoodItemId;
 type SolidId = ItemId | 'projector';
 
 // O que os desenhos precisam saber de quem é o estúdio.
@@ -866,6 +868,29 @@ const ITEMS: ItemDef[] = [
       pad: item.art.pad,
     }),
   ),
+  // 12/12/2026 (a Trilha do Brejo): a canoa comprada na Banca da Cobra. Pedido
+  // do Bruno (11/12/2026, 22h49): "A estufa sai da loja e entra uma canoa
+  // amarrada num cais com lanterna, em pixel art [...] é de onde saem os dados,
+  // como a pipoqueira solta os saquinhos". O desenho mora em popArt.ts (chega
+  // sob demanda, como o aquário e o robô).
+  // Fica POR ÚLTIMO na lista de propósito: é a ordem em que os móveis disputam
+  // um lugar (resolvePlaces), então a canoa nunca tira do lugar um móvel que a
+  // pessoa já tinha. O lugar de costume é o 0 (o do fundo, à esquerda da
+  // máquina do Jackpot), que só a redoma das almas também quer; com a redoma
+  // lá, a canoa vai para o lugar vazio mais perto (e nunca sozinha para a
+  // frente da máquina ou do guia: KEEP_CLEAR).
+  {
+    id: 'canoe',
+    w: 1.3,
+    d: 0.8,
+    h: 20,
+    home: 0,
+    owned: (env) => Boolean((env.world.preview || env.world.pop?.canoe) && popArt()),
+    draw: (k, ctx, x, y, env) => popArt()?.draw('canoe', k, ctx, x, y, env),
+    paint: (k, ctx, x, y, env, tick, still) => popArt()?.paint('canoe', k, ctx, x, y, env, tick, still),
+    spot: 'canoe',
+    pad: 3,
+  },
 ];
 // os que a pessoa pode mudar de lugar, na ordem em que disputam um lugar
 export const MOVABLE: ItemId[] = ITEMS.filter((item) => item.home !== undefined).map((item) => item.id as ItemId);
@@ -962,7 +987,8 @@ export function resolvePlaces(all: ItemId[], saved: Record<string, number>, stor
       (option) =>
         !taken.has(option.index) &&
         !(option.index === CORNER_PLACE && id !== 'lamp') &&
-        !((isMoodItem(id) || id === 'turntable' || id === 'tree') && KEEP_CLEAR.includes(option.index)),
+        // 12/12/2026: nem a canoa (o poste da lanterna taparia a máquina)
+        !((isMoodItem(id) || id === 'turntable' || id === 'tree' || id === 'canoe') && KEEP_CLEAR.includes(option.index)),
     );
     if (!free) return;
     at[id] = free.index;
@@ -987,7 +1013,8 @@ export function studioLayout(k: Kit, world: PersonaWorld, st: WorldState, extras
   // 01/12/2026: e o nível da árvore e do portal que dá para desenhar agora (o
   // desenho e o brilho mudam com ele; o II e o III chegam sob demanda)
   // 11/12/2026: e o aquário e o robô da Pipoqueira, quando o desenho deles chega (com os peixes de agora)
-  const variant = `${st.stage}|${looksKey(world)}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}|${drawableFestLevel(world, TREE_TAG)}${drawableFestLevel(world, TERROR_TAG)}|${(world.preview || world.pop?.tank || world.pop?.robot) && popArt() ? JSON.stringify(world.pop) : ''}`;
+  // 12/12/2026: e a canoa da Trilha (com os dados de agora: a lanterna acende ou apaga)
+  const variant = `${st.stage}|${looksKey(world)}|${extras.jackpot}|${extras.poker ? 1 : 0}|${extras.treeGift ? 1 : 0}|${tints.join('')}|${moods}|${world.items.join(',')}|${drawableFestLevel(world, TREE_TAG)}${drawableFestLevel(world, TERROR_TAG)}|${(world.preview || world.pop?.tank || world.pop?.robot || world.pop?.canoe) && popArt() ? JSON.stringify(world.pop) : ''}`;
   let byVariant = layouts.get(world);
   if (!byVariant) {
     byVariant = new Map();

@@ -25,6 +25,9 @@ export interface TabProps {
   openGuide: () => void;
   // 11/12/2026: abre a escolha da cidade (a Passagem da Banca da Cobra)
   openTravel: () => void;
+  // 12/12/2026: fecha a Pipoqueira e abre a Trilha do Brejo (o botão da canoa
+  // na Banca da Cobra; a Trilha é outro modal, como o Aquário)
+  openTrail?: () => void;
 }
 
 // 05:12:40

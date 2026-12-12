@@ -223,6 +223,19 @@ export function useStudioDoors(options: {
           ) : undefined,
         onClick: toPopcorn('tank'),
       };
+      // 12/12/2026 (a Trilha do Brejo; Bruno, 11/12, 22h49: a canoa "é de onde
+      // saem os dados, como a pipoqueira solta os saquinhos"): tocar na canoa
+      // abre o modal da Trilha. Sem balão por cima: "a lanterna acende quando
+      // há dado para jogar" e isso já avisa (popArt.ts).
+      if (world.pop.canoe) {
+        hotspots.canoe = {
+          label: t('studio.spots.canoe'),
+          onClick: () => {
+            pokeItem('canoe');
+            overlays.open('trilha', {});
+          },
+        };
+      }
     }
     // os móveis da Cobra (17/11/2026): tocar só faz reagir (o toca-discos
     // toca um pouco; o rifle dispara a bandeirinha). Só viram botão se a

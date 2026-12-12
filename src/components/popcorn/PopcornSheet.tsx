@@ -30,8 +30,12 @@ import '../../styles/popcorn.css';
 //   • Pipoqueira: a bandeja (um saquinho a cada 24 h, 12 h com o robô), as
 //     três missões do dia que adiantam o relógio e o robô de quem traz um amigo;
 //   • Banca da Cobra: onde pipoca vira o aquário (30), o kit dele (60), o
-//     Guia de Pesca (5), fichas comuns do Jackpot (3 cada) e os enfeites. O
-//     pântano está na vitrine, "fora de serviço".
+//     Guia de Pesca (5), fichas comuns do Jackpot (3 cada) e os enfeites.
+//     12/12/2026: a Casinha do pântano ("fora de serviço") saiu e entrou a
+//     canoa (20), que abre a Trilha do Brejo (outro modal, a camada `trilha`),
+//     com a prateleira da Trilha (o dado avulso e os itens comuns). Pedido do
+//     Bruno (11/12/2026, 22h49): "A estufa sai da loja e entra uma canoa
+//     amarrada num cais com lanterna". O kit do pântano segue fechado.
 //
 //   O Aquário (abre pelo aquário do estúdio; é o minijogo desse móvel)
 //   • Aquário: os peixes de verdade, limpar o vidro (a cada 24 h, rende uma
@@ -132,8 +136,15 @@ const PopcornSheet: React.FC<{ open: boolean; onClose: () => void; initialTab?: 
     [game, onClose],
   );
 
+  // 12/12/2026: a canoa da banca abre a Trilha do Brejo (fecha este modal e abre aquele, como `go`)
+  const openTrail = useCallback(() => {
+    setOver(null);
+    onClose();
+    overlays.open('trilha', {});
+  }, [onClose]);
+
   const tank = state?.tank ?? null;
-  const props: TabProps | null = state && userId ? { c, isPt, state, userId, clock, apply, reload, go, openGuide, openTravel } : null;
+  const props: TabProps | null = state && userId ? { c, isPt, state, userId, clock, apply, reload, go, openGuide, openTravel, openTrail } : null;
 
   return (
     <OracleSheet open={open} onClose={onClose} title={c.titles[game]} size="lg" skin="pixel" bodyClassName={`pop-root pop-root--${game}`} contentKey={over ?? tab}>

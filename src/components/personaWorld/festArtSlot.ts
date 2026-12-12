@@ -31,7 +31,8 @@ const listeners = new Set<() => void>();
 
 // 11/12/2026 (a Pipoqueira): a mesma vaga serve o aquário e o robô pipoqueiro
 // (popArt.ts), que só baixam para quem tem um dos dois.
-type PopId = 'fishtank' | 'robot';
+// 12/12/2026: e a canoa da Trilha do Brejo (comprada na Banca da Cobra)
+type PopId = 'fishtank' | 'robot' | 'canoe';
 export interface PopArt {
   draw: (id: PopId, k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv) => void;
   paint: (id: PopId, k: Kit, ctx: Ctx, x: number, y: number, env: ItemEnv, tick: number, still: boolean) => void;

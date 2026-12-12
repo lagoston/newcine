@@ -175,7 +175,12 @@ export interface PersonaWorld {
   // 11/12/2026 (a Pipoqueira): o aquário e o robô do estúdio, os peixes vivos
   // (as espécies), os enfeites, o limo do vidro e os saquinhos prontos
   // 11/12/2026: hungry = peixes vivos que passaram dos 7 dias sem comer (o balão em cima do aquário)
-  pop?: { tank: boolean; robot: boolean; fish: string[]; dead: number; decor: string[]; dirty: number; ready: number; hungry?: number } | null;
+  // 12/12/2026 (a Trilha do Brejo; Bruno, 11/12, 22h49: "A estufa sai da loja e
+  // entra uma canoa amarrada num cais com lanterna [...] é de onde saem os
+  // dados, como a pipoqueira solta os saquinhos"): canoe = a pessoa tem a
+  // canoa; dice = dados prontos para jogar (0 a 3; "a lanterna acende quando há
+  // dado para jogar"). Opcionais: o APK e o cache de antes não mandam os dois.
+  pop?: { tank: boolean; robot: boolean; fish: string[]; dead: number; decor: string[]; dirty: number; ready: number; hungry?: number; canoe?: boolean; dice?: number } | null;
   // os bichinhos: em que nota (a contagem de títulos avaliados) cada um
   // chegou, isto é, a 200ª da curadoria do oráculo dele (null = ainda não)
   pets: Record<PetId, number | null>;

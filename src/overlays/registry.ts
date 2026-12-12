@@ -50,6 +50,12 @@ export interface PopcornParams {
   tab?: 'machine' | 'shop' | 'tank' | 'lake';
 }
 
+// 12/12/2026: a Trilha do Brejo (pedido do Bruno, 11/12/2026, 22h49: "Implante
+// esse modal com maestria"): o jogo do pântano, com as abas Mapa, Grupo e Álbum
+export interface TrilhaParams {
+  tab?: 'map' | 'party' | 'album';
+}
+
 export type OverlaySpec = {
   // o menu do título (MovieDetailsModal)
   title: TitleParams;
@@ -57,6 +63,8 @@ export type OverlaySpec = {
   jackpot: JackpotParams;
   // o modal da Pipoqueira
   popcorn: PopcornParams;
+  // o modal da Trilha do Brejo
+  trilha: TrilhaParams;
 };
 export type OverlayKind = keyof OverlaySpec;
 
@@ -87,4 +95,5 @@ export const OVERLAYS: OverlayRegistry = {
   },
   jackpot: { load: () => import('./layers/JackpotLayer') },
   popcorn: { load: () => import('./layers/PopcornLayer') },
+  trilha: { load: () => import('./layers/TrilhaLayer') },
 };

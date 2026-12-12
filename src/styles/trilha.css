@@ -1,0 +1,1533 @@
+/* O modal da Trilha do Brejo (12/12/2026).
+   Pedido do Bruno (11/12/2026, 22h49): "Implante esse modal com maestria [...]
+   Estilo habbo de sempre com uma pegada Dark Fantasy Frutiger Aero".
+
+   Como virou tela: a TEXTURA continua de pixel (a mesma casca dos outros jogos,
+   desenhos pequenos ampliados sem suavizar, canto em degrau, a letra Pixelify).
+   A PELE é outra, só deste modal:
+     • Dark Fantasy: pântano de noite. Petróleo (#0f1a24 → #143642), musgo
+       (#2f5d3a) e violeta (#5b3f8c), com luz que vem de dentro das coisas.
+     • Frutiger Aero: os painéis são "vidro molhado": um degradê aqua
+       translúcido, um reflexo branco em arco no topo (o gloss), bolhas, orbes
+       bioluminescentes (#5ef2e0, #9bffcb) e gotas de orvalho. Os botões são
+       pílulas de vidro, com o arredondado em degraus de pixel.
+   Não há vidro de verdade (backdrop-filter): ele pesa na bateria e o Protocolo
+   Reborn pede o contrário. O brilho é degradê e pronto.
+
+   Um só espetáculo: a jogada (o dado gira, o número aparece grande, o grupo
+   anda, o cartão abre). O resto é calmo. Toda animação infinita mexe só em
+   transform e opacity, e some com "reduzir movimento" (o bloco no fim).
+   Este arquivo só baixa com o modal (TrilhaSheet é um pedaço lazy). */
+
+.tr-root {
+  --tr-night: #0f1a24;
+  --tr-deep: #143642;
+  --tr-moss: #2f5d3a;
+  --tr-violet: #5b3f8c;
+  --tr-glow: #5ef2e0;
+  --tr-mint: #9bffcb;
+  --tr-text: #e8fbf6;
+  --tr-dim: #b4d6d6;
+  --tr-ink: #061318;
+  --tr-line: rgba(158, 255, 236, 0.5);
+  --tr-gold: #ffd76a;
+  --tr-hurt: #ff9aa8;
+  /* a Cobra (um desenho da Pipoqueira) usa este tamanho de ponto */
+  --pop-px: 2px;
+  /* o canto em degrau: um quadradinho de 3 px a menos em cada ponta */
+  --tr-notch: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px);
+  /* a pílula: o canto arredondado em dois degraus */
+  --tr-pill: polygon(
+    6px 0,
+    calc(100% - 6px) 0,
+    calc(100% - 6px) 3px,
+    calc(100% - 3px) 3px,
+    calc(100% - 3px) 6px,
+    100% 6px,
+    100% calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 6px),
+    calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px),
+    calc(100% - 6px) 100%,
+    6px 100%,
+    6px calc(100% - 3px),
+    3px calc(100% - 3px),
+    3px calc(100% - 6px),
+    0 calc(100% - 6px),
+    0 6px,
+    3px 6px,
+    3px 3px,
+    6px 3px
+  );
+  position: relative;
+  min-height: 100%;
+  padding: 0 10px;
+  color: var(--tr-text);
+  font-family: 'CineOracle Glyphs', 'Pixelify Sans', ui-monospace, monospace;
+  font-size: 15px;
+  line-height: 1.35;
+  /* na Pixelify o "fi" ligado vira um "A" (ficha, filme): sem ligaduras, como no resto do site */
+  font-variant-ligatures: none;
+  font-feature-settings:
+    'liga' 0,
+    'clig' 0;
+  /* o pântano de noite: o céu de petróleo, um clarão violeta e a água de musgo no pé */
+  background:
+    radial-gradient(120px 90px at 12% 18%, rgba(94, 242, 224, 0.14), transparent 70%),
+    radial-gradient(160px 120px at 88% 34%, rgba(91, 63, 140, 0.42), transparent 72%),
+    radial-gradient(180px 120px at 30% 82%, rgba(47, 93, 58, 0.4), transparent 72%),
+    linear-gradient(180deg, #0f1a24 0%, #143642 58%, #17392f 100%);
+}
+/* a casca de pixel é roxa nos outros modais; aqui ela pega o petróleo do brejo */
+.os-pixel:has(.tr-root) .os-pixel-in {
+  background: #0f1a24;
+}
+.os-pixel:has(.tr-root) .os-head {
+  background: linear-gradient(180deg, #1c4753, #102630);
+  border-bottom-color: rgba(158, 255, 236, 0.28);
+}
+.os-pixel:has(.tr-root) {
+  --px-line: rgba(158, 255, 236, 0.42);
+}
+.tr-root button {
+  font: inherit;
+  color: inherit;
+}
+.tr-root :focus-visible {
+  outline: 3px dashed var(--tr-mint);
+  outline-offset: -6px;
+}
+.tr-root p,
+.tr-root h3,
+.tr-root ul,
+.tr-root ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* os desenhos do jogo são pequenos e ampliados sem suavizar */
+.tr-root img,
+.tr-root canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.tr-h {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #f4fffb;
+}
+.tr-h--section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 2px 8px;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+.tr-fine {
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--tr-dim);
+}
+.tr-fine--glow {
+  color: var(--tr-mint);
+}
+.tr-center {
+  text-align: center;
+}
+.tr-line {
+  font-size: 16px;
+}
+.tr-line--glow {
+  color: var(--tr-mint);
+  font-weight: 700;
+}
+.tr-line--hurt {
+  color: var(--tr-hurt);
+  font-weight: 700;
+}
+.tr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tr-stars {
+  display: inline-flex;
+  gap: 2px;
+}
+.tr-tag {
+  display: inline-block;
+  padding: 1px 6px;
+  background: rgba(6, 19, 24, 0.7);
+  border: 2px solid var(--tr-line);
+  color: var(--tr-mint);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.tr-tag--foe {
+  border-color: rgba(255, 154, 168, 0.6);
+  color: var(--tr-hurt);
+}
+.tr-tag--have {
+  background: var(--tr-mint);
+  border-color: var(--tr-mint);
+  color: var(--tr-ink);
+}
+.tr-rarity {
+  display: inline-block;
+  padding: 0 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--tr-ink);
+  background: #c9d6d6;
+}
+.tr-rarity--rare {
+  background: #7fd0ff;
+}
+.tr-rarity--epic {
+  background: #c9a4ff;
+}
+.tr-rarity--legendary {
+  background: var(--tr-gold);
+}
+
+/* ------------------------------------------------------- o vidro molhado */
+/* o painel: o fio claro, o degradê aqua e, por cima, o reflexo em arco */
+.tr-glass {
+  position: relative;
+  border: 2px solid var(--tr-line);
+  border-bottom-width: 4px;
+  border-bottom-color: rgba(6, 19, 24, 0.75);
+  background: linear-gradient(180deg, rgba(94, 242, 224, 0.2) 0%, rgba(30, 84, 96, 0.5) 34%, rgba(15, 30, 40, 0.82) 100%);
+  clip-path: var(--tr-notch);
+}
+/* o gloss do Frutiger Aero: um arco branco no topo, recortado em degraus */
+.tr-glass::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  right: 4px;
+  height: 22px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05));
+  clip-path: polygon(0 0, 100% 0, 100% 40%, calc(100% - 6px) 40%, calc(100% - 6px) 60%, calc(100% - 18px) 60%, calc(100% - 18px) 80%, calc(100% - 42px) 80%, calc(100% - 42px) 100%, 42px 100%, 42px 80%, 18px 80%, 18px 60%, 6px 60%, 6px 40%, 0 40%);
+}
+/* as gotas de orvalho: três pontos claros num canto */
+.tr-glass::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  width: 22px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0.55;
+  background:
+    linear-gradient(#fff, #fff) 0 6px / 3px 3px no-repeat,
+    linear-gradient(var(--tr-glow), var(--tr-glow)) 9px 0 / 5px 5px no-repeat,
+    linear-gradient(#fff, #fff) 10px 1px / 2px 2px no-repeat,
+    linear-gradient(var(--tr-mint), var(--tr-mint)) 19px 10px / 3px 3px no-repeat;
+}
+.tr-glass > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* ---------------------------------------------------------------- botões */
+.tr-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 18px 9px;
+  border: 0;
+  /* vidro escuro: o brilho em cima, o corpo translúcido, a sombra de pixel embaixo */
+  background: linear-gradient(180deg, rgba(190, 255, 244, 0.34) 0%, rgba(94, 242, 224, 0.16) 46%, rgba(20, 54, 66, 0.9) 47%, rgba(15, 30, 40, 0.95) 100%);
+  box-shadow:
+    inset 0 0 0 2px var(--tr-line),
+    inset 0 -5px 0 rgba(0, 0, 0, 0.42);
+  color: var(--tr-text) !important;
+  font-size: 16px;
+  font-weight: 700;
+  clip-path: var(--tr-pill);
+  cursor: pointer;
+}
+/* a ação principal: verde-água brilhante */
+.tr-btn--aqua {
+  background: linear-gradient(180deg, #d6fff7 0%, #8ff8ea 44%, #3fdcc8 45%, #1fb09f 100%);
+  box-shadow:
+    inset 0 0 0 2px #0b5d55,
+    inset 0 -5px 0 rgba(4, 60, 54, 0.55);
+  color: #04231f !important;
+}
+.tr-btn--violet {
+  background: linear-gradient(180deg, #d9c6ff 0%, #a987e6 44%, #6f4fb0 45%, #4a327c 100%);
+  box-shadow:
+    inset 0 0 0 2px #2c1a55,
+    inset 0 -5px 0 rgba(20, 8, 50, 0.55);
+  color: #fff !important;
+}
+.tr-btn--moss {
+  background: linear-gradient(180deg, #c9f5c4 0%, #7fcf83 44%, #3f8a4c 45%, #2f5d3a 100%);
+  box-shadow:
+    inset 0 0 0 2px #17351f,
+    inset 0 -5px 0 rgba(8, 30, 14, 0.55);
+  color: #04200c !important;
+}
+.tr-btn--ember {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 154, 168, 0.7),
+    inset 0 -5px 0 rgba(0, 0, 0, 0.42);
+  color: #ffd3da !important;
+}
+.tr-btn--small {
+  min-height: 44px;
+  padding: 4px 12px 8px;
+  font-size: 15px;
+}
+.tr-btn--big {
+  width: 100%;
+  min-height: 58px;
+  font-size: 21px;
+}
+.tr-btn:active:not(:disabled) {
+  transform: translateY(2px);
+}
+.tr-btn:disabled {
+  background: #22343c;
+  box-shadow:
+    inset 0 0 0 2px #46606a,
+    inset 0 -5px 0 rgba(0, 0, 0, 0.3);
+  color: #a3bcc0 !important;
+  cursor: default;
+}
+.tr-btn:disabled img {
+  opacity: 0.45;
+}
+.tr-btn.is-busy {
+  opacity: 0.7;
+}
+.tr-btn--aqua:focus-visible,
+.tr-btn--moss:focus-visible {
+  outline-color: var(--tr-ink);
+}
+.tr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tr-actions--start {
+  justify-content: flex-start;
+}
+/* "lembra: Shrek": o link do filme */
+.tr-film {
+  display: block;
+  min-height: 28px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  text-align: left;
+  color: var(--tr-dim) !important;
+  cursor: pointer;
+}
+.tr-film:focus-visible {
+  outline-offset: 1px;
+}
+.tr-film-title {
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  color: var(--tr-glow);
+}
+/* os selos: o tempo, o atalho, o que espera o próximo dado */
+.tr-seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border: 2px solid var(--tr-line);
+  background: rgba(6, 19, 24, 0.72);
+  color: var(--tr-text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tr-seal--exp {
+  border-color: var(--tr-gold);
+  color: var(--tr-gold);
+}
+.tr-seal--rain {
+  border-color: #8fd4ff;
+  color: #bfe6ff;
+}
+.tr-seal--fog {
+  border-color: #c7d3d8;
+  color: #e3eaed;
+}
+.tr-seal--night {
+  border-color: #b79cf0;
+  color: #d9c9ff;
+}
+.tr-seal--clear,
+.tr-seal--lift {
+  border-color: var(--tr-mint);
+  color: var(--tr-mint);
+}
+.tr-seal--cap {
+  border-color: var(--tr-hurt);
+  color: var(--tr-hurt);
+}
+
+/* ---------------------------------------------------------------- o topo */
+.tr-top {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  margin: 0 -10px 10px;
+  padding: 8px 10px 0;
+  background: #0f1a24;
+}
+.tr-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+}
+.tr-tab {
+  min-height: 44px;
+  padding: 8px 2px 6px;
+  border: 0;
+  background: linear-gradient(180deg, #24424d, #172c36);
+  color: var(--tr-dim) !important;
+  font-size: 16px;
+  font-weight: 600;
+  clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% 100%, 0 100%, 0 6px, 3px 6px, 3px 3px, 6px 3px);
+  cursor: pointer;
+}
+.tr-tab.is-on {
+  background: linear-gradient(180deg, #d6fff7 0%, #8ff8ea 40%, #3fdcc8 41%, #2bbfad 100%);
+  color: #04231f !important;
+  font-weight: 700;
+}
+.tr-tab.is-on:focus-visible {
+  outline-color: var(--tr-ink);
+}
+.tr-purse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 -10px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #1f4f5a, #143642);
+  border-bottom: 2px solid var(--tr-line);
+  font-size: 17px;
+}
+.tr-purse b {
+  font-weight: 700;
+}
+.tr-purse-dice {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.tr-die-empty {
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+.tr-purse-clock {
+  padding: 0 6px;
+  background: var(--tr-ink);
+  color: var(--tr-glow);
+  font-size: 15px;
+}
+.tr-purse-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+}
+.tr-purse-chips > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.tr-tabpanel {
+  padding-bottom: 0;
+}
+.tr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 44px 16px 56px;
+  text-align: center;
+  font-size: 17px;
+}
+.tr-empty p {
+  max-width: 28ch;
+}
+.tr-loading {
+  animation: tr-bob 1.2s steps(2) infinite;
+}
+
+/* ---------------------------------------------------------------- o mapa */
+.tr-maptab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tr-sky {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tr-sky-city {
+  margin-left: auto;
+  font-size: 13.5px;
+  color: var(--tr-dim);
+}
+.tr-map {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+/* cada região é uma faixa: a paisagem ao fundo, escurecida para as casas lerem bem */
+.tr-region {
+  position: relative;
+  padding: 8px 8px 12px;
+  border: 2px solid var(--tr-line);
+  border-bottom-width: 4px;
+  border-bottom-color: rgba(6, 19, 24, 0.8);
+  background: linear-gradient(180deg, rgba(20, 54, 66, 0.9), rgba(15, 26, 36, 0.92));
+  clip-path: var(--tr-notch);
+  overflow: hidden;
+}
+.tr-region--2 {
+  background: linear-gradient(180deg, rgba(31, 62, 52, 0.92), rgba(15, 30, 30, 0.94));
+}
+.tr-region--3 {
+  background: linear-gradient(180deg, rgba(52, 40, 88, 0.92), rgba(18, 20, 40, 0.94));
+}
+.tr-region-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0.38;
+  pointer-events: none;
+}
+.tr-region-bg > * {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none;
+  object-fit: cover;
+}
+.tr-region > :not(.tr-region-bg) {
+  position: relative;
+  z-index: 1;
+}
+.tr-region-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px !important;
+  font-size: 17px;
+  font-weight: 700;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+}
+.tr-region-name span {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: var(--tr-glow);
+  color: var(--tr-ink);
+  font-size: 14px;
+  text-shadow: none;
+}
+.tr-row {
+  display: flex;
+  gap: 8px;
+  min-height: 48px;
+}
+/* os caminhos voltam da direita para a esquerda (a trilha serpenteia) */
+.tr-row--back {
+  flex-direction: row-reverse;
+}
+/* a dobra da trilha: um fio pontilhado descendo de uma fileira para a outra */
+.tr-bend {
+  display: block;
+  width: 4px;
+  height: 14px;
+  margin: 2px 22px 0 auto;
+  background: repeating-linear-gradient(180deg, var(--tr-mint) 0 3px, transparent 3px 6px);
+  opacity: 0.7;
+}
+.tr-bend--join {
+  margin: 4px auto 14px 22px;
+}
+.tr-path {
+  margin-top: 4px;
+  padding: 4px 6px 6px;
+  border: 2px dashed rgba(158, 255, 236, 0.28);
+  background: rgba(6, 19, 24, 0.35);
+}
+.tr-path + .tr-path {
+  margin-top: 6px;
+}
+.tr-path.is-chosen {
+  border-style: solid;
+  border-color: var(--tr-glow);
+}
+/* o caminho que não foi escolhido fica apagado */
+.tr-path.is-off {
+  opacity: 0.42;
+  filter: grayscale(0.8);
+}
+.tr-path-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-bottom: 14px !important;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--tr-text);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* a casa: um quadrado de vidro escuro, com o desenho grande e o número pequeno */
+.tr-tile {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+/* a placa da casa (fica numa camada própria: o grupo passa por cima dela sem ser cortado) */
+.tr-tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid rgba(158, 255, 236, 0.55);
+  border-bottom-width: 4px;
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(190, 255, 244, 0.26) 0%, rgba(94, 242, 224, 0.1) 40%, rgba(15, 30, 40, 0.92) 41%, rgba(10, 20, 28, 0.96) 100%);
+  clip-path: var(--tr-notch);
+}
+/* o fio pontilhado entre uma casa e a seguinte */
+.tr-tile + .tr-tile::after {
+  content: '';
+  position: absolute;
+  top: 22px;
+  left: -8px;
+  width: 8px;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, var(--tr-mint) 0 3px, transparent 3px 5px);
+  opacity: 0.7;
+}
+.tr-row--back .tr-tile + .tr-tile::after {
+  left: auto;
+  right: -8px;
+}
+.tr-tile-icon {
+  position: relative;
+}
+.tr-tile-n {
+  position: absolute;
+  right: 3px;
+  bottom: 4px;
+  padding: 0 2px;
+  background: rgba(6, 19, 24, 0.85);
+  color: var(--tr-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.tr-tile--chest::before {
+  border-color: rgba(255, 215, 106, 0.8);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+}
+.tr-tile--meet::before {
+  border-color: var(--tr-mint);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+}
+.tr-tile--enemy::before,
+.tr-tile--boss::before {
+  border-color: rgba(255, 154, 168, 0.85);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(255, 170, 190, 0.26) 0%, rgba(255, 120, 150, 0.1) 40%, rgba(40, 14, 30, 0.92) 41%, rgba(24, 10, 22, 0.96) 100%);
+}
+.tr-tile--trap::before {
+  border-color: rgba(183, 156, 240, 0.9);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(200, 170, 255, 0.26) 0%, rgba(150, 110, 230, 0.1) 40%, rgba(30, 18, 54, 0.92) 41%, rgba(18, 12, 36, 0.96) 100%);
+}
+.tr-tile--camp::before,
+.tr-tile--fork::before,
+.tr-tile--start::before {
+  border-color: var(--tr-gold);
+  border-bottom-color: rgba(0, 0, 0, 0.55);
+}
+.tr-tile--hidden::before {
+  border-style: dashed;
+  border-color: rgba(199, 211, 216, 0.5);
+  background: rgba(120, 140, 150, 0.22);
+}
+.tr-tile.is-done .tr-tile-icon {
+  opacity: 0.5;
+}
+.tr-tile.is-off {
+  opacity: 0.4;
+}
+.tr-tile.is-picked::before {
+  border-color: #fff;
+  border-bottom-color: #fff;
+}
+/* a casa onde o grupo está: um halo que respira */
+.tr-tile.is-here::before {
+  border-color: var(--tr-glow);
+  border-bottom-color: #0b5d55;
+  box-shadow: inset 0 0 0 2px rgba(94, 242, 224, 0.5);
+  animation: tr-breathe 1.6s steps(2) infinite;
+}
+/* o grupo: o líder na frente e até dois companheiros atrás, em cima da casa */
+.tr-party {
+  position: absolute;
+  left: 2px;
+  bottom: 14px;
+  z-index: 3;
+  display: block;
+  width: 44px;
+  height: 42px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.55));
+  /* a folga da rolagem automática: a barra do topo em cima, a mesa de jogo embaixo */
+  scroll-margin: 130px 0 260px;
+}
+.tr-party-leader {
+  position: absolute;
+  inset: 0;
+}
+.tr-party-mate {
+  position: absolute;
+  bottom: -2px;
+  z-index: -1;
+}
+.tr-party-mate--0 {
+  left: -16px;
+}
+.tr-party-mate--1 {
+  right: -16px;
+}
+/* a mariposa do líder: dois quadros (asa aberta, asa fechando) */
+.tr-leader {
+  position: relative;
+  display: block;
+  flex: none;
+}
+.tr-leader img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.tr-leader-a {
+  animation: tr-frame-a 0.7s steps(1) infinite;
+}
+.tr-leader-b {
+  opacity: 0;
+  animation: tr-frame-b 0.7s steps(1) infinite;
+}
+.tr-party.is-walking .tr-leader-a,
+.tr-party.is-walking .tr-leader-b {
+  animation-duration: 0.22s;
+}
+.tr-leader.is-still img {
+  animation: none;
+}
+/* a chuva: gotas leves por cima do mapa */
+.tr-rain {
+  position: absolute;
+  top: -48px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' shape-rendering='crispEdges'%3E%3Cpath fill='%23bfe6ff' d='M6 4h2v8H6zM30 18h2v8h-2zM18 34h2v8h-2zM42 40h2v6h-2z'/%3E%3C/svg%3E");
+  animation: tr-rain 0.6s steps(6) infinite;
+}
+/* os vaga-lumes da noite */
+.tr-flies {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.tr-flies i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #eaffb0;
+  box-shadow: 0 0 0 2px rgba(155, 255, 203, 0.35);
+  animation: tr-blink 3s steps(1) infinite;
+}
+
+/* -------------------------------------------------------- a mesa de jogo */
+/* presa ao pé do modal: o mapa é comprido e o dado tem de estar sempre à mão */
+.tr-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 72dvh;
+  margin: 2px -6px 0;
+  padding: 12px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  /* opaco: o mapa passa por baixo */
+  background: linear-gradient(180deg, #2a7480 0%, #18434f 30%, #102a35 100%);
+  border-color: var(--tr-glow);
+}
+.tr-info {
+  padding: 4px 8px;
+  background: rgba(6, 19, 24, 0.7);
+  font-size: 14.5px;
+}
+.tr-info--note {
+  color: var(--tr-dim);
+}
+.tr-effects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tr-play {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tr-wait {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.tr-clock {
+  font-size: 15px;
+}
+.tr-clock b {
+  display: inline-block;
+  padding: 0 6px;
+  background: var(--tr-ink);
+  color: var(--tr-glow);
+  font-size: 17px;
+}
+.tr-powers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tr-power {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tr-power > .tr-fine {
+  flex: 1 1 120px;
+}
+.tr-sage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.tr-sage-die {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--tr-line);
+  background: rgba(6, 19, 24, 0.6);
+  cursor: pointer;
+}
+/* a bifurcação: duas placas lado a lado */
+.tr-fork {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tr-fork-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tr-fork-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 76px;
+  padding: 8px 10px 11px;
+  border: 0;
+  background: linear-gradient(180deg, #d6fff7 0%, #8ff8ea 30%, #3fdcc8 31%, #1fb09f 100%);
+  box-shadow:
+    inset 0 0 0 2px #0b5d55,
+    inset 0 -5px 0 rgba(4, 60, 54, 0.55);
+  color: #04231f !important;
+  text-align: left;
+  clip-path: var(--tr-pill);
+  cursor: pointer;
+}
+.tr-fork-option--b {
+  background: linear-gradient(180deg, #e3d6ff 0%, #bda2f2 30%, #7d5cc0 31%, #4a327c 100%);
+  box-shadow:
+    inset 0 0 0 2px #2c1a55,
+    inset 0 -5px 0 rgba(20, 8, 50, 0.55);
+  color: #fff !important;
+}
+.tr-fork-option b {
+  font-size: 16px;
+}
+.tr-fork-option > span {
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+.tr-fork-option:disabled {
+  opacity: 0.6;
+}
+.tr-fork-option:focus-visible {
+  outline-color: var(--tr-ink);
+}
+/* o dado em cena */
+.tr-throw {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 92px;
+}
+.tr-die-spin {
+  animation: tr-spin 0.3s steps(4) infinite;
+}
+.tr-die-land {
+  animation: tr-land 0.28s steps(3) 1;
+}
+.tr-throw-read {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.tr-throw-num {
+  font-size: 56px;
+  line-height: 0.9;
+  color: #fff;
+  text-shadow:
+    0 4px 0 #0b5d55,
+    0 0 0 var(--tr-glow);
+}
+.tr-throw-bonus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* ----------------------------------------------------- o cartão do evento */
+.tr-event {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: tr-rise 0.24s steps(4) 1;
+}
+.tr-cobra {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+/* o balão da Cobra: papel claro, com a ponta virada para ela */
+.tr-balloon {
+  position: relative;
+  padding: 5px 10px 6px;
+  background: #f4fffb;
+  color: #04231f;
+  font-size: 15px;
+  font-weight: 700;
+  clip-path: var(--tr-notch);
+}
+.tr-ev-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tr-ev-head > :first-child {
+  flex: none;
+}
+.tr-chest-open,
+.tr-meet-art {
+  animation: tr-pop 0.3s steps(3) 1;
+}
+.tr-gain {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(6, 19, 24, 0.6);
+  border: 2px solid var(--tr-line);
+  font-size: 16px;
+}
+.tr-gain--item {
+  align-items: flex-start;
+}
+.tr-gain--item b {
+  margin-right: 6px;
+}
+/* a batalha: a conta inteira na tela */
+.tr-battle {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tr-battle-sides {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 6px;
+}
+.tr-battle-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px 6px;
+  background: rgba(6, 19, 24, 0.6);
+  border: 2px solid var(--tr-glow);
+  text-align: center;
+}
+.tr-battle-side--foe {
+  border-color: var(--tr-hurt);
+}
+.tr-battle-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  min-height: 72px;
+}
+.tr-battle-num {
+  font-size: 40px;
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 3px 0 #0b5d55;
+}
+.tr-battle-side--foe .tr-battle-num {
+  text-shadow: 0 3px 0 #7a1f33;
+}
+.tr-battle-vs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 10px;
+}
+.tr-battle.is-lost .tr-battle-side:not(.tr-battle-side--foe),
+.tr-battle.is-won .tr-battle-side--foe {
+  opacity: 0.6;
+}
+.tr-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  font-size: 14.5px;
+  color: var(--tr-text);
+}
+.tr-sum b {
+  color: var(--tr-mint);
+}
+.tr-sum-bonus {
+  color: var(--tr-gold);
+}
+.tr-verdict {
+  align-self: center;
+  padding: 2px 16px 4px;
+  border: 3px solid currentColor;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  transform: rotate(-3deg);
+  animation: tr-stamp 0.24s steps(3) 1;
+}
+.tr-verdict.is-won {
+  color: var(--tr-mint);
+  background: rgba(6, 40, 30, 0.8);
+}
+.tr-verdict.is-lost {
+  color: var(--tr-hurt);
+  background: rgba(50, 10, 24, 0.8);
+}
+
+/* --------------------------------------------------------------- o grupo */
+.tr-partytab,
+.tr-albumtab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 24px;
+}
+.tr-albumtab {
+  gap: 0;
+}
+.tr-total {
+  padding: 12px;
+  border-color: var(--tr-glow);
+}
+.tr-total-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.tr-total-num {
+  font-size: 52px;
+  line-height: 0.95;
+  color: #fff;
+  text-shadow: 0 4px 0 #0b5d55;
+}
+.tr-member {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  padding: 12px;
+}
+.tr-member-art {
+  align-self: start;
+  margin-top: 6px;
+}
+.tr-member-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+.tr-member > .tr-picker {
+  grid-column: 1 / -1;
+}
+.tr-member--empty {
+  display: block;
+  padding: 0;
+}
+.tr-fact {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+}
+.tr-fact span {
+  color: var(--tr-dim);
+  font-size: 13.5px;
+}
+.tr-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tr-itemslot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 2px dashed var(--tr-line);
+  background: rgba(6, 19, 24, 0.55);
+  color: var(--tr-dim) !important;
+  font-size: 14px;
+  cursor: pointer;
+}
+.tr-itemslot.is-full {
+  border-style: solid;
+  color: var(--tr-text) !important;
+  font-weight: 700;
+}
+.tr-itemslot.is-on {
+  border-color: #fff;
+}
+/* o "+" de pixel dos lugares vazios */
+.tr-itemslot-plus,
+.tr-slot-plus {
+  display: block;
+  width: 14px;
+  height: 14px;
+  background:
+    linear-gradient(var(--tr-glow), var(--tr-glow)) center / 100% 4px no-repeat,
+    linear-gradient(var(--tr-glow), var(--tr-glow)) center / 4px 100% no-repeat;
+}
+.tr-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 84px;
+  padding: 12px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+.tr-slot-plus {
+  width: 20px;
+  height: 20px;
+}
+.tr-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: rgba(6, 19, 24, 0.7);
+  border: 2px solid var(--tr-line);
+}
+.tr-member--empty .tr-picker {
+  margin: 0 8px 10px;
+}
+.tr-pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 2px solid rgba(158, 255, 236, 0.3);
+  background: rgba(30, 84, 96, 0.45);
+  text-align: left;
+  cursor: pointer;
+}
+.tr-pick > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tr-pick:disabled {
+  opacity: 0.6;
+}
+.tr-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+.tr-bag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tr-bag-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tr-bag-name {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.tr-bag-n {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 18px;
+  font-weight: 700;
+}
+.tr-cobra-deals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(158, 255, 236, 0.28);
+}
+.tr-cobra-deals .tr-actions {
+  margin-top: 0;
+}
+
+/* --------------------------------------------------------------- o álbum */
+.tr-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 10px 12px;
+}
+.tr-card--legendary {
+  border-color: var(--tr-gold);
+}
+.tr-card--epic {
+  border-color: #c9a4ff;
+}
+.tr-card--rare {
+  border-color: #7fd0ff;
+}
+.tr-card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  min-width: 88px;
+  min-height: 88px;
+}
+.tr-card-name {
+  font-size: 16px;
+  line-height: 1.15;
+}
+/* quem ainda não foi encontrado: só a sombra e um "?" */
+.tr-card.is-unknown {
+  border-style: dashed;
+  background: rgba(10, 20, 28, 0.82);
+}
+.tr-shadow {
+  filter: brightness(0) opacity(0.6);
+}
+.tr-card-q {
+  position: absolute;
+  font-size: 34px;
+  color: var(--tr-glow);
+  text-shadow: 0 3px 0 #0b5d55;
+}
+.tr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tr-list-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+}
+.tr-list-row > :first-child {
+  flex: none;
+}
+.tr-list-row.is-missing {
+  border-style: dashed;
+}
+.tr-list-row.is-missing > :first-child {
+  filter: grayscale(1) opacity(0.5);
+}
+/* os inimigos têm tamanhos bem diferentes (dos ratos ao Rei do Lodo): a coluna do desenho é uma só */
+.tr-list-art {
+  display: grid;
+  place-items: center;
+  width: 116px;
+}
+.tr-list-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+.tr-marks,
+.tr-how {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 12px;
+}
+.tr-marks-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tr-mark-off {
+  filter: brightness(0) opacity(0.45);
+}
+.tr-how ol {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  counter-reset: tr-how;
+}
+.tr-how li {
+  position: relative;
+  padding-left: 28px;
+  font-size: 14.5px;
+  counter-increment: tr-how;
+}
+.tr-how li::before {
+  content: counter(tr-how);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  background: var(--tr-glow);
+  color: var(--tr-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* ------------------------------------------------------ o painel de teste */
+/* tracejado, para não parecer parte do jogo */
+.tr-test {
+  padding: 4px 10px;
+  border: 2px dashed #b79cf0;
+  background: rgba(30, 18, 54, 0.7);
+}
+.tr-test summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 700;
+  color: #d9c9ff;
+  cursor: pointer;
+}
+.tr-test-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+.tr-field {
+  min-height: 44px;
+  min-width: 72px;
+  padding: 4px 8px;
+  border: 2px solid var(--tr-line);
+  border-radius: 0;
+  background: var(--tr-ink);
+  color: var(--tr-text);
+  font: inherit;
+}
+select.tr-field {
+  flex: 1 1 160px;
+}
+
+/* --------------------------------------------------------------- o movimento */
+@keyframes tr-frame-a {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tr-frame-b {
+  0%,
+  49% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes tr-breathe {
+  50% {
+    transform: scale(1.08);
+  }
+}
+@keyframes tr-bob {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes tr-rain {
+  to {
+    transform: translateY(48px);
+  }
+}
+@keyframes tr-blink {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  35%,
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes tr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tr-land {
+  0% {
+    transform: scale(1.35);
+  }
+}
+@keyframes tr-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes tr-pop {
+  0% {
+    transform: scale(0.6);
+  }
+}
+@keyframes tr-stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-3deg) scale(1.8);
+  }
+}
+/* sem movimento: nada gira, anda nem pisca; as coisas só aparecem */
+@media (prefers-reduced-motion: reduce) {
+  .tr-loading,
+  .tr-tile.is-here::before,
+  .tr-leader-a,
+  .tr-leader-b,
+  .tr-rain,
+  .tr-flies i,
+  .tr-die-spin,
+  .tr-die-land,
+  .tr-event,
+  .tr-chest-open,
+  .tr-meet-art,
+  .tr-verdict {
+    animation: none;
+  }
+  .tr-flies i {
+    opacity: 0.8;
+  }
+  .tr-btn:active:not(:disabled) {
+    transform: none;
+  }
+}

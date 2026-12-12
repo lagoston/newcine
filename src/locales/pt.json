@@ -4314,6 +4314,7 @@
       "rifle": "Rifle de parede",
       "popcorn": "Pipoqueira",
       "fishtank": "Aquário",
+      "canoe": "Canoa da Trilha",
       "tree": "Árvore de latinha",
       "treeGift": "{{name}}: tem um presente esperando"
     },
@@ -4342,6 +4343,7 @@
       "turntable": "o toca-discos",
       "fishtank": "o aquário",
       "robot": "o robô pipoqueiro",
+      "canoe": "a canoa da Trilha",
       "tree": "a árvore de Natal"
     },
     "arrange": {
@@ -4397,6 +4399,7 @@
         "turntable": "Toca-discos",
         "fishtank": "Aquário",
         "robot": "Robô pipoqueiro",
+        "canoe": "Canoa da Trilha",
         "projector": "projetor",
         "rug": "tapete",
         "lamp": "Abajur",

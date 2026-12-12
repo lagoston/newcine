@@ -32,7 +32,11 @@ export interface ShopItem {
   id: string;
   // 11/12/2026: 'guide' = o Guia de Pesca (compra uma vez); 'chip' = a ficha comum (quantas quiser);
   // 'ticket' = a Passagem (troca a cidade do lago; gasta em travelTo, não em buyItem)
-  kind: 'studio' | 'kit' | 'decor' | 'guide' | 'chip' | 'ticket';
+  // 12/12/2026 (Bruno, 11/12, 22h55: "a economia do jogo, bem como itens, devem
+  // estar atrelados diretamente a banca da cobra assim como itens de pesca"):
+  // 'trail' = a prateleira da Trilha do Brejo (o dado avulso, quantos quiser
+  // até a canoa guardar 3, e os itens comuns; todos pedem a canoa)
+  kind: 'studio' | 'kit' | 'decor' | 'guide' | 'chip' | 'ticket' | 'trail';
   price: number;
   open: boolean;
   requires: string | null;
@@ -107,6 +111,11 @@ export interface PopcornState {
   // 11/12/2026: a pessoa é Premium (ou Diretor)
   premium?: boolean;
   shop: ShopItem[];
+  // 12/12/2026 (a Trilha do Brejo): a canoa (kind 'studio', a primeira) e os
+  // itens `kind: 'trail'` vêm nesta lista à parte, e não em `shop`, para o site
+  // e o APK de antes não mostrarem na banca itens que não conhecem. Opcional:
+  // o banco de antes da migração não a manda.
+  trail_shop?: ShopItem[];
   equipped: { frame: string | null; banner: string | null } | null;
   tank: Tank | null;
 }

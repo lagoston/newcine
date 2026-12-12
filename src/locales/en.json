@@ -4315,6 +4315,7 @@
       "rifle": "Wall rifle",
       "popcorn": "Popcorn cart",
       "fishtank": "Fish tank",
+      "canoe": "Trail canoe",
       "tree": "Soda can tree",
       "treeGift": "{{name}}: a gift is waiting"
     },
@@ -4343,6 +4344,7 @@
       "turntable": "the record player",
       "fishtank": "the fish tank",
       "robot": "the popcorn robot",
+      "canoe": "the Trail canoe",
       "tree": "the Christmas tree"
     },
     "arrange": {
@@ -4398,6 +4400,7 @@
         "turntable": "Record player",
         "fishtank": "Fish tank",
         "robot": "Popcorn robot",
+        "canoe": "Trail canoe",
         "projector": "projector",
         "rug": "rug",
         "lamp": "Lamp",

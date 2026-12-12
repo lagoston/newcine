@@ -6,6 +6,8 @@ import type { Sky } from '../../lib/popcorn';
 import { Grid, INK, sprite, type Sprite } from './pixel';
 import { algaeGrid, bagGrid, baitGrid, bobberGrid, burstCanvas, cartGrid, cobraGrid, guideGrid, junkGrid, kernelGrid, robotGrid, signGrid, skyGrid, ticketGrid, weatherGrid, zimaGrid, zoneGrid } from './sprites';
 import type { Zone } from './species';
+// 12/12/2026: a canoa, o dado e os itens comuns da Trilha do Brejo na vitrine da Cobra (os desenhos são os do jogo)
+import { canoeGrid, dieGrid, itemGrid } from '../trilha/sprites';
 
 // Os desenhos do modal da Pipoqueira e do Aquário, como peças do React (11/12/2026).
 //
@@ -162,6 +164,10 @@ const TANK: Rows = {
     '.WWWWWWWWWWWWWWWWWW.',
   ],
 };
+// 12/12/2026: a Casinha do pântano saiu da Banca da Cobra (Bruno, 11/12/2026,
+// 22h49: "A estufa sai da loja e entra uma canoa amarrada num cais com
+// lanterna"). O desenho fica guardado para um evento (outhouseGrid, logo
+// abaixo): hoje ninguém o usa, e o empacotador o deixa fora do site.
 const OUTHOUSE: Rows = {
   pal: { r: '#3A2616', W: '#9A6A3A', d: '#6B4420', D: '#7D5230', m: '#120C18', h: '#E8B33C' },
   rows: [
@@ -190,6 +196,9 @@ function rowsGrid(art: Rows): Grid {
   g.rows(0, 0, art.rows, art.pal);
   return g;
 }
+
+// a casinha, desligada da vitrine em 12/12/2026 (guardada para um evento)
+export const outhouseGrid = (): Grid => rowsGrid(OUTHOUSE);
 
 // a tira de um banner (a água com dois peixes, ou a noite do pântano)
 function stripCanvas(kind: 'aquarium' | 'swamp'): HTMLCanvasElement {
@@ -233,7 +242,12 @@ const SHOP_ART: Record<string, () => HTMLCanvasElement | Grid | null> = {
   guide: guideGrid,
   ticket: ticketGrid,
   'chip-common': () => chipSprite('chip'),
-  outhouse: () => rowsGrid(OUTHOUSE),
+  // 12/12/2026: a canoa da Trilha, de lanterna acesa (no lugar da casinha), e a prateleira da Trilha
+  canoe: () => canoeGrid(true, 0),
+  'trail-die': () => dieGrid(5),
+  'trail-lantern': () => itemGrid('lantern'),
+  'trail-boots': () => itemGrid('boots'),
+  'trail-oar': () => itemGrid('oar'),
   'kit-aquarium': () => stripCanvas('aquarium'),
   'kit-swamp': () => stripCanvas('swamp'),
 };
